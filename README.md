@@ -30,7 +30,7 @@ Each bundle is one Harbor task in a directory named by its content-derived uuid5
 | --- | --- |
 | Bundles | 5 of 5 |
 | Sealed | 5 of 5 |
-| Registrations | sample (5) |
+| Registrations | sample (2), starter (3) |
 | Audit verdicts | none (5) |
 | Harbor schema | 1.4 (5) |
 
@@ -38,11 +38,11 @@ Pass rates are measured by the trials recorded in each bundle, not by a signed p
 
 | Bundle | Model | Trials | Successes | pass@1 | pass@5 |
 | --- | --- | --- | --- | --- | --- |
-| 3e071ad5-e046-5c3e-b338-e0198e9610c9 | claude-opus-5-5 | 1 | 0 | 0.00 | - |
-| a1737d1e-18ef-5ccb-8d64-af6d8037aea1 | claude-opus-5-5 | 1 | 0 | 0.00 | - |
 | 56d0f64e-6551-5e09-a3bc-4321c7adbe8d | claude-opus-5-5 | 1 | 0 | 0.00 | - |
 | 5d7082ac-26ac-513e-a5a6-34a08855476d | claude-opus-5-5 | 1 | 0 | 0.00 | - |
 | 2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb | claude-opus-5-5 | 1 | 0 | 0.00 | - |
+| 3e071ad5-e046-5c3e-b338-e0198e9610c9 | claude-opus-5-5 | 1 | 0 | 0.00 | - |
+| a1737d1e-18ef-5ccb-8d64-af6d8037aea1 | claude-opus-5-5 | 1 | 0 | 0.00 | - |
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#131a33","primaryTextColor":"#e8ecff","primaryBorderColor":"#845EF7","lineColor":"#22d3ee","fontFamily":"monospace"}}}%%
@@ -64,11 +64,11 @@ The verdict is the audit outcome recorded at the sealed digest, and `none` means
 
 | uuid | Verdict | Sealed digest | Stream |
 | --- | --- | --- | --- |
-| 3e071ad5-e046-5c3e-b338-e0198e9610c9 | none | `472812411f3db020d5d9cbadf5cf6c52c1d2542c2da1aebfd4cc8f98180582dc` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
-| a1737d1e-18ef-5ccb-8d64-af6d8037aea1 | none | `c289050142d63c968eac17d1dd5ad1b9ede29fa46510cd1d7b8420ef51b3d3fb` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
 | 56d0f64e-6551-5e09-a3bc-4321c7adbe8d | none | `5d89738c8a80c2c77e594ed77dfd3d5fd9b03747aab56caf2cc98e4138d2d7cb` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
 | 5d7082ac-26ac-513e-a5a6-34a08855476d | none | `3d59553413354c124635ad2a4374e2dd6370e831dad718602c076279c50f9baa` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
 | 2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb | none | `f90aee9e1647fc38e3f95e58316dfdc820c16b1a1ba16d448245523cc54dd234` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
+| 3e071ad5-e046-5c3e-b338-e0198e9610c9 | none | `472812411f3db020d5d9cbadf5cf6c52c1d2542c2da1aebfd4cc8f98180582dc` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
+| a1737d1e-18ef-5ccb-8d64-af6d8037aea1 | none | `c289050142d63c968eac17d1dd5ad1b9ede29fa46510cd1d7b8420ef51b3d3fb` | forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3 |
 
 | Keyword | Bundles |
 | --- | --- |
@@ -81,11 +81,11 @@ The verdict is the audit outcome recorded at the sealed digest, and `none` means
 
 | Bundle | Task | Keywords | Registration | Sealed at |
 | --- | --- | --- | --- | --- |
+| [`56d0f64e-6551-5e09-a3bc-4321c7adbe8d`](56d0f64e-6551-5e09-a3bc-4321c7adbe8d/) | `scout/release-evolution-networkx` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | starter | 2026-11-27T16:24:47Z |
+| [`5d7082ac-26ac-513e-a5a6-34a08855476d`](5d7082ac-26ac-513e-a5a6-34a08855476d/) | `scout/release-evolution-celery-backends` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | starter | 2026-11-27T16:24:54Z |
+| [`2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb`](2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb/) | `scout/release-evolution-networkx-flow` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | starter | 2026-11-27T16:25:01Z |
 | [`3e071ad5-e046-5c3e-b338-e0198e9610c9`](3e071ad5-e046-5c3e-b338-e0198e9610c9/) | `scout/release-evolution-networkx-core` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | sample | 2026-11-27T16:24:32Z |
 | [`a1737d1e-18ef-5ccb-8d64-af6d8037aea1`](a1737d1e-18ef-5ccb-8d64-af6d8037aea1/) | `scout/release-evolution-sympy-core` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | sample | 2026-11-27T16:24:40Z |
-| [`56d0f64e-6551-5e09-a3bc-4321c7adbe8d`](56d0f64e-6551-5e09-a3bc-4321c7adbe8d/) | `scout/release-evolution-networkx` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | sample | 2026-11-27T16:24:47Z |
-| [`5d7082ac-26ac-513e-a5a6-34a08855476d`](5d7082ac-26ac-513e-a5a6-34a08855476d/) | `scout/release-evolution-celery-backends` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | sample | 2026-11-27T16:24:54Z |
-| [`2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb`](2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb/) | `scout/release-evolution-networkx-flow` | horizon-length, patch-scope, python, regression-surface, release-evolution, specification-length | sample | 2026-11-27T16:25:01Z |
 
 ## Harbor format walkthrough
 

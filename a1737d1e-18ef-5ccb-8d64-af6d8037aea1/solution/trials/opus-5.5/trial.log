@@ -1,0 +1,14 @@
+Skipping image OS validation for hb__70ffc19ffdd233c250c9b3b84904496a: docker inspect returned 1
+Running command: apt-get update && apt-get install -y curl nodejs npm procps
+Command outputs captured
+Running command: set -euo pipefail; if command -v apk &> /dev/null; then  npm install -g @anthropic-ai/claude-code@2.1.316; else  curl -fsSL https://downloads.claude.ai/claude-code-releases/bootstrap.sh | bash -s -- 2.1.316; fi && echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && export PATH="$HOME/.local/bin:$PATH" && claude --version
+Command outputs captured
+Agent 'claude-code': automatically applied disable_web_search=True because the rollout network policy is restricted.
+Running command: mkdir -p $CLAUDE_CONFIG_DIR/debug $CLAUDE_CONFIG_DIR/projects/-app $CLAUDE_CONFIG_DIR/shell-snapshots $CLAUDE_CONFIG_DIR/statsig $CLAUDE_CONFIG_DIR/todos $CLAUDE_CONFIG_DIR/skills && if [ -d ~/.claude/skills ]; then cp -r ~/.claude/skills/. $CLAUDE_CONFIG_DIR/skills/ 2>/dev/null || true; fi
+Command outputs captured
+Running command: export PATH="$HOME/.local/bin:$PATH"; claude_code_instruction_5d6a5214b8794dfcb5312d03d9955464="$CLAUDE_CODE_INSTRUCTION_5D6A5214B8794DFCB5312D03D9955464"; unset CLAUDE_CODE_INSTRUCTION_5D6A5214B8794DFCB5312D03D9955464; printf "%s" "$claude_code_instruction_5d6a5214b8794dfcb5312d03d9955464" | claude --verbose --output-format=stream-json --effort max --disallowedTools WebSearch,WebFetch --permission-mode=bypassPermissions --print 2>&1 | tee /logs/agent/claude-code.txt
+Command outputs captured
+Wrote Claude Code trajectory to jobs/a1737d1e-sympy-core-opus55max-20261128T032629Z/a1737d1e-18ef-5ccb-8d64-af6d8037__Cuf2RcQ/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__a7e7dda9e8cfc89a9bae41f4b983afce: docker inspect returned 1
+The verifier.env contains an API key (often the case for LLM-based verifiers). You will incur costs associated with the API calls.

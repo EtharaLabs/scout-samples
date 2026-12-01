@@ -1,0 +1,116 @@
+# GENERATED SECTION. DO NOT HAND-EDIT.
+#
+# Regenerated from the private grounding source by solution/recompute.py. Self-authorship is not
+# auditable evidence, so this carrier is never hand-edited. Every outcome below is a producer
+# CLAIM, never evidence: a reader recomputes each one from the committed bytes and the named
+# roots, and may contradict any of them.
+#
+# The canonical payload is these bytes excluding every signature and the later binding block.
+# See binding_block_status for what must exist before this bundle can seal.
+run_id: forge-jaskaran-oberoi-ethara-a-20261026t205945z-7954a3
+instrument: FORGE
+archetype: release-evolution
+task_lane: release-evolution
+origin: upstream open-source release boundary
+provenance_date: '2026-11-01'
+source:
+  source_kind: public git repository
+  host: github.com
+  repository_identity: sympy/sympy
+  repository_name_at_observation: sympy/sympy
+  canonical_repo: https://github.com/sympy/sympy
+  license: BSD-3-Clause
+  fork: false
+  fork_ancestry_digest: sha256:d652fb85816a385b7db7f11685660fe68f1b3498d14e13c71b19a80f0a3621ee
+  fork_ancestry_snapshot: '{"ancestry":[],"fork":false,"host":"github.com","repository_id":640534,"repository_node_id":"MDEwOlJlcG9zaXRvcnk2NDA1MzQ="}'
+  ancestry_attestation: attestation-unavailable
+  base_commit_sha: c870d17c2638f5061800e344b72ff80086a0b41d
+  base_ref: 1.13.3
+  target_ref: 1.14.0
+  target_commit_sha: fe935ceb303891d1f8bea4c03b19fd9ec9464b02
+  task_generating_event: the 1.14.0 release closing the span that opened at 1.13.3
+  task_generating_event_timestamp: '2025-04-27T11:39:45Z'
+source_attestation:
+  declared_digests:
+  - c870d17c2638f5061800e344b72ff80086a0b41d
+  - fe935ceb303891d1f8bea4c03b19fd9ec9464b02
+  signer_identities: []
+  status: unsigned
+  cap: HOLD:PILOT_REQUIRED
+  reason_code: ATTESTATION_ENVELOPE_ABSENT
+instrument_versions:
+  trinity: v9.1.0-27-geaaf03a8
+  harbor_release: 0.25.0
+  harbor_rewardkit: 0.2.4
+environment:
+  base_image_index_digest: sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb
+  agent_user: 10001:10001
+  verifier_user: 10002:10002
+  verifier_environment_mode: separate
+  environment_network_mode: no-network
+  agent_network_mode: allowlist
+  agent_network_allowlist:
+  - api.openai.com
+  - host.docker.internal
+  verifier_network_mode: allowlist
+  verifier_network_allowlist:
+  - api.openai.com
+  - host.docker.internal
+  git_metadata_destroyed: true
+measured_sets:
+  required_to_pass: 52
+  must_keep_passing: 4946
+  graded_total: 4998
+  excluded_total: 500
+upstream_change_surface:
+  reference_patch: solution/fix.patch
+  reference_patch_bytes: 319699
+  reference_patch_bound_to: fe935ceb303891d1f8bea4c03b19fd9ec9464b02
+  reference_patch_carries_test_bytes: false
+screening:
+  screening_measured_at: '2026-11-01'
+  screening_interval_days: 90
+  screening_expires_at: '2027-01-30'
+  expiry_computable_from_unit_alone: true
+  atom_results:
+  - atom: empty_submission_validation
+    result_code: MEASURED_AT_OR_BELOW_NULL_FLOOR
+    result_digest: sha256:ecb9243d057124202a5212241f5304482579933fa997086137a0460620e915a1
+  - atom: freeze_holdout
+    result_code: NOT_APPLICABLE_SPAN_PREDATES_RUN
+    result_digest: sha256:0701b76f2707c9432e81e0b67b6f1a8963818c4f421d0083a62e939ef187f54e
+  - atom: per_unit_provenance
+    result_code: MEASURED_ONE_SPAN_ONE_BUNDLE
+    result_digest: sha256:fa09da076e8dbb668a8f8c7a51e74078eecc10c7ef896ae0f2a460c8e3dbe84a
+  - atom: sanitization
+    result_code: MEASURED_NO_NAMED_DETECTOR_FIRED
+    result_digest: sha256:4901945ef92d0887fdd909c0d7d031f3a92990fb97e08a01e622c40525ed9d0e
+  - atom: exclusion_matching
+    result_code: NOT_APPLICABLE_NO_PUBLISHED_ROOT
+    result_digest: sha256:6d1a6a3d7f74e54579c25e21a0c4588a104797442cda1839bc6f2273c078a4f9
+  - atom: near_duplicate_screening
+    result_code: UNRESOLVED_NO_PUBLISHED_ROOT
+    result_digest: sha256:829a6d0ad5a3c89571f48582b66baacb3ed6d9868bf98e399f2b90c811b6ba74
+  atom_digests_emitted: 4
+  atom_digests_required: 6
+  atom_count_gap_cap: NONE
+  atoms_emitted: 6
+  atoms_required: 6
+binding_block_status:
+  requires:
+  - provenance.sig
+  present: true
+  cap: BLOCK:INVALID_TASK
+  reason_code: PROVENANCE_SIGNATURE_ABSENT
+binding:
+  canonical_bundle_hash: ac6b733bdcd3a974d828d4903c327575ce74fc0658b171d41d7a2b59255326cd
+  pinned_image_digest: sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb
+  binding_envelope:
+    schema: trinity.provenance-binding-envelope/v1
+    canonical_payload_hash: dbf81a1ea78d644284358ccc9ab86356ad37795530020d50bfdb8d36858aa27b
+    authenticated_bundle_hash: 9fb73743e3539251a9c98dce5583c9c15fb9a8795a7af57599f91d33310b098e
+    pinned_image_digest: sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb
+    payload_domain: solution/provenance.yaml without its binding block or any signature
+    bundle_domain: bundle_mint.py canonical_content_hash, block and provenance.sig excluded
+    image_source: environment/Dockerfile runtime stage FROM
+    detached_signature: solution/provenance.sig

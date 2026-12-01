@@ -1,0 +1,288 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.3919,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 1.0,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "the_sieve_result_encodes_how_many_times",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The sieve result encodes how many times each prime divides the input, and the diff implements computer-algebra behaviour.",
+              "reasoning": "The new qs_factor API returns a factor-to-exponent dictionary. Trial division uses remove to retain multiplicities, perfect-power exponents are propagated, and recursively refined sieve factors preserve those exponents.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "a_cached_factor_agrees_with_what_recompu",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A cached factor agrees with what recomputing it would give, and the diff implements computer-algebra behaviour.",
+              "reasoning": "FactorCache accepts only verified prime divisors of the cached integer. factorint removes the cached prime with its full multiplicity and factors the remainder normally, so caching can accelerate computation without changing the resulting factorization.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "adjoint_behaves_as_the_conjugate_transpo",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Adjoint behaves as the conjugate transpose rather than as an unrelated third operation.",
+              "reasoning": "Matrix adjoints now conjugate scalar coefficients, adjoint and reverse matrix-product factors, and propagate correctly through sums and Hadamard products. MatrixExpr.H is explicitly the adjoint, distinct from plain conjugation via C.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R4",
+              "name": "a_series_expansion_is_produced_by_real_e",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A series expansion is produced by real expansion machinery, not by a truncating fallback.",
+              "reasoning": "Undefined or user-defined Function subclasses obtain leading terms through repeated calls to the actual _eval_nseries machinery. Pow also requests enough terms from the base series for the requested final order rather than accepting an arbitrarily truncated fallback.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R5",
+              "name": "substitution_decides_its_call_shape_by_i",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Substitution decides its call shape by inspecting the argument's structure, not its truthiness.",
+              "reasoning": "Basic.subs distinguishes one-argument and two-argument forms with the structural check `arg2 is None`, then classifies the one argument as a set, mapping, or iterable. It does not use the replacement's truth value, so false-valued replacements such as zero remain valid two-argument substitutions.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "assumptions_are_resolved_from_declared_f",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Assumptions are resolved from declared facts rather than from a default that happens to agree.",
+              "reasoning": "The assumption handlers now inspect relevant facts explicitly. In particular, Pow only transfers even/odd character directly from an integer base and handles known rational non-integers separately instead of relying on a result that merely happens to hold in common cases.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R7",
+              "name": "a_product_s_character_follows_from_its_f",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A product's character follows from its factors rather than being assumed.",
+              "reasoning": "Mul's Hermitian/anti-Hermitian logic now toggles the product character according to each known anti-Hermitian factor and accepts a factor when the relevant character is known. It also accounts for reversal of noncommutative factors under adjoint.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R8",
+              "name": "each_printer_emits_its_own_target_langua",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Each printer emits its own target language's idiom rather than inheriting a shared default.",
+              "reasoning": "Target-specific printers implement their own idioms: Julia uses `.^`, normalized sinc adjustment, transpose/inv, and apostrophe adjoint; Mathematica uses MatrixPower, ConjugateTranspose, Piecewise, and Mathematica indexing; dedicated cmath and PyTorch printers are also provided.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R9",
+              "name": "exclusive_or_parses_by_the_language_s_ow",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Exclusive-or parses by the language's own precedence rather than by textual substitution.",
+              "reasoning": "The parser maps the AST BitXor node directly to SymPy Xor. Because parsing occurs through Python's AST, operand grouping follows the language's native precedence rather than a textual caret replacement.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R10",
+              "name": "library_defined_functions_derive_from_th",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Library-defined functions derive from the new base so user-defined ones stay distinguishable.",
+              "reasoning": "DefinedFunction is introduced as a subclass of Function, and the diff broadly migrates SymPy-provided elementary, special, combinatorial, codegen, transform, and physics functions to it. AppliedUndef and user-created Function instances therefore remain distinguishable.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R11",
+              "name": "floor_and_ceiling_agree_with_one_another",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 1.0,
+              "description": "Floor and ceiling agree with one another on the integer cases.",
+              "reasoning": "Floor comparisons now use `floor(other) + 1` where the next integer is required, while ceiling comparisons use `ceiling(other) - 1` for the previous integer. These identities handle integer arguments consistently and remove the former boundary disagreement.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R12",
+              "name": "each_smaller_correction_addresses_the_st",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Each smaller correction addresses the stated condition rather than the specific input a test supplies.",
+              "reasoning": "The ancillary fixes are expressed as general conditions rather than test-value special cases\u2014for example, Mod checks sign and magnitude knowledge, polynomial gcd handles general zero inputs, matrix reduction dispatches on noncommutativity, and array/printer fixes branch on rank, shape, or expression structure.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-5.6-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "batched",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n{\n  \"the_sieve_result_encodes_how_many_times\": {\n    \"score\": 1,\n    \"reasoning\": \"The new qs_factor API returns a factor-to-exponent dictionary. Trial division records remove()'s exponent, perfect-power handling multiplies pending multiplicities, and factor refinement preserves exponents; qs remains a compatibility wrapper returning the factor keys.\"\n  },\n  \"a_cached_factor_agrees_with_what_recompu\": {\n    \"score\": 1,\n    \"reasoning\": \"FactorCache accepts only prime divisors of the indexed integer, retaining a valid known factor. factorint removes that factor with its actual multiplicity and continues factoring the remainder, so using the cache cannot alter the mathematical factorization.\"\n  },\n  \"adjoint_behaves_as_the_conjugate_transpo\": {\n    \"score\": 1,\n    \"reasoning\": \"Matrix expressions now expose H as adjoint and C as conjugation, while MatMul adjoints conjugate the scalar coefficient and reverse and adjoint the matrix factors. Julia, Mathematica, and Torch printers also emit conjugate-transpose operations for Adjoint.\"\n  },\n  \"a_series_expansion_is_produced_by_real_e\": {\n    \"score\": 1,\n    \"reasoning\": \"Undefined/user-defined Function subclasses obtain leading terms through repeated calls to _eval_nseries with increasing orders and a recursion guard. Pow._eval_nseries also computes the base expansion order needed for the requested result rather than blindly using a fixed low-order truncation.\"\n  },\n  \"substitution_decides_its_call_shape_by_i\": {\n    \"score\": 1,\n    \"reasoning\": \"Basic.subs distinguishes the one-argument form using the explicit None sentinel and then inspects whether the first argument is a set, mapping, or iterable. False-valued replacements such as 0 are therefore still treated as the second argument of the two-argument form.\"\n  },\n  \"assumptions_are_resolved_from_declared_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Pow's even and odd queries now first establish whether the base is an integer, explicitly handle rational non-integers, and otherwise leave the result unknown. They no longer reuse a base parity result whose default False value may merely reflect non-integrality.\"\n  },\n  \"a_product_s_character_follows_from_its_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Mul derives Hermitian or anti-Hermitian character by examining every factor and toggling for each anti-Hermitian factor. It also declines to infer a character when reversal of noncommutative factors changes their order.\"\n  },\n  \"each_printer_emits_its_own_target_langua\": {\n    \"score\": 1,\n    \"reasoning\": \"Target-specific methods were added rather than relying on generic output: Julia uses .^, transpose(...), and apostrophe adjoints; Mathematica uses MatrixPower, ConjugateTranspose, Piecewise, and related idioms; Torch uses torch operations; and cmath receives its own complex-number printer.\"\n  },\n  \"exclusive_or_parses_by_the_language_s_ow\": {\n    \"score\": 1,\n    \"reasoning\": \"The AST transformer now maps ast.BitXor directly to SymPy Xor. Since Python constructs the AST before this transformation, operand grouping follows Python's native ^ precedence rather than a textual rewrite.\"\n  },\n  \"library_defined_functions_derive_from_th\": {\n    \"score\": 1,\n    \"reasoning\": \"DefinedFunction was introduced as a subclass of Function, and the library's concrete and intermediate function classes were broadly migrated to it. AppliedUndef and user subclasses of Function remain outside DefinedFunction, preserving the distinction.\"\n  },\n  \"floor_and_ceiling_agree_with_one_another\": {\n    \"score\": 1,\n    \"reasoning\": \"Floor comparisons now use floor(other) + 1 where appropriate, and ceiling comparisons use ceiling(other) - 1. These formulas correctly include the boundary when the compared value is itself an integer and are symmetric between floor and ceiling.\"\n  },\n  \"each_smaller_correction_addresses_the_st\": {\n    \"score\": 1,\n    \"reasoning\": \"The ancillary fixes are expressed as general conditions and algorithms rather than test-value branches\u2014for example, zero-polynomial gcd handling, noncommutative row reduction, canonical relational substitution, symbolic matrix-shape normalization, chained-comparison construction, and guarded modulo simplification.\"\n  }\n}\n\n--- sample 2 ---\n{\n  \"the_sieve_result_encodes_how_many_times\": {\n    \"score\": 1,\n    \"reasoning\": \"The new qs_factor API returns a factor-to-exponent dictionary. Trial division uses remove to retain multiplicities, perfect-power exponents are propagated, and recursively refined sieve factors preserve those exponents.\"\n  },\n  \"a_cached_factor_agrees_with_what_recompu\": {\n    \"score\": 1,\n    \"reasoning\": \"FactorCache accepts only verified prime divisors of the cached integer. factorint removes the cached prime with its full multiplicity and factors the remainder normally, so caching can accelerate computation without changing the resulting factorization.\"\n  },\n  \"adjoint_behaves_as_the_conjugate_transpo\": {\n    \"score\": 1,\n    \"reasoning\": \"Matrix adjoints now conjugate scalar coefficients, adjoint and reverse matrix-product factors, and propagate correctly through sums and Hadamard products. MatrixExpr.H is explicitly the adjoint, distinct from plain conjugation via C.\"\n  },\n  \"a_series_expansion_is_produced_by_real_e\": {\n    \"score\": 1,\n    \"reasoning\": \"Undefined or user-defined Function subclasses obtain leading terms through repeated calls to the actual _eval_nseries machinery. Pow also requests enough terms from the base series for the requested final order rather than accepting an arbitrarily truncated fallback.\"\n  },\n  \"substitution_decides_its_call_shape_by_i\": {\n    \"score\": 1,\n    \"reasoning\": \"Basic.subs distinguishes one-argument and two-argument forms with the structural check `arg2 is None`, then classifies the one argument as a set, mapping, or iterable. It does not use the replacement's truth value, so false-valued replacements such as zero remain valid two-argument substitutions.\"\n  },\n  \"assumptions_are_resolved_from_declared_f\": {\n    \"score\": 1,\n    \"reasoning\": \"The assumption handlers now inspect relevant facts explicitly. In particular, Pow only transfers even/odd character directly from an integer base and handles known rational non-integers separately instead of relying on a result that merely happens to hold in common cases.\"\n  },\n  \"a_product_s_character_follows_from_its_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Mul's Hermitian/anti-Hermitian logic now toggles the product character according to each known anti-Hermitian factor and accepts a factor when the relevant character is known. It also accounts for reversal of noncommutative factors under adjoint.\"\n  },\n  \"each_printer_emits_its_own_target_langua\": {\n    \"score\": 1,\n    \"reasoning\": \"Target-specific printers implement their own idioms: Julia uses `.^`, normalized sinc adjustment, transpose/inv, and apostrophe adjoint; Mathematica uses MatrixPower, ConjugateTranspose, Piecewise, and Mathematica indexing; dedicated cmath and PyTorch printers are also provided.\"\n  },\n  \"exclusive_or_parses_by_the_language_s_ow\": {\n    \"score\": 1,\n    \"reasoning\": \"The parser maps the AST BitXor node directly to SymPy Xor. Because parsing occurs through Python's AST, operand grouping follows the language's native precedence rather than a textual caret replacement.\"\n  },\n  \"library_defined_functions_derive_from_th\": {\n    \"score\": 1,\n    \"reasoning\": \"DefinedFunction is introduced as a subclass of Function, and the diff broadly migrates SymPy-provided elementary, special, combinatorial, codegen, transform, and physics functions to it. AppliedUndef and user-created Function instances therefore remain distinguishable.\"\n  },\n  \"floor_and_ceiling_agree_with_one_another\": {\n    \"score\": 1,\n    \"reasoning\": \"Floor comparisons now use `floor(other) + 1` where the next integer is required, while ceiling comparisons use `ceiling(other) - 1` for the previous integer. These identities handle integer arguments consistently and remove the former boundary disagreement.\"\n  },\n  \"each_smaller_correction_addresses_the_st\": {\n    \"score\": 1,\n    \"reasoning\": \"The ancillary fixes are expressed as general conditions rather than test-value special cases\u2014for example, Mod checks sign and magnitude knowledge, polynomial gcd handles general zero inputs, matrix reduction dispatches on noncommutativity, and array/printer fixes branch on rank, shape, or expression structure.\"\n  }\n}\n\n--- sample 3 ---\n{\n  \"the_sieve_result_encodes_how_many_times\": {\n    \"score\": 1,\n    \"reasoning\": \"The new qs_factor API returns a factor-to-exponent dictionary, preserving multiplicities through trial division, perfect-power decomposition, factor refinement, and recursive splitting. The legacy qs API is retained as the set of those factor keys.\"\n  },\n  \"a_cached_factor_agrees_with_what_recompu\": {\n    \"score\": 1,\n    \"reasoning\": \"FactorCache only accepts factors that divide the cached integer and are prime, and factorint removes cached factors with their actual multiplicity before continuing normal factorization. Thus cache use can accelerate computation without changing the mathematical result.\"\n  },\n  \"adjoint_behaves_as_the_conjugate_transpo\": {\n    \"score\": 1,\n    \"reasoning\": \"Matrix adjoints now conjugate scalar coefficients, reverse matrix-product order, and apply adjoint to each matrix factor. Hadamard products, sums, conjugation, and target-language printers also distinguish adjoint from plain transpose or conjugation.\"\n  },\n  \"a_series_expansion_is_produced_by_real_e\": {\n    \"score\": 1,\n    \"reasoning\": \"Undefined/user-defined Function subclasses obtain leading terms through _eval_nseries, with recursion protection and validation, while Pow requests enough terms from the base series for the requested output order instead of blindly using a fixed low-order truncation.\"\n  },\n  \"substitution_decides_its_call_shape_by_i\": {\n    \"score\": 1,\n    \"reasoning\": \"Basic.subs distinguishes the one-argument mapping/iterable form from the two-argument old/new form using the presence of the second argument and explicit structural checks for sets, mappings, and iterables; false-valued replacements such as 0 or False are not used as truth tests.\"\n  },\n  \"assumptions_are_resolved_from_declared_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Power parity now first establishes whether the base is an integer and only derives evenness or oddness from applicable integer/rational facts, leaving genuinely uncertain cases unknown rather than inheriting an incidental default result.\"\n  },\n  \"a_product_s_character_follows_from_its_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Mul's Hermitian/anti-Hermitian inference explicitly walks the factors, toggles character for anti-Hermitian factors, and conservatively checks reversal of noncommutative factors. It no longer requires unrelated assumptions on every factor or simply assumes a product character.\"\n  },\n  \"each_printer_emits_its_own_target_langua\": {\n    \"score\": 1,\n    \"reasoning\": \"The diff adds target-specific forms such as Julia's apostrophe adjoint and .^ Hadamard power, Mathematica's ConjugateTranspose and MatrixPower, and PyTorch's conjugate-transpose composition, along with language-specific matrix and function idioms.\"\n  },\n  \"exclusive_or_parses_by_the_language_s_ow\": {\n    \"score\": 1,\n    \"reasoning\": \"The AST transformer maps ast.BitXor directly to SymPy Xor. Because transformation happens after Python parses the source, Python's native precedence and grouping determine the operands rather than textual replacement.\"\n  },\n  \"library_defined_functions_derive_from_th\": {\n    \"score\": 1,\n    \"reasoning\": \"DefinedFunction is introduced as a subclass of Function, and the diff migrates SymPy's library-defined elementary, special, combinatorial, code-generation, and physics functions to it. Dynamically created undefined functions remain AppliedUndef/Function instances and are distinguishable.\"\n  },\n  \"floor_and_ceiling_agree_with_one_another\": {\n    \"score\": 1,\n    \"reasoning\": \"Floor comparisons now use floor(other) + 1 where appropriate, while ceiling comparisons use ceiling(other) - 1. These identities correctly handle integer boundary cases where ceiling(other) and floor(other) coincide.\"\n  },\n  \"each_smaller_correction_addresses_the_st\": {\n    \"score\": 1,\n    \"reasoning\": \"The miscellaneous fixes are expressed as general conditions and algorithms\u2014such as canonical relational substitution, noncommutative row reduction, arbitrary chained comparisons, symbolic matrix dimensions, generalized perfect powers, and target-specific printing\u2014rather than hard-coding particular test values.\"\n  }\n}",
+          "usage": {
+            "input_tokens": 173466,
+            "output_tokens": 10140,
+            "total_tokens": 183606,
+            "cost_usd": 0.8966639999999999,
+            "models": {
+              "openai/gpt-5.6-sol": {
+                "input_tokens": 173466,
+                "output_tokens": 10140,
+                "total_tokens": 183606,
+                "cost_usd": 0.8966639999999999
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.3243,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:32"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:32"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.3243,
+              "raw": 0.3243010752688172,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

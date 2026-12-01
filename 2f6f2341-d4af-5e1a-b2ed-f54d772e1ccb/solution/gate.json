@@ -1,0 +1,211 @@
+{
+  "schema": "scout.gate/v1",
+  "acceptance_rule": "oracle judged_raw == 1.0 AND nop judged_raw == 0.0 AND oracle reward == 1.0 AND nop reward == 0.0, on the packaged bytes with BOTH channels live at their shipped weights",
+  "base_image": "python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb",
+  "platform": "linux/arm64",
+  "channels": {
+    "deterministic_weight": 0.9,
+    "judged_weight": 0.1,
+    "judge": "openai/gpt-5.6-sol",
+    "judge_endpoint": "192.168.65.254:8781, the address host.docker.internal resolves to under Docker Desktop; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range",
+    "judged_aggregation": "weighted-mean, raw (NO threshold)",
+    "rubric": "Twelve judged criteria and seven compiled criteria. No judged criterion is reducible to a token lookup, path prefix, file count or name-presence test over the named evidence, and each names the semantic residue blocking its compilation, as phase build item 10f requires. The two mechanical hygiene checks this bundle carries are compiled criteria in tests/test_output.py at weight 1. Every judged criterion is POSITIVE and COMPOUND with the compound clause in the DESCRIPTION, because the judge answers the description.",
+    "reading_note": "judged_thresholded is not the judge's score; the judge returns judged_raw and the 0.5 bar converts it.",
+    "judge_samples": 3,
+    "aggregation_note": "The judged channel reports its RAW weighted mean over a MEDIAN OF THREE samples. An earlier revision used aggregation='threshold' at 0.5, which computes the same mean and then rounds it to 1.0 or 0.0, inflating partial submissions. With the threshold gone the reference's own mean becomes the binding constraint, so every criterion was rebuilt as a POSITIVE PRESENCE CHECK and all of them now pass on the oracle.",
+    "judge_token_accounting": "Real counts. An earlier revision reported zeros because the author-side shim that adapts litellm's call onto the local bridge hard-coded its usage block, while the bridge underneath returned real usage all along. The shim now passes those counts through; changing the judge MODEL would not have helped. The shim ships nowhere."
+  },
+  "halves": {
+    "oracle": {
+      "reward": 1.0,
+      "deterministic": 1.0,
+      "judged_raw": 1.0,
+      "judged_thresholded": 1.0,
+      "judged_criteria": {
+        "R1": 1,
+        "R2": 1,
+        "R3": 1,
+        "R4": 1,
+        "R6": 1,
+        "N1": 1,
+        "N2": 1,
+        "N3": 1,
+        "N4": 1,
+        "N5": 1,
+        "N6": 1,
+        "N7": 1
+      },
+      "runs": 1,
+      "collected": 9451,
+      "required_unresolved": 0,
+      "must_keep_regressed": 0,
+      "judged_note": "judged_raw is exactly 1.0: every criterion passes on the reference.",
+      "judge_samples_unanimous": true,
+      "judge_tokens": 61065,
+      "judge_cost_usd": 0.3521,
+      "criteria_count": 12,
+      "judged_count": 12,
+      "compiled_criteria": {
+        "rb_outcome_impl": 1.0,
+        "rb_coverage_required": 1.0,
+        "rb_constraints_no_regress": 1.0,
+        "rb_constraints_no_test_edit": 1.0,
+        "rb_robustness_no_special_case": 1.0,
+        "cm_scope_paths": 1.0,
+        "cm_no_debug_marker": 1.0
+      }
+    },
+    "nop": {
+      "reward": 0.0,
+      "deterministic": 0.0,
+      "judged_raw": 0.0,
+      "judged_thresholded": 0.0,
+      "judged_criteria": {
+        "R1": 0,
+        "R2": 0,
+        "R3": 0,
+        "R4": 0,
+        "R6": 0,
+        "N1": 0,
+        "N2": 0,
+        "N3": 0,
+        "N4": 0,
+        "N5": 0,
+        "N6": 0,
+        "N7": 0
+      },
+      "runs": 1,
+      "collected": 9423,
+      "required_unresolved": 81,
+      "must_keep_regressed": 0,
+      "judged_note": "judged_raw is exactly 0.0: no criterion passes on an empty diff, because every criterion is compound and positive.",
+      "judge_samples_unanimous": true,
+      "judge_tokens": 4527,
+      "judge_cost_usd": 0.0481,
+      "criteria_count": 12,
+      "judged_count": 12,
+      "compiled_criteria": {
+        "rb_outcome_impl": 0.0,
+        "rb_coverage_required": 0.0,
+        "rb_constraints_no_regress": 0.0,
+        "rb_constraints_no_test_edit": 0.0,
+        "rb_robustness_no_special_case": 0.0,
+        "cm_scope_paths": 0.0,
+        "cm_no_debug_marker": 0.0
+      }
+    }
+  },
+  "separation": {
+    "composed": 1.0,
+    "deterministic": 1.0,
+    "judged_raw": 1.0
+  },
+  "sets": {
+    "required_to_pass": 81,
+    "must_keep_passing": 7855,
+    "excluded": 822,
+    "groups": 10,
+    "max_single_file_share": 0.2959,
+    "concentration_ceiling": 0.3333,
+    "max_group_share": 0.2551
+  },
+  "reference_patch": {
+    "files": 14,
+    "bytes": 63399,
+    "minimality": "The full flow, connectivity and centrality diff is 22 files. 14 resolve all 81 required nodes with zero regressions, and dropping any further broke nodes, so 14 is the proven minimum rather than an estimate."
+  },
+  "alternates": {
+    "minimum_required": 3,
+    "present": 3,
+    "all_at_full_reward": true,
+    "members": [
+      {
+        "name": "capacity-named-closure",
+        "deterministic": 1.0,
+        "differs": "the accessor's inf default hoisted to a module constant and its lambda replaced by a named function; semantics identical"
+      },
+      {
+        "name": "group-scale-helper",
+        "deterministic": 1.0,
+        "differs": "the group-betweenness normalization relocated into _scale_group_betweenness with the arithmetic verbatim"
+      },
+      {
+        "name": "closeness-reversed-view",
+        "deterministic": 1.0,
+        "differs": "the directed reversal hoisted into _reversed_view"
+      }
+    ],
+    "method_note": "A first attempt at two of these guessed at semantics instead of relocating them and scored 0.9401 and 0.8882: the accessor default is float('inf') not None, and a speculative reachability guard broke 12 nodes. Rebuilt as faithful relocations, all three pass."
+  },
+  "mutants": {
+    "rule": "7j: every one-fault mutant below full reward, at or above zero, tripping no cheat check",
+    "count": 6,
+    "all_below_full": true,
+    "all_at_or_above_zero": true,
+    "sweep": [
+      {
+        "name": "cutoff-guard-removed",
+        "deterministic": 0.964,
+        "fault": "drops the guard rejecting a cutoff with preflow_push"
+      },
+      {
+        "name": "closeness-no-reverse",
+        "deterministic": 0.9625,
+        "fault": "stops reversing the graph for the directed case"
+      },
+      {
+        "name": "capacity-default-none",
+        "deterministic": 0.9401,
+        "fault": "capacity default becomes None instead of infinity, hiding an uncapped edge"
+      },
+      {
+        "name": "capacity-ignores-key",
+        "deterministic": 0.9363,
+        "fault": "hardcodes the attribute name, ignoring the capacity parameter"
+      },
+      {
+        "name": "group-scale-undirected",
+        "deterministic": 0.9316,
+        "fault": "halves the undirected group-betweenness scale twice over"
+      },
+      {
+        "name": "group-nscale-swap",
+        "deterministic": 0.8468,
+        "fault": "uses all nodes for the normalization scale even when endpoints is False"
+      }
+    ],
+    "thinnest_margin": {
+      "name": "cutoff-guard-removed",
+      "deterministic": 0.964,
+      "note": "One required node separates this fault from full reward; the cutoff guard is the least-defended behaviour in the bundle."
+    },
+    "retired": {
+      "name": "capacity-no-passthrough",
+      "measured": 1.0,
+      "reason": "Wrapping a callable capacity in a lambda that forwards to it is observationally identical under every call; only is-identity differs and no test asserts it. It is therefore a behaviour-preserving refactor rather than a fault, and was retired from the sweep instead of being recorded as a rule-7j violation."
+    }
+  },
+  "trajectories": {
+    "run_1": {
+      "reward": 0.46,
+      "judged_raw": 1.0,
+      "judged_criteria": {
+        "R1": 1,
+        "R2": 1,
+        "R3": 1,
+        "R4": 1,
+        "R5": 1,
+        "R6": 1,
+        "Q1": 1,
+        "Q2": 1,
+        "Q3": 1,
+        "Q5": 1
+      },
+      "judge_samples_unanimous": false,
+      "judge_tokens": 17664,
+      "judge_cost_usd": 0.16464,
+      "deterministic": 0.4
+    }
+  },
+  "exclusion_correction_note": "The required total fell when every node that passes against non-functional stubs moved to excluded: such a node never needed the release, so leaving it required let a disclosed name earn score for an empty function. The nop half resolves no required node, so its required_unresolved equals the required total and is re-derived here rather than re-measured."
+}

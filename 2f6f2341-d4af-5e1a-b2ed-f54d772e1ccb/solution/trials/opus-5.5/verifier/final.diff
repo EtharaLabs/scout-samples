@@ -1,0 +1,1801 @@
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/centrality/closeness.py /app/networkx/algorithms/centrality/closeness.py
+--- /opt/pristine/networkx/algorithms/centrality/closeness.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/centrality/closeness.py	2026-11-28 01:10:49.000000000 +0000
+@@ -3,6 +3,7 @@
+ """
+ 
+ import functools
++from collections.abc import Mapping
+ 
+ import networkx as nx
+ from networkx.exception import NetworkXError
+@@ -12,7 +13,7 @@
+ 
+ 
+ @nx._dispatchable(edge_attrs="distance")
+-def closeness_centrality(G, u=None, distance=None, wf_improved=True):
++def closeness_centrality(G, u=None, distance=None, wf_improved=True, *, sp=None):
+     r"""Compute closeness centrality for nodes.
+ 
+     Closeness centrality [1]_ of a node `u` is the reciprocal of the
+@@ -60,10 +61,28 @@
+       Wasserman and Faust improved formula. For single component graphs
+       it is the same as the original formula.
+ 
++    sp : dict of dicts, optional (default=None)
++      Keyword-only. Precomputed shortest path lengths: ``sp[i][j]`` is the
++      length of a shortest path from node ``i`` to node ``j`` in `G`, for
++      every node ``j`` reachable from ``i`` (such as the output of
++      ``dict(nx.all_pairs_shortest_path_length(G))``). If provided, these
++      lengths are used instead of computing them, and `distance` is not
++      used. Closeness uses distances *to* a node, so for a directed graph
++      the closeness of ``u`` is computed from ``sp[v][u]`` for all nodes
++      ``v``, while for an undirected graph ``sp[u]`` is enough. A node
++      missing from `sp` is considered to be reachable from no other node.
++      If None (the default), shortest path lengths are computed.
++
+     Returns
+     -------
+     nodes : dictionary
+       Dictionary of nodes with closeness centrality as the value.
++      If `u` is given, the closeness centrality of `u` alone.
++
++    Raises
++    ------
++    NodeNotFound
++      If `u` is given and is not a node of `G`.
+ 
+     Examples
+     --------
+@@ -71,6 +90,14 @@
+     >>> nx.closeness_centrality(G)
+     {0: 1.0, 1: 1.0, 2: 0.75, 3: 0.75}
+ 
++    Precomputed shortest path lengths can be reused:
++
++    >>> sp = dict(nx.all_pairs_shortest_path_length(G))
++    >>> nx.closeness_centrality(G, sp=sp)
++    {0: 1.0, 1: 1.0, 2: 0.75, 3: 0.75}
++    >>> nx.closeness_centrality(G, 2, sp=sp)
++    0.75
++
+     See Also
+     --------
+     betweenness_centrality, load_centrality, eigenvector_centrality,
+@@ -91,6 +118,13 @@
+     The closeness centrality uses *inward* distance to a node, not outward.
+     If you want to use outword distances apply the function to `G.reverse()`
+ 
++    A node that cannot be reached from any other node (for instance an
++    isolated node, or a node without predecessors in a directed graph) has
++    closeness centrality zero, as does the single node of a graph with only
++    one node. The sum of distances only runs over the nodes that can reach
++    the node; with `wf_improved` the result is further scaled by the
++    fraction of the other nodes of the whole graph that can reach it.
++
+     In NetworkX 2.2 and earlier a bug caused Dijkstra's algorithm to use the
+     outward distance rather than the inward distance. If you use a 'distance'
+     keyword and a DiGraph, your results will change between v2.2 and v2.3.
+@@ -104,6 +138,34 @@
+        Social Network Analysis: Methods and Applications, 1994,
+        Cam[REDACTED] University Press.
+     """
++    len_G = len(G)
++
++    if sp is not None:
++        if u is not None and u not in G:
++            raise nx.NodeNotFound(f"Node {u} is not in G")
++        if not isinstance(sp, Mapping):
++            # e.g. the generator returned by `all_pairs_shortest_path_length`
++            sp = dict(sp)
++        nodes = G.nodes if u is None else [u]
++        if not G.is_directed():
++            # Distances are symmetric: the lengths to `n` are those from `n`.
++            inward = sp
++        elif u is not None:
++            # Closeness uses the lengths *to* `u`, that is, the column of `u`.
++            inward = {u: {v: row[u] for v, row in sp.items() if u in row}}
++        else:
++            # Closeness uses the lengths *to* each node: transpose `sp`.
++            inward = {}
++            for v, row in sp.items():
++                for w, d in row.items():
++                    inward.setdefault(w, {})[v] = d
++        closeness_dict = {
++            n: _closeness(n, inward.get(n, {}), len_G, wf_improved) for n in nodes
++        }
++        if u is not None:
++            return closeness_dict[u]
++        return closeness_dict
++
+     if G.is_directed():
+         G = G.reverse()  # create a reversed graph view
+ 
+@@ -121,22 +183,34 @@
+         nodes = [u]
+     closeness_dict = {}
+     for n in nodes:
+-        sp = path_length(G, n)
+-        totsp = sum(sp.values())
+-        len_G = len(G)
+-        _closeness_centrality = 0.0
+-        if totsp > 0.0 and len_G > 1:
+-            _closeness_centrality = (len(sp) - 1.0) / totsp
+-            # normalize to number of nodes-1 in connected part
+-            if wf_improved:
+-                s = (len(sp) - 1.0) / (len_G - 1)
+-                _closeness_centrality *= s
+-        closeness_dict[n] = _closeness_centrality
++        closeness_dict[n] = _closeness(n, path_length(G, n), len_G, wf_improved)
+     if u is not None:
+         return closeness_dict[u]
+     return closeness_dict
+ 
+ 
++def _closeness(n, lengths, len_G, wf_improved):
++    """Closeness of node `n` from the shortest path lengths to it.
++
++    `lengths` maps each node that can reach `n` to its distance to `n`; it
++    may or may not contain `n` itself. The closeness of a node that is not
++    reachable from any other node is zero. Only the reachable nodes enter
++    the formula; if `wf_improved` is True, the result is scaled by the
++    fraction of the other nodes of the graph that are reachable.
++    """
++    # The number of nodes, other than `n`, that reach `n`, and the sum of
++    # their distances to `n`.
++    reachable = len(lengths) - (n in lengths)
++    totsp = sum(d for v, d in lengths.items() if v != n)
++    if reachable == 0 or len_G <= 1 or not totsp > 0:
++        return 0.0
++    closeness = reachable / totsp
++    # normalize to number of nodes-1 in connected part
++    if wf_improved:
++        closeness *= reachable / (len_G - 1)
++    return closeness
++
++
+ @not_implemented_for("directed")
+ @nx._dispatchable(mutates_input=True)
+ def incremental_closeness_centrality(
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/centrality/current_flow_closeness.py /app/networkx/algorithms/centrality/current_flow_closeness.py
+--- /opt/pristine/networkx/algorithms/centrality/current_flow_closeness.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/centrality/current_flow_closeness.py	2026-11-28 01:13:43.000000000 +0000
+@@ -14,7 +14,7 @@
+ @not_implemented_for("directed")
+ @nx._dispatchable(edge_attrs="weight")
+ def current_flow_closeness_centrality(G, weight=None, dtype=float, solver="lu"):
+-    """Compute current-flow closeness centrality for nodes.
++    r"""Compute current-flow closeness centrality for nodes.
+ 
+     Current-flow closeness centrality is variant of closeness
+     centrality based on effective resistance between nodes in
+@@ -53,6 +53,23 @@
+     -----
+     The algorithm is from Brandes [1]_.
+ 
++    The current-flow closeness centrality of a node $v$ is
++
++    .. math::
++
++       c(v) = \frac{1}{\sum_{w \in V} R(v, w)},
++
++    where $R(v, w)$ is the effective resistance between $v$ and $w$ in the
++    electrical network obtained by replacing each edge with a resistor whose
++    conductance is the edge weight. Effective resistances are derived from
++    the Laplacian matrix $L$ of the graph: $R(v, w) = C_{vv} + C_{ww} -
++    2 C_{vw}$ where $C$ is the inverse of $L$ with the row and the column of
++    one (arbitrary) node removed, padded with zeros for that node. This only
++    coincides with a shortest path distance when the paths between $v$ and
++    $w$ are unique, as in a tree; in general several parallel paths make the
++    effective resistance smaller than any path length. The graph must be
++    connected; the single node of a graph with one node has centrality 0.
++
+     See also [2]_ for the original definition of information centrality.
+ 
+     References
+@@ -70,6 +87,9 @@
+     """
+     if not nx.is_connected(G):
+         raise nx.NetworkXError("Graph not connected.")
++    if len(G) == 1:
++        # A single node has no other node to be close to.
++        return dict.fromkeys(G, 0.0)
+     solvername = {
+         "full": FullInverseLaplacian,
+         "lu": SuperLUInverseLaplacian,
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/centrality/flow_matrix.py /app/networkx/algorithms/centrality/flow_matrix.py
+--- /opt/pristine/networkx/algorithms/centrality/flow_matrix.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/centrality/flow_matrix.py	2026-11-28 01:33:45.000000000 +0000
+@@ -111,20 +111,57 @@
+ 
+ 
+ class CGInverseLaplacian(InverseLaplacian):
++    # Maximum number of calls to the conjugate gradient method to reach the
++    # target relative residual (iterative refinement).
++    max_refinements = 10
++
+     def init_solver(self, L):
+         global sp
+         import scipy as sp
+ 
+-        ilu = sp.sparse.linalg.spilu(self.L1.tocsc())
++        # The conjugate gradient method requires a symmetric positive definite
++        # preconditioner, which an incomplete LU factorization is not in
++        # general: with it, the method may fail to converge and return a
++        # wrong solution. Use the (symmetric) Jacobi preconditioner instead.
++        diag = self.L1.diagonal()
++        inv_diag = np.divide(1, diag, out=np.ones_like(diag), where=diag != 0)
++        # Target relative residual of the solutions, within reach of dtype.
++        if np.issubdtype(diag.dtype, np.inexact):
++            eps = np.finfo(diag.dtype).eps
++        else:
++            eps = np.finfo(float).eps
++        self.rtol = max(1e-10, 100 * eps)
+         n = self.n - 1
+-        self.M = sp.sparse.linalg.LinearOperator(shape=(n, n), matvec=ilu.solve)
++        self.M = sp.sparse.linalg.LinearOperator(
++            shape=(n, n), matvec=lambda x: inv_diag * x.ravel(), dtype=self.dtype
++        )
++
++    def _cg(self, b):
++        """Solve ``L1 x = b`` with the conjugate gradient method.
++
++        The solution is refined until the residual is small compared to `b`,
++        whatever the default tolerance of the conjugate gradient method.
++        """
++        bnorm = np.linalg.norm(b)
++        x = np.zeros(b.shape, dtype=self.dtype)
++        if bnorm == 0:
++            return x
++        r = b
++        for _ in range(self.max_refinements):
++            dx, _ = sp.sparse.linalg.cg(self.L1, r, M=self.M, atol=0)
++            x = x + dx
++            r = b - self.L1 @ x
++            if np.linalg.norm(r) <= self.rtol * bnorm:
++                return x
++        # The conjugate gradient method did not converge: solve directly.
++        return sp.sparse.linalg.spsolve(self.L1.tocsc(), b)
+ 
+     def solve(self, rhs):
+         s = np.zeros(rhs.shape, dtype=self.dtype)
+-        s[1:] = sp.sparse.linalg.cg(self.L1, rhs[1:], M=self.M, atol=0)[0]
++        s[1:] = self._cg(rhs[1:])
+         return s
+ 
+     def solve_inverse(self, r):
+         rhs = np.zeros(self.n, self.dtype)
+         rhs[r] = 1
+-        return sp.sparse.linalg.cg(self.L1, rhs[1:], M=self.M, atol=0)[0]
++        return self._cg(rhs[1:])
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/centrality/group.py /app/networkx/algorithms/centrality/group.py
+--- /opt/pristine/networkx/algorithms/centrality/group.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/centrality/group.py	2026-11-28 01:12:38.000000000 +0000
+@@ -29,7 +29,7 @@
+ 
+     .. math::
+ 
+-       c_B(v) =\sum_{s,t \in V} \frac{\sigma(s, t|v)}{\sigma(s, t)}
++       c_B(C) =\sum_{s,t \in V-C} \frac{\sigma(s, t|C)}{\sigma(s, t)}
+ 
+     where $V$ is the set of nodes, $\sigma(s, t)$ is the number of
+     shortest $(s, t)$-paths, and $\sigma(s, t|C)$ is the number of
+@@ -37,6 +37,10 @@
+     $(s, t)$ are not members of the group ($V-C$ is the set of nodes
+     in $V$ that are not in $C$).
+ 
++    A shortest path that passes through several nodes of the group is
++    counted once: the group betweenness of a group is in general smaller
++    than the sum of the betweenness of its members.
++
+     Parameters
+     ----------
+     G : graph
+@@ -44,11 +48,14 @@
+ 
+     C : list or set or list of lists or list of sets
+       A group or a list of groups containing nodes which belong to G, for which group betweenness
+-      centrality is to be calculated.
++      centrality is to be calculated. Groups in a list are independent of each
++      other and may overlap.
+ 
+     normalized : bool, optional (default=True)
+       If True, group betweenness is normalized by `1/((|V|-|C|)(|V|-|C|-1))`
+       where `|V|` is the number of nodes in G and `|C|` is the number of nodes in C.
++      If the group has more than `|V| - 2` nodes, there are no pairs of
++      nodes outside of the group and no normalization is applied.
+ 
+     weight : None or string, optional (default=None)
+       If None, all edge weights are considered equal.
+@@ -56,7 +63,9 @@
+       The weight of an edge is treated as the length or distance between the two sides.
+ 
+     endpoints : bool, optional (default=False)
+-      If True include the endpoints in the shortest path counts.
++      If True include the endpoints in the shortest path counts: the pairs
++      $(s, t)$ with $s$ or $t$ in the group are also counted, each of them
++      contributing one if $t$ is reachable from $s$.
+ 
+     Raises
+     ------
+@@ -76,11 +85,18 @@
+     Notes
+     -----
+     Group betweenness centrality is described in [1]_ and its importance discussed in [3]_.
+-    The initial implementation of the algorithm is mentioned in [2]_. This function uses
+-    an improved algorithm presented in [4]_.
+-
+-    The number of nodes in the group must be a maximum of n - 2 where `n`
+-    is the total number of nodes in the graph.
++    The initial implementation of the algorithm is mentioned in [2]_, and an
++    algorithm for the successive computation of the group betweenness of
++    many groups in [4]_.
++
++    This function computes the measure for each group as a whole. From each
++    source $s$, a breadth-first search (or Dijkstra's algorithm for weighted
++    graphs) counts the shortest paths from $s$ to every node, as well as the
++    shortest paths that avoid all the nodes of the group. For each target
++    $t$, the fraction of shortest $(s, t)$-paths through the group is one
++    minus the fraction of those that avoid it. The running time is $O(nm)$
++    per group for unweighted graphs, where $n$ is the number of nodes and
++    $m$ the number of edges.
+ 
+     For weighted graphs the edge weights must be greater than zero.
+     Zero edge weights can produce an infinite number of equal length
+@@ -114,90 +130,84 @@
+        https://journals.aps.org/pre/pdf/10.1103/PhysRevE.76.056709
+ 
+     """
+-    GBC = []  # initialize betweenness
+     list_of_groups = True
+     #  check weather C contains one or many groups
+     if any(el in G for el in C):
+         C = [C]
+         list_of_groups = False
+-    set_v = {node for group in C for node in group}
++    groups = [set(group) for group in C]
++    set_v = set().union(*groups)
+     if set_v - G.nodes:  # element(s) of C not in G
+         raise nx.NodeNotFound(f"The node(s) {set_v - G.nodes} are in C but not in G.")
+ 
+-    # pre-processing
+-    PB, sigma, D = _group_preprocessing(G, set_v, weight)
+-
+-    # the algorithm for each group
+-    for group in C:
+-        group = set(group)  # set of nodes in group
+-        # initialize the matrices of the sigma and the PB
+-        GBC_group = 0
+-        sigma_m = deepcopy(sigma)
+-        PB_m = deepcopy(PB)
+-        sigma_m_v = deepcopy(sigma_m)
+-        PB_m_v = deepcopy(PB_m)
+-        for v in group:
+-            GBC_group += PB_m[v][v]
+-            for x in group:
+-                for y in group:
+-                    dxvy = 0
+-                    dxyv = 0
+-                    dvxy = 0
+-                    if not (
+-                        sigma_m[x][y] == 0 or sigma_m[x][v] == 0 or sigma_m[v][y] == 0
+-                    ):
+-                        if D[x][v] == D[x][y] + D[y][v]:
+-                            dxyv = sigma_m[x][y] * sigma_m[y][v] / sigma_m[x][v]
+-                        if D[x][y] == D[x][v] + D[v][y]:
+-                            dxvy = sigma_m[x][v] * sigma_m[v][y] / sigma_m[x][y]
+-                        if D[v][y] == D[v][x] + D[x][y]:
+-                            dvxy = sigma_m[v][x] * sigma[x][y] / sigma[v][y]
+-                    sigma_m_v[x][y] = sigma_m[x][y] * (1 - dxvy)
+-                    PB_m_v[x][y] = PB_m[x][y] - PB_m[x][y] * dxvy
+-                    if y != v:
+-                        PB_m_v[x][y] -= PB_m[x][v] * dxyv
+-                    if x != v:
+-                        PB_m_v[x][y] -= PB_m[v][y] * dvxy
+-            sigma_m, sigma_m_v = sigma_m_v, sigma_m
+-            PB_m, PB_m_v = PB_m_v, PB_m
+-
+-        # endpoints
+-        v, c = len(G), len(group)
+-        if not endpoints:
+-            scale = 0
+-            # if the graph is connected then subtract the endpoints from
+-            # the count for all the nodes in the graph. else count how many
+-            # nodes are connected to the group's nodes and subtract that.
+-            if nx.is_directed(G):
+-                if nx.is_strongly_connected(G):
+-                    scale = c * (2 * v - c - 1)
+-            elif nx.is_connected(G):
+-                scale = c * (2 * v - c - 1)
+-            if scale == 0:
+-                for group_node1 in group:
+-                    for node in D[group_node1]:
+-                        if node != group_node1:
+-                            if node in group:
+-                                scale += 1
+-                            else:
+-                                scale += 2
+-            GBC_group -= scale
+-
+-        # normalized
+-        if normalized:
+-            scale = 1 / ((v - c) * (v - c - 1))
+-            GBC_group *= scale
+-
+-        # If undirected than count only the undirected edges
++    # The measure is computed for each group as a whole: the fraction of the
++    # shortest (s, t)-paths that pass through the group is one minus the
++    # fraction of those that avoid every node of the group. The shortest paths
++    # from each source are computed once and shared by all the groups.
++    GBC = [0.0] * len(groups)
++    if groups:
++        for s in G:
++            if weight is None:  # use BFS
++                S, P, sigma, _ = _single_source_shortest_path_basic(G, s)
++            else:  # use Dijkstra's algorithm
++                S, P, sigma, _ = _single_source_dijkstra_path_basic(G, s, weight)
++            for i, group in enumerate(groups):
++                GBC[i] += _group_betweenness_from_source(
++                    s, S, P, sigma, group, endpoints
++                )
++
++    # Rescale. Shortest paths were counted for each *ordered* (s, t) pair.
++    v = len(G)
++    for i, group in enumerate(groups):
++        c = len(group)
++        # The number of ordered (s, t) pairs, s != t, outside of the group.
++        num_pairs = (v - c) * (v - c - 1)
++        if normalized and num_pairs > 0:
++            GBC[i] /= num_pairs
+         elif not G.is_directed():
+-            GBC_group /= 2
++            # If undirected then count only the undirected (s, t) pairs
++            GBC[i] /= 2
+ 
+-        GBC.append(GBC_group)
+     if list_of_groups:
+         return GBC
+     return GBC[0]
+ 
+ 
++def _group_betweenness_from_source(s, S, P, sigma, group, endpoints):
++    """Returns the contribution of source `s` to the betweenness of `group`.
++
++    That is the sum, over all targets `t` reachable from `s`, of the fraction
++    of the shortest (s, t)-paths that pass through at least one node of
++    `group`. `S`, `P` and `sigma` describe the shortest paths from `s`: the
++    nodes in order of nondecreasing distance from `s`, their predecessors on
++    shortest paths and their number of shortest paths from `s`.
++
++    If `endpoints` is False, the pairs with an endpoint in the group are not
++    counted. Otherwise each of them counts as one, as all its shortest paths
++    go through the group.
++    """
++    if s in group:
++        return float(len(S) - 1) if endpoints else 0.0
++    # avoid[w] is the number of shortest (s, w)-paths that do not go through
++    # any node of the group (w included).
++    avoid = {}
++    total = 0.0
++    for w in S:
++        if w == s:
++            avoid[w] = sigma[w]
++        elif w in group:
++            avoid[w] = 0.0
++            if endpoints:
++                total += 1.0
++        else:
++            a = 0.0
++            for pred in P[w]:
++                a += avoid.get(pred, 0.0)
++            avoid[w] = a
++            total += (sigma[w] - a) / sigma[w]
++    return total
++
++
+ def _group_preprocessing(G, set_v, weight):
+     sigma = {}
+     delta = {}
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/connectivity/connectivity.py /app/networkx/algorithms/connectivity/connectivity.py
+--- /opt/pristine/networkx/algorithms/connectivity/connectivity.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/connectivity/connectivity.py	2026-11-28 01:09:00.000000000 +0000
+@@ -18,7 +18,11 @@
+     shortest_augmenting_path,
+ )
+ 
+-from .utils import build_auxiliary_edge_connectivity, build_auxiliary_node_connectivity
++from .utils import (
++    _directed_node_cut_candidates,
++    build_auxiliary_edge_connectivity,
++    build_auxiliary_node_connectivity,
++)
+ 
+ default_flow_func = edmonds_karp
+ 
+@@ -310,20 +314,27 @@
+ 
+     # Global node connectivity
+     if G.is_directed():
+-        if not nx.is_weakly_connected(G):
+-            return 0
+-        iter_func = itertools.permutations
+-        # It is necessary to consider both predecessors
+-        # and successors for directed graphs
+-
+-        def neighbors(v):
+-            return itertools.chain.from_iterable([G.predecessors(v), G.successors(v)])
+-
+-    else:
+-        if not nx.is_connected(G):
++        # A digraph that is not strongly connected is already disconnected:
++        # some node cannot reach another one.
++        if not nx.is_strongly_connected(G):
+             return 0
+-        iter_func = itertools.combinations
+-        neighbors = G.neighbors
++        # Reuse the auxiliary digraph and the residual network
++        H = build_auxiliary_node_connectivity(G)
++        R = build_residual_network(H, "capacity")
++        kwargs = {"flow_func": flow_func, "auxiliary": H, "residual": R}
++        cut, pairs = _directed_node_cut_candidates(G)
++        K = min(len(cut), len(G) - 1)
++        for x, y in pairs:
++            if K == 0:
++                break
++            kwargs["cutoff"] = K
++            K = min(K, local_node_connectivity(G, x, y, **kwargs))
++        return K
++
++    if not nx.is_connected(G):
++        return 0
++    iter_func = itertools.combinations
++    neighbors = G.neighbors
+ 
+     # Reuse the auxiliary digraph and the residual network
+     H = build_auxiliary_node_connectivity(G)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/connectivity/cuts.py /app/networkx/algorithms/connectivity/cuts.py
+--- /opt/pristine/networkx/algorithms/connectivity/cuts.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/connectivity/cuts.py	2026-11-28 01:24:52.000000000 +0000
+@@ -10,7 +10,11 @@
+ # cut algorithms.
+ from networkx.algorithms.flow import build_residual_network, edmonds_karp
+ 
+-from .utils import build_auxiliary_edge_connectivity, build_auxiliary_node_connectivity
++from .utils import (
++    _directed_node_cut_candidates,
++    build_auxiliary_edge_connectivity,
++    build_auxiliary_node_connectivity,
++)
+ 
+ default_flow_func = edmonds_karp
+ 
+@@ -69,6 +73,12 @@
+     -------
+     cutset : set
+         Set of edges that, if removed from the graph, will disconnect it.
++        These are the edges from the source side to the sink side of the
++        partition computed by :meth:`minimum_cut`, i.e. the minimum cut
++        induced by the maximum flow. If there are several minimum cuts, the
++        reported one is the closest to the source, whatever the flow
++        function. The set is empty if there is no path from source to
++        target.
+ 
+     See also
+     --------
+@@ -209,7 +219,13 @@
+ 
+         Returns an empty set if source and target are either in different
+         components or are directly connected by an edge, as no node removal
+-        can destroy the path.
++        can destroy the path. For directed graphs, only an edge from source
++        to target counts as a direct connection: an edge from target to
++        source does not prevent cutting the paths from source to target.
++
++        If there are several minimum node cuts, the reported one is induced
++        by the maximum flow in the auxiliary digraph, and it is the closest
++        to the source, whatever the flow function.
+ 
+     Examples
+     --------
+@@ -294,7 +310,10 @@
+     mapping = H.graph.get("mapping", None)
+     if mapping is None:
+         raise nx.NetworkXError("Invalid auxiliary digraph.")
+-    if G.has_edge(s, t) or G.has_edge(t, s):
++    # No set of nodes can destroy a path made of a single edge. In a directed
++    # graph only the edge (s, t) matters: the edge (t, s) is not a path from
++    # s to t.
++    if G.has_edge(s, t):
+         return set()
+     kwargs = {"flow_func": flow_func, "residual": residual, "auxiliary": H}
+ 
+@@ -416,16 +435,29 @@
+     if G.is_directed():
+         if not nx.is_weakly_connected(G):
+             raise nx.NetworkXError("Input graph is not connected")
+-        iter_func = itertools.permutations
++        # A weakly connected digraph that is not strongly connected is already
++        # disconnected: no node has to be removed.
++        if not nx.is_strongly_connected(G):
++            return set()
+ 
+-        def neighbors(v):
+-            return itertools.chain.from_iterable([G.predecessors(v), G.successors(v)])
++        # Reuse the auxiliary digraph and the residual network.
++        H = build_auxiliary_node_connectivity(G)
++        R = build_residual_network(H, "capacity")
++        kwargs = {"flow_func": flow_func, "auxiliary": H, "residual": R}
+ 
+-    else:
+-        if not nx.is_connected(G):
+-            raise nx.NetworkXError("Input graph is not connected")
+-        iter_func = itertools.combinations
+-        neighbors = G.neighbors
++        # Initial node cutset: the successors (or predecessors) of the node
++        # with the smallest out (or in) degree.
++        min_cut, pairs = _directed_node_cut_candidates(G)
++        for x, y in pairs:
++            this_cut = minimum_st_node_cut(G, x, y, **kwargs)
++            if len(min_cut) >= len(this_cut):
++                min_cut = this_cut
++        return min_cut
++
++    if not nx.is_connected(G):
++        raise nx.NetworkXError("Input graph is not connected")
++    iter_func = itertools.combinations
++    neighbors = G.neighbors
+ 
+     # Reuse the auxiliary digraph and the residual network.
+     H = build_auxiliary_node_connectivity(G)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/connectivity/kcomponents.py /app/networkx/algorithms/connectivity/kcomponents.py
+--- /opt/pristine/networkx/algorithms/connectivity/kcomponents.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/connectivity/kcomponents.py	2026-11-28 01:23:51.000000000 +0000
+@@ -9,9 +9,13 @@
+ import networkx as nx
+ 
+ # Define the default maximum flow function.
+-from networkx.algorithms.flow import edmonds_karp
++from networkx.algorithms.flow import build_residual_network, edmonds_karp
+ from networkx.utils import not_implemented_for
+ 
++from .connectivity import local_node_connectivity
++from .cuts import minimum_st_node_cut
++from .utils import build_auxiliary_node_connectivity
++
+ default_flow_func = edmonds_karp
+ 
+ __all__ = ["k_components"]
+@@ -77,8 +81,26 @@
+         4. If the graph is neither complete nor trivial, return to 1;
+            else end.
+ 
+-    This implementation also uses some heuristics (see [3]_ for details)
+-    to speed up the computation.
++    This implementation follows the same hierarchical approach, starting
++    from the connected components (the 1-components), but it only needs one
++    small node cut at each step, and it computes the exact k-component
++    structure:
++
++        1. For each `k`-component, compute its node connectivity `K`. It is
++           also a `j`-component for all `j` between `k` and `K`.
++
++        2. Search the `(K + 1)`-components inside it: remove the nodes with
++           less than `K + 1` neighbors (they cannot belong to a
++           `(K + 1)`-connected subgraph), and split each remaining connected
++           part with a node cut of less than `K + 1` nodes, if any. Nodes in
++           the cut belong to both sides of the induced cut. A part without
++           such a cut is a `(K + 1)`-component; go back to 1 with it.
++
++    Every reported `k`-component induces a subgraph of node connectivity at
++    least `k` and has more than `k` nodes, and it is maximal: it is not
++    contained in a larger subgraph of node connectivity at least `k`. The
++    2-components are the biconnected components with more than two nodes.
++    See [3]_ for heuristics to speed up the Moody and White algorithm.
+ 
+     See also
+     --------
+@@ -104,56 +126,137 @@
+             https://arxiv.org/pdf/1503.04476v1
+ 
+     """
++    # Define default flow function
++    if flow_func is None:
++        flow_func = default_flow_func
+     # Dictionary with connectivity level (k) as keys and a list of
+     # sets of nodes that form a k-component as values. Note that
+     # k-components can overlap (but only k - 1 nodes).
+     k_components = defaultdict(list)
+-    # Define default flow function
+-    if flow_func is None:
+-        flow_func = default_flow_func
+-    # Bicomponents as a base to check for higher order k-components
+-    for component in nx.connected_components(G):
+-        # isolated nodes have connectivity 0
+-        comp = set(component)
+-        if len(comp) > 1:
+-            k_components[1].append(comp)
+-    bicomponents = [G.subgraph(c) for c in nx.biconnected_components(G)]
+-    for bicomponent in bicomponents:
+-        bicomp = set(bicomponent)
+-        # avoid considering dyads as bicomponents
+-        if len(bicomp) > 2:
+-            k_components[2].append(bicomp)
+-    for B in bicomponents:
+-        if len(B) <= 2:
++    # Stack of (k, X) pairs where X is a k-component of G: a maximal set of
++    # nodes inducing a subgraph with node connectivity at least k.
++    # Connected components are the 1-components (isolated nodes have
++    # connectivity 0 and are not part of any k-component).
++    stack = [(1, set(c)) for c in nx.connected_components(G) if len(c) > 1]
++    while stack:
++        k, X = stack.pop()
++        H = G.subgraph(X)
++        # X is a maximal k-connected set. Any j-connected set with j > k that
++        # meets X in more than k - 1 nodes is contained in X. Thus X is also a
++        # j-component for every level j up to its own node connectivity.
++        K = _node_connectivity(H, k, flow_func)
++        for j in range(k, K + 1):
++            k_components[j].append(set(X))
++        # The (K + 1)-components of G inside X are the maximal (K + 1)-connected
++        # subsets of X: every (K + 1)-component is in exactly one K-component.
++        for Y in _maximal_k_connected_subsets(H, K + 1, flow_func):
++            stack.append((K + 1, Y))
++    # Report the connectivity levels from the highest to the lowest.
++    return {k: k_components[k] for k in sorted(k_components, reverse=True)}
++
++
++def _node_connectivity(H, k, flow_func):
++    """Node connectivity of `H`, which is known to be at least `k`."""
++    n = len(H)
++    if k == 1 and not nx.is_biconnected(H):
++        # connected, with an articulation point
++        return 1
++    if all(len(nbrs) - (u in nbrs) == n - 1 for u, nbrs in H.adjacency()):
++        # complete graph
++        return n - 1
++    return min(nx.node_connectivity(H, flow_func=flow_func), n - 1)
++
++
++def _maximal_k_connected_subsets(H, k, flow_func):
++    """Returns the maximal sets of nodes of `H` inducing k-connected subgraphs.
++
++    Only sets with more than `k` nodes are considered (a graph with node
++    connectivity `k` has at least ``k + 1`` nodes).
++
++    The search is exact. Nodes with less than `k` neighbors cannot be part
++    of a k-connected subgraph and are removed first (`k`-core). Then each
++    connected component either is k-connected, or it has a node cut `S` with
++    less than `k` nodes. In the latter case, removing `S` from a k-connected
++    subgraph leaves it connected, thus every k-connected subgraph lies in
++    ``D | S`` for some connected component `D` of the component minus `S`.
++    These smaller sets are searched recursively.
++    """
++    if k == 2:
++        # The 2-components are the biconnected components (but dyads).
++        return [set(c) for c in nx.biconnected_components(H) if len(c) > 2]
++    found = []
++    stack = [set(H)]
++    while stack:
++        nodes = _k_core_nodes(H, nodes=stack.pop(), k=k)
++        if len(nodes) <= k:
+             continue
+-        k = nx.node_connectivity(B, flow_func=flow_func)
+-        if k > 2:
+-            k_components[k].append(set(B))
+-        # Perform cuts in a DFS like order.
+-        cuts = list(nx.all_node_cuts(B, k=k, flow_func=flow_func))
+-        stack = [(k, _generate_partition(B, cuts, k))]
+-        while stack:
+-            (parent_k, partition) = stack[-1]
+-            try:
+-                nodes = next(partition)
+-                C = B.subgraph(nodes)
+-                this_k = nx.node_connectivity(C, flow_func=flow_func)
+-                if this_k > parent_k and this_k > 2:
+-                    k_components[this_k].append(set(C))
+-                cuts = list(nx.all_node_cuts(C, k=this_k, flow_func=flow_func))
+-                if cuts:
+-                    stack.append((this_k, _generate_partition(C, cuts, this_k)))
+-            except StopIteration:
+-                stack.pop()
+-
+-    # This is necessary because k-components may only be reported at their
+-    # maximum k level. But we want to return a dictionary in which keys are
+-    # connectivity levels and values list of sets of components, without
+-    # skipping any connectivity level. Also, it's possible that subsets of
+-    # an already detected k-component appear at a level k. Checking for this
+-    # in the while loop above penalizes the common case. Thus we also have to
+-    # _consolidate all connectivity levels in _reconstruct_k_components.
+-    return _reconstruct_k_components(k_components)
++        for component in nx.connected_components(H.subgraph(nodes)):
++            if len(component) <= k:
++                continue
++            C = H.subgraph(component)
++            cut = _small_node_cut(C, k, flow_func)
++            if cut is None:
++                found.append(component)
++                continue
++            for part in nx.connected_components(C.subgraph(component - cut)):
++                stack.append(part | cut)
++    # Every maximal k-connected set is found exactly once; be safe anyway.
++    unique = {frozenset(c) for c in found}
++    return [set(c) for c in unique if not any(c < other for other in unique)]
++
++
++def _k_core_nodes(H, nodes, k):
++    """Nodes of the k-core of the subgraph of `H` induced by `nodes`."""
++    nodes = set(nodes)
++    adj = H._adj
++    degree = {u: sum(1 for v in adj[u] if v in nodes and v != u) for u in nodes}
++    to_remove = [u for u, d in degree.items() if d < k]
++    removed = set(to_remove)
++    while to_remove:
++        u = to_remove.pop()
++        nodes.discard(u)
++        for v in adj[u]:
++            if v in nodes and v != u and v not in removed:
++                degree[v] -= 1
++                if degree[v] < k:
++                    removed.add(v)
++                    to_remove.append(v)
++    return nodes
++
++
++def _small_node_cut(C, k, flow_func):
++    """Returns a node cut of `C` with less than `k` nodes, or None.
++
++    `C` is a connected graph with more than `k` nodes in which every node has
++    at least `k` neighbors. None is returned if `C` is k-connected. This is
++    algorithm 11 of Esfahanian for node connectivity, stopping as soon as a
++    pair of nodes with local node connectivity less than `k` is found.
++    """
++    adj = C._adj
++
++    def degree(u):
++        return len(adj[u]) - (u in adj[u])
++
++    v = min(C, key=degree)
++    nbrs = set(adj[v]) - {v}
++    pairs = [(v, w) for w in C if w != v and w not in nbrs]
++    nbrs = list(nbrs)
++    pairs.extend(
++        (x, y)
++        for i, x in enumerate(nbrs)
++        for y in nbrs[i + 1 :]
++        if y not in adj[x]
++    )
++    if not pairs:
++        # complete graph
++        return None
++    A = build_auxiliary_node_connectivity(C)
++    R = build_residual_network(A, "capacity")
++    kwargs = {"flow_func": flow_func, "auxiliary": A, "residual": R}
++    for x, y in pairs:
++        if local_node_connectivity(C, x, y, cutoff=k, **kwargs) < k:
++            return minimum_st_node_cut(C, x, y, **kwargs)
++    return None
+ 
+ 
+ def _consolidate(sets, k):
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/connectivity/utils.py /app/networkx/algorithms/connectivity/utils.py
+--- /opt/pristine/networkx/algorithms/connectivity/utils.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/connectivity/utils.py	2026-11-28 01:08:39.000000000 +0000
+@@ -86,3 +86,77 @@
+         for source, target in G.edges():
+             H.add_edges_from([(source, target), (target, source)], capacity=1)
+         return H
++
++
++
++def _directed_node_cut_candidates(G):
++    """Returns the data needed to compute the node connectivity of a digraph.
++
++    `G` must be a strongly connected directed graph. Returns a pair
++    ``(cut, pairs)`` where `cut` is a set of nodes whose removal leaves a
++    node unable to reach (or to be reached from) any other node, which
++    bounds the node connectivity of `G` from above, and `pairs` is an
++    iterator of node pairs ``(s, t)`` without an edge from `s` to `t`.
++    The node connectivity of `G` is the minimum of ``len(cut)`` and of the
++    local node connectivity of each pair; that is, among these pairs one is
++    separated by a minimum node cut of `G` (unless `cut` is already
++    minimum).
++
++    This is the directed version of the pair selection used in algorithm 11
++    in [1]_. Let `v` be any node, `S` a minimum node cut, `A` the nodes of
++    ``G - S`` that can be reached from a given node of ``G - S`` and `B`
++    the other nodes of ``G - S``: there is no edge from `A` to `B`.
++
++    - If `v` is in `A`, then `S` separates `v` from every node `w` of `B`,
++      and there is no edge from `v` to `w`.
++    - If `v` is in `B`, then `S` separates every node `w` of `A` from `v`,
++      and there is no edge from `w` to `v`.
++    - If `v` is in `S`, then, by Menger's theorem, `v` lies on a path from
++      a predecessor `x` of `v` in `A` to a successor `y` of `v` in `B` and
++      `S` separates `x` from `y`, with no edge from `x` to `y`.
++
++    Unlike in the undirected case, it is not enough to look at the non
++    neighbors of `v`: a neighbor of `v` may be separated from `v` in the
++    direction where they are not adjacent.
++
++    References
++    ----------
++    .. [1] Abdol-Hossein Esfahanian. Connectivity Algorithms.
++        http://www.cse.msu.edu/~cse835/Papers/Graph_connectivity_revised.pdf
++    """
++    succ = G._succ
++    pred = G._pred
++
++    def out_degree(u):
++        return len(succ[u]) - (u in succ[u])
++
++    def in_degree(u):
++        return len(pred[u]) - (u in pred[u])
++
++    # The successors (predecessors) of a node separate it from the nodes that
++    # are not its successors (predecessors), if any. Otherwise G is complete.
++    u = min(G, key=lambda u: min(out_degree(u), in_degree(u)))
++    if out_degree(u) <= in_degree(u):
++        cut = set(succ[u]) - {u}
++    else:
++        cut = set(pred[u]) - {u}
++
++    # Any node works; choose one with few (predecessor, successor) pairs.
++    v = min(G, key=lambda u: out_degree(u) * in_degree(u))
++
++    def pairs():
++        for w in G:
++            if w == v:
++                continue
++            if w not in succ[v]:
++                yield v, w
++            if v not in succ[w]:
++                yield w, v
++        for x in pred[v]:
++            if x == v:
++                continue
++            for y in succ[v]:
++                if y != v and y != x and y not in succ[x]:
++                    yield x, y
++
++    return cut, pairs()
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/boykovkolmogorov.py /app/networkx/algorithms/flow/boykovkolmogorov.py
+--- /opt/pristine/networkx/algorithms/flow/boykovkolmogorov.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/boykovkolmogorov.py	2026-11-28 01:04:25.000000000 +0000
+@@ -39,11 +39,19 @@
+     t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     residual : NetworkX graph
+         Residual network on which the algorithm is to be executed. If None, a
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/dinitz_alg.py /app/networkx/algorithms/flow/dinitz_alg.py
+--- /opt/pristine/networkx/algorithms/flow/dinitz_alg.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/dinitz_alg.py	2026-11-28 01:04:25.000000000 +0000
+@@ -36,11 +36,19 @@
+     t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     residual : NetworkX graph
+         Residual network on which the algorithm is to be executed. If None, a
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/edmondskarp.py /app/networkx/algorithms/flow/edmondskarp.py
+--- /opt/pristine/networkx/algorithms/flow/edmondskarp.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/edmondskarp.py	2026-11-28 01:04:25.000000000 +0000
+@@ -144,11 +144,19 @@
+     t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     residual : NetworkX graph
+         Residual network on which the algorithm is to be executed. If None, a
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/gomory_hu.py /app/networkx/algorithms/flow/gomory_hu.py
+--- /opt/pristine/networkx/algorithms/flow/gomory_hu.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/gomory_hu.py	2026-11-28 01:04:25.000000000 +0000
+@@ -41,11 +41,19 @@
+     G : NetworkX graph
+         Undirected graph
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     flow_func : function
+         Function to perform the underlying flow computations. Default value
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/maxflow.py /app/networkx/algorithms/flow/maxflow.py
+--- /opt/pristine/networkx/algorithms/flow/maxflow.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/maxflow.py	2026-11-28 01:04:13.000000000 +0000
+@@ -17,6 +17,58 @@
+ __all__ = ["maximum_flow", "maximum_flow_value", "minimum_cut", "minimum_cut_value"]
+ 
+ 
++def _validate_flow_func(flow_func, kwargs):
++    """Returns the flow function to use after validating the arguments.
++
++    `kwargs` holds the keyword arguments that are going to be passed to the
++    flow function. It is modified in place: an explicit ``cutoff=None`` (that
++    is, no cutoff at all) is dropped for flow functions that do not support
++    a cutoff.
++    """
++    if flow_func is None:
++        if kwargs:
++            raise nx.NetworkXError(
++                "You have to explicitly set a flow_func if"
++                " you need to pass parameters via kwargs."
++            )
++        flow_func = default_flow_func
++
++    if not callable(flow_func):
++        raise nx.NetworkXError("flow_func has to be callable.")
++
++    # preflow_push is the only flow function that cannot stop early once the
++    # flow value reaches a cutoff: it first computes a maximum preflow, whose
++    # value is only known when it is maximum. Do not silently ignore it.
++    if flow_func is preflow_push and "cutoff" in kwargs:
++        if kwargs["cutoff"] is not None:
++            raise nx.NetworkXError(
++                "cutoff should not be specified when flow_func is preflow_push:"
++                " preflow_push does not support cutoff."
++            )
++        del kwargs["cutoff"]
++
++    return flow_func
++
++
++def _residual_reachable(R, s):
++    """Returns the set of nodes reachable from `s` in the residual network `R`.
++
++    Only edges that are not saturated, i.e. edges ``(u, v)`` such that
++    ``R[u][v]["flow"] < R[u][v]["capacity"]``, are traversed. If `R` holds a
++    maximum flow, this set is the source side of a minimum cut.
++    """
++    R_succ = R.succ
++    reachable = {s}
++    stack = [s]
++    while stack:
++        u = stack.pop()
++        for v, attr in R_succ[u].items():
++            if v not in reachable and attr["flow"] < attr["capacity"]:
++                reachable.add(v)
++                stack.append(v)
++    return reachable
++
++
+ @nx._dispatchable(graphs="flowG", edge_attrs={"capacity": float("inf")})
+ def maximum_flow(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
+     """Find a maximum single-commodity flow.
+@@ -25,8 +77,8 @@
+     ----------
+     flowG : NetworkX graph
+         Edges of the graph are expected to have an attribute called
+-        'capacity'. If this attribute is not present, the edge is
+-        considered to have infinite capacity.
++        'capacity' (see `capacity`). If this attribute is not present, the
++        edge is considered to have infinite capacity.
+ 
+     _s : node
+         Source node for the flow.
+@@ -34,11 +86,19 @@
+     _t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     flow_func : function
+         A function for computing the maximum flow among a pair of nodes
+@@ -52,7 +112,14 @@
+         None.
+ 
+     kwargs : Any other keyword parameter is passed to the function that
+-        computes the maximum flow.
++        computes the maximum flow. A notable one is ``cutoff``: the flow
++        functions that support it (:meth:`edmonds_karp`,
++        :meth:`shortest_augmenting_path`, :meth:`dinitz` and
++        :meth:`boykov_kolmogorov`) stop the search as soon as the flow value
++        reaches or exceeds the cutoff. :meth:`preflow_push` cannot honour a
++        cutoff, so specifying ``cutoff`` together with
++        ``flow_func=preflow_push`` raises a NetworkXError. Keyword arguments
++        can only be used together with an explicit `flow_func`.
+ 
+     Returns
+     -------
+@@ -68,7 +135,9 @@
+     NetworkXError
+         The algorithm does not support MultiGraph and MultiDiGraph. If
+         the input graph is an instance of one of these two classes, a
+-        NetworkXError is raised.
++        NetworkXError is raised. A NetworkXError is also raised if a
++        ``cutoff`` is specified together with ``flow_func=preflow_push``,
++        which cannot honour it.
+ 
+     NetworkXUnbounded
+         If the graph has a path of infinite capacity, the value of a
+@@ -151,16 +220,7 @@
+     True
+ 
+     """
+-    if flow_func is None:
+-        if kwargs:
+-            raise nx.NetworkXError(
+-                "You have to explicitly set a flow_func if"
+-                " you need to pass parameters via kwargs."
+-            )
+-        flow_func = default_flow_func
+-
+-    if not callable(flow_func):
+-        raise nx.NetworkXError("flow_func has to be callable.")
++    flow_func = _validate_flow_func(flow_func, kwargs)
+ 
+     R = flow_func(flowG, _s, _t, capacity=capacity, value_only=False, **kwargs)
+     flow_dict = build_flow_dict(flowG, R)
+@@ -176,8 +236,8 @@
+     ----------
+     flowG : NetworkX graph
+         Edges of the graph are expected to have an attribute called
+-        'capacity'. If this attribute is not present, the edge is
+-        considered to have infinite capacity.
++        'capacity' (see `capacity`). If this attribute is not present, the
++        edge is considered to have infinite capacity.
+ 
+     _s : node
+         Source node for the flow.
+@@ -185,11 +245,19 @@
+     _t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     flow_func : function
+         A function for computing the maximum flow among a pair of nodes
+@@ -203,7 +271,14 @@
+         None.
+ 
+     kwargs : Any other keyword parameter is passed to the function that
+-        computes the maximum flow.
++        computes the maximum flow. A notable one is ``cutoff``: the flow
++        functions that support it (:meth:`edmonds_karp`,
++        :meth:`shortest_augmenting_path`, :meth:`dinitz` and
++        :meth:`boykov_kolmogorov`) stop the search as soon as the flow value
++        reaches or exceeds the cutoff. :meth:`preflow_push` cannot honour a
++        cutoff, so specifying ``cutoff`` together with
++        ``flow_func=preflow_push`` raises a NetworkXError. Keyword arguments
++        can only be used together with an explicit `flow_func`.
+ 
+     Returns
+     -------
+@@ -215,7 +290,9 @@
+     NetworkXError
+         The algorithm does not support MultiGraph and MultiDiGraph. If
+         the input graph is an instance of one of these two classes, a
+-        NetworkXError is raised.
++        NetworkXError is raised. A NetworkXError is also raised if a
++        ``cutoff`` is specified together with ``flow_func=preflow_push``,
++        which cannot honour it.
+ 
+     NetworkXUnbounded
+         If the graph has a path of infinite capacity, the value of a
+@@ -292,16 +369,7 @@
+     True
+ 
+     """
+-    if flow_func is None:
+-        if kwargs:
+-            raise nx.NetworkXError(
+-                "You have to explicitly set a flow_func if"
+-                " you need to pass parameters via kwargs."
+-            )
+-        flow_func = default_flow_func
+-
+-    if not callable(flow_func):
+-        raise nx.NetworkXError("flow_func has to be callable.")
++    flow_func = _validate_flow_func(flow_func, kwargs)
+ 
+     R = flow_func(flowG, _s, _t, capacity=capacity, value_only=True, **kwargs)
+ 
+@@ -319,8 +387,8 @@
+     ----------
+     flowG : NetworkX graph
+         Edges of the graph are expected to have an attribute called
+-        'capacity'. If this attribute is not present, the edge is
+-        considered to have infinite capacity.
++        'capacity' (see `capacity`). If this attribute is not present, the
++        edge is considered to have infinite capacity.
+ 
+     _s : node
+         Source node for the flow.
+@@ -328,11 +396,19 @@
+     _t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     flow_func : function
+         A function for computing the maximum flow among a pair of nodes
+@@ -346,7 +422,14 @@
+         None.
+ 
+     kwargs : Any other keyword parameter is passed to the function that
+-        computes the maximum flow.
++        computes the maximum flow. A notable one is ``cutoff``: the flow
++        functions that support it (:meth:`edmonds_karp`,
++        :meth:`shortest_augmenting_path`, :meth:`dinitz` and
++        :meth:`boykov_kolmogorov`) stop the search as soon as the flow value
++        reaches or exceeds the cutoff. :meth:`preflow_push` cannot honour a
++        cutoff, so specifying ``cutoff`` together with
++        ``flow_func=preflow_push`` raises a NetworkXError. Keyword arguments
++        can only be used together with an explicit `flow_func`.
+ 
+     Returns
+     -------
+@@ -354,13 +437,24 @@
+         Value of the minimum cut.
+ 
+     partition : pair of node sets
+-        A partitioning of the nodes that defines a minimum cut.
++        A partitioning of the nodes that defines a minimum cut. The first
++        set contains the source and the second set contains the sink. The
++        first set is made of the nodes that are reachable from the source
++        in the residual network of the maximum flow, the second set holds
++        every other node of the graph (see Notes).
+ 
+     Raises
+     ------
++    NetworkXError
++        The algorithm does not support MultiGraph and MultiDiGraph. If
++        the input graph is an instance of one of these two classes, a
++        NetworkXError is raised. A NetworkXError is also raised if a
++        ``cutoff`` is specified together with ``flow_func=preflow_push``,
++        which cannot honour it.
++
+     NetworkXUnbounded
+         If the graph has a path of infinite capacity, all cuts have
+-        infinite capacity and the function raises a NetworkXError.
++        infinite capacity and the function raises a NetworkXUnbounded.
+ 
+     See also
+     --------
+@@ -373,6 +467,21 @@
+ 
+     Notes
+     -----
++    The partition is the one induced by the maximum flow computed by
++    `flow_func`: the source side is the set of nodes reachable from the
++    source using only edges of the residual network that are not
++    saturated, and the sink side is the set of all other nodes. When the
++    graph has several minimum cuts, this is the minimum cut whose source
++    side is the smallest one; it does not depend on the flow function nor
++    on the particular maximum flow it finds. Nodes that are neither
++    reachable from the source nor able to reach the sink, for instance
++    nodes in a different connected component, are on the sink side. If
++    the source and the sink are not connected, the source side is the set
++    of nodes reachable from the source and the cut value is zero.
++
++    To this end, the flow function is always asked for a complete maximum
++    flow (``value_only=False``), never just for a maximum preflow.
++
+     The function used in the flow_func parameter has to return a residual
+     network that follows NetworkX conventions:
+ 
+@@ -441,33 +550,19 @@
+     True
+ 
+     """
+-    if flow_func is None:
+-        if kwargs:
+-            raise nx.NetworkXError(
+-                "You have to explicitly set a flow_func if"
+-                " you need to pass parameters via kwargs."
+-            )
+-        flow_func = default_flow_func
++    flow_func = _validate_flow_func(flow_func, kwargs)
+ 
+-    if not callable(flow_func):
+-        raise nx.NetworkXError("flow_func has to be callable.")
+-
+-    if kwargs.get("cutoff") is not None and flow_func is preflow_push:
+-        raise nx.NetworkXError("cutoff should not be specified.")
++    # The partition has to be computed from an actual maximum flow: from a
++    # maximum preflow (value_only=True for preflow_push), the nodes reachable
++    # from the source do not, in general, form the source side of a minimum
++    # cut.
++    R = flow_func(flowG, _s, _t, capacity=capacity, value_only=False, **kwargs)
+ 
+-    R = flow_func(flowG, _s, _t, capacity=capacity, value_only=True, **kwargs)
+-    # Remove saturated edges from the residual network
+-    cutset = [(u, v, d) for u, v, d in R.edges(data=True) if d["flow"] == d["capacity"]]
+-    R.remove_edges_from(cutset)
+-
+-    # Then, reachable and non reachable nodes from source in the
+-    # residual network form the node partition that defines
+-    # the minimum cut.
+-    non_reachable = set(nx.shortest_path_length(R, target=_t))
+-    partition = (set(flowG) - non_reachable, non_reachable)
+-    # Finally add again cutset edges to the residual network to make
+-    # sure that it is reusable.
+-    R.add_edges_from(cutset)
++    # The nodes reachable from the source in the residual network (that is,
++    # using only non saturated edges) form the source side of the minimum cut
++    # induced by the maximum flow. All other nodes form the sink side.
++    reachable = _residual_reachable(R, _s)
++    partition = (reachable, set(flowG) - reachable)
+     return (R.graph["flow_value"], partition)
+ 
+ 
+@@ -482,8 +577,8 @@
+     ----------
+     flowG : NetworkX graph
+         Edges of the graph are expected to have an attribute called
+-        'capacity'. If this attribute is not present, the edge is
+-        considered to have infinite capacity.
++        'capacity' (see `capacity`). If this attribute is not present, the
++        edge is considered to have infinite capacity.
+ 
+     _s : node
+         Source node for the flow.
+@@ -491,11 +586,19 @@
+     _t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     flow_func : function
+         A function for computing the maximum flow among a pair of nodes
+@@ -509,7 +612,14 @@
+         None.
+ 
+     kwargs : Any other keyword parameter is passed to the function that
+-        computes the maximum flow.
++        computes the maximum flow. A notable one is ``cutoff``: the flow
++        functions that support it (:meth:`edmonds_karp`,
++        :meth:`shortest_augmenting_path`, :meth:`dinitz` and
++        :meth:`boykov_kolmogorov`) stop the search as soon as the flow value
++        reaches or exceeds the cutoff. :meth:`preflow_push` cannot honour a
++        cutoff, so specifying ``cutoff`` together with
++        ``flow_func=preflow_push`` raises a NetworkXError. Keyword arguments
++        can only be used together with an explicit `flow_func`.
+ 
+     Returns
+     -------
+@@ -518,9 +628,16 @@
+ 
+     Raises
+     ------
++    NetworkXError
++        The algorithm does not support MultiGraph and MultiDiGraph. If
++        the input graph is an instance of one of these two classes, a
++        NetworkXError is raised. A NetworkXError is also raised if a
++        ``cutoff`` is specified together with ``flow_func=preflow_push``,
++        which cannot honour it.
++
+     NetworkXUnbounded
+         If the graph has a path of infinite capacity, all cuts have
+-        infinite capacity and the function raises a NetworkXError.
++        infinite capacity and the function raises a NetworkXUnbounded.
+ 
+     See also
+     --------
+@@ -592,19 +709,7 @@
+     True
+ 
+     """
+-    if flow_func is None:
+-        if kwargs:
+-            raise nx.NetworkXError(
+-                "You have to explicitly set a flow_func if"
+-                " you need to pass parameters via kwargs."
+-            )
+-        flow_func = default_flow_func
+-
+-    if not callable(flow_func):
+-        raise nx.NetworkXError("flow_func has to be callable.")
+-
+-    if kwargs.get("cutoff") is not None and flow_func is preflow_push:
+-        raise nx.NetworkXError("cutoff should not be specified.")
++    flow_func = _validate_flow_func(flow_func, kwargs)
+ 
+     R = flow_func(flowG, _s, _t, capacity=capacity, value_only=True, **kwargs)
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/preflowpush.py /app/networkx/algorithms/flow/preflowpush.py
+--- /opt/pristine/networkx/algorithms/flow/preflowpush.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/preflowpush.py	2026-11-28 01:04:34.000000000 +0000
+@@ -316,11 +316,19 @@
+     t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     residual : NetworkX graph
+         Residual network on which the algorithm is to be executed. If None, a
+@@ -336,6 +344,13 @@
+         which is enough for computing the maximum flow value. Default value:
+         False.
+ 
++    Unlike the other maximum flow algorithms, this one does not accept a
++    ``cutoff`` parameter: a preflow only reveals the flow value once it is a
++    maximum preflow, so the search cannot stop early when the flow value
++    reaches a cutoff. :func:`~networkx.algorithms.flow.maximum_flow` and the
++    other interface functions raise a NetworkXError if a cutoff is requested
++    together with this flow function.
++
+     Returns
+     -------
+     R : NetworkX DiGraph
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/shortestaugmentingpath.py /app/networkx/algorithms/flow/shortestaugmentingpath.py
+--- /opt/pristine/networkx/algorithms/flow/shortestaugmentingpath.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/shortestaugmentingpath.py	2026-11-28 01:04:25.000000000 +0000
+@@ -198,11 +198,19 @@
+     t : node
+         Sink node for the flow.
+ 
+-    capacity : string
+-        Edges of the graph G are expected to have an attribute capacity
+-        that indicates how much flow the edge can support. If this
+-        attribute is not present, the edge is considered to have
+-        infinite capacity. Default value: 'capacity'.
++    capacity : string or function (default= 'capacity')
++        If this is a string, then edge capacities will be accessed via the
++        edge attribute with this key (that is, the capacity of the edge
++        joining `u` to `v` will be ``G.edges[u, v][capacity]``). If this
++        attribute is not present, the edge is considered to have infinite
++        capacity.
++
++        If this is a function, the capacity of an edge is the value
++        returned by the function. The function must accept exactly three
++        positional arguments: the two endpoints of an edge and the
++        dictionary of edge attributes for that edge. The function must
++        return a number or None to indicate a hidden edge, which is
++        ignored as if it were not in the graph.
+ 
+     residual : NetworkX graph
+         Residual network on which the algorithm is to be executed. If None, a
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/flow/utils.py /app/networkx/algorithms/flow/utils.py
+--- /opt/pristine/networkx/algorithms/flow/utils.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/algorithms/flow/utils.py	2026-11-28 01:24:32.000000000 +0000
+@@ -77,6 +77,73 @@
+         self._work = 0
+ 
+ 
++def _capacity_function(G, capacity):
++    """Returns a function that returns the capacity of an edge.
++
++    This is the single place where the maximum flow algorithms resolve the
++    capacity of an edge. The returned function is suitable for input to
++    :func:`build_residual_network`, which every maximum flow algorithm uses
++    to build the residual network it works on.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        The graph whose edge capacities are resolved. MultiGraph and
++        MultiDiGraph are not supported.
++
++    capacity : string or function
++        If it is callable, `capacity` itself is returned. It must accept
++        exactly three positional arguments: the two endpoints of an edge and
++        the edge attribute dictionary for that edge. It must return either a
++        number, the capacity of the edge, or None, which hides the edge: a
++        hidden edge is ignored by the flow algorithms as if it did not exist.
++
++        If it is a string, it is assumed to be the name of the edge attribute
++        that holds the capacity of an edge. In that case, a function is
++        returned that gets the capacity of an edge from the specified edge
++        attribute. An edge without that attribute is considered to have
++        infinite capacity.
++
++    Returns
++    -------
++    function
++        A function that accepts exactly three positional arguments: a node,
++        a node adjacent to it, and the edge attribute dictionary of the edge
++        joining them. It returns a number representing the capacity of the
++        edge, or None if the edge is to be ignored.
++
++    Raises
++    ------
++    NetworkXError
++        If `G` is a MultiGraph or a MultiDiGraph.
++
++    Examples
++    --------
++    >>> from networkx.algorithms.flow.utils import _capacity_function
++    >>> G = nx.DiGraph()
++    >>> G.add_edge("a", "b", capacity=3)
++    >>> G.add_edge("b", "c")
++    >>> cap = _capacity_function(G, "capacity")
++    >>> cap("a", "b", G["a"]["b"])
++    3
++    >>> cap("b", "c", G["b"]["c"])
++    inf
++    >>> func = lambda u, v, d: d.get("capacity")
++    >>> _capacity_function(G, func) is func
++    True
++
++    """
++    if G.is_multigraph():
++        raise nx.NetworkXError("MultiGraph and MultiDiGraph not supported (yet).")
++    if callable(capacity):
++        return capacity
++    # If the capacity keyword argument is not callable, we assume it is a
++    # string representing the edge attribute containing the capacity of the
++    # edge. Edges lacking the attribute have infinite capacity.
++    inf = float("inf")
++    return lambda u, v, data: data.get(capacity, inf)
++
++
+ @nx._dispatchable(edge_attrs={"capacity": float("inf")}, returns_graph=True)
+ def build_residual_network(G, capacity):
+     """Build a residual network and initialize a zero flow.
+@@ -85,7 +152,7 @@
+     same nodes as :samp:`G`. :samp:`R` is a DiGraph that contains a pair
+     of edges :samp:`(u, v)` and :samp:`(v, u)` iff :samp:`(u, v)` is not a
+     self-loop, and at least one of :samp:`(u, v)` and :samp:`(v, u)` exists
+-    in :samp:`G`.
++    in :samp:`G` with a positive capacity.
+ 
+     For each edge :samp:`(u, v)` in :samp:`R`, :samp:`R[u][v]['capacity']`
+     is equal to the capacity of :samp:`(u, v)` in :samp:`G` if it exists
+@@ -100,23 +167,53 @@
+     stored in :samp:`R.graph['flow_value']`. If :samp:`cutoff` is not
+     specified, reachability to :samp:`t` using only edges :samp:`(u, v)` such
+     that :samp:`R[u][v]['flow'] < R[u][v]['capacity']` induces a minimum
+-    :samp:`s`-:samp:`t` cut.
++    :samp:`s`-:samp:`t` cut. If moreover :samp:`R` holds a maximum flow, and
++    not only a maximum preflow (see the `value_only` parameter of
++    :func:`preflow_push`), reachability from :samp:`s` using the same edges
++    induces a minimum :samp:`s`-:samp:`t` cut as well: this is the partition
++    reported by :func:`minimum_cut`.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        The graph the residual network is built for. MultiGraph and
++        MultiDiGraph are not supported.
++
++    capacity : string or function
++        If a string, the name of the edge attribute holding the capacity of
++        an edge; edges without that attribute have infinite capacity.
++        If a function, it is called as ``capacity(u, v, d)`` for each edge,
++        where ``d`` is the edge attribute dictionary, and must return the
++        capacity of the edge or None to ignore the edge entirely.
++        See :func:`~networkx.algorithms.flow.utils._capacity_function`.
++
++    Returns
++    -------
++    R : NetworkX DiGraph
++        The residual network.
++
++    Raises
++    ------
++    NetworkXError
++        If `G` is a MultiGraph or a MultiDiGraph.
+ 
+     """
+-    if G.is_multigraph():
+-        raise nx.NetworkXError("MultiGraph and MultiDiGraph not supported (yet).")
++    capacity = _capacity_function(G, capacity)
+ 
+     R = nx.DiGraph()
+     R.__networkx_cache__ = None  # Disable caching
+     R.add_nodes_from(G)
+ 
+     inf = float("inf")
+-    # Extract edges with positive capacities. Self loops excluded.
+-    edge_list = [
+-        (u, v, attr)
+-        for u, v, attr in G.edges(data=True)
+-        if u != v and attr.get(capacity, inf) > 0
+-    ]
++    # Extract edges with positive capacities. Self loops and hidden edges,
++    # those whose capacity is None, are excluded.
++    edge_list = []
++    for u, v, attr in G.edges(data=True):
++        if u == v:
++            continue
++        cap = capacity(u, v, attr)
++        if cap is not None and cap > 0:
++            edge_list.append((u, v, cap))
+     # Simulate infinity with three times the sum of the finite edge capacities
+     # or any positive value if the sum is zero. This allows the
+     # infinite-capacity edges to be distinguished for unboundedness detection
+@@ -127,18 +224,10 @@
+     # finite-capacity edge is at most 1/3 of inf, if an operation moves more
+     # than 1/3 of inf units of flow to t, there must be an infinite-capacity
+     # s-t path in G.
+-    inf = (
+-        3
+-        * sum(
+-            attr[capacity]
+-            for u, v, attr in edge_list
+-            if capacity in attr and attr[capacity] != inf
+-        )
+-        or 1
+-    )
++    inf = 3 * sum(cap for u, v, cap in edge_list if cap != inf) or 1
+     if G.is_directed():
+-        for u, v, attr in edge_list:
+-            r = min(attr.get(capacity, inf), inf)
++        for u, v, cap in edge_list:
++            r = min(cap, inf)
+             if not R.has_edge(u, v):
+                 # Both (u, v) and (v, u) must be present in the residual
+                 # network.
+@@ -148,9 +237,9 @@
+                 # The edge (u, v) was added when (v, u) was visited.
+                 R[u][v]["capacity"] = r
+     else:
+-        for u, v, attr in edge_list:
++        for u, v, cap in edge_list:
+             # Add a pair of edges with equal residual capacities.
+-            r = min(attr.get(capacity, inf), inf)
++            r = min(cap, inf)
+             R.add_edge(u, v, capacity=r)
+             R.add_edge(v, u, capacity=r)
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/utils/backends.py /app/networkx/utils/backends.py
+--- /opt/pristine/networkx/utils/backends.py	2026-11-02 18:23:49.000000000 +0000
++++ /app/networkx/utils/backends.py	2026-11-28 01:02:31.000000000 +0000
+@@ -1226,6 +1226,11 @@
+             else:
+                 # e.g. `edge_attrs="weight"` and `func(weight=None)`
+                 edge_attrs = None
++        elif any(callable(bound.arguments[key]) for key in edge_attrs):
++            # e.g. `edge_attrs={"capacity": float("inf")}` and `func(capacity=myfunc)`
++            # A function may look at any edge attribute, so preserve them all.
++            preserve_edge_attrs = True
++            edge_attrs = None
+         else:
+             # e.g. `edge_attrs={"attr": "default"}` and `func(attr="foo", default=7)`
+             # e.g. `edge_attrs={"attr": 0}` and `func(attr="foo")`

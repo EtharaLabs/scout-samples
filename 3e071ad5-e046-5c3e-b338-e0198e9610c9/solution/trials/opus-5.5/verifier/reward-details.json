@@ -1,0 +1,288 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.4598,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 1.0,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "the_graph_views_hold_their_graph_weakly",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The graph views hold their graph weakly and remain picklable despite it.",
+              "reasoning": "Node, degree, and edge views now store a weak-reference callable instead of a strong graph reference. Their custom pickle state excludes the weakref and restores usable view state.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "the_gexf_reader_s_graph_construction_rec",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The GEXF reader's graph construction receives the file's metadata so declared attributes are applied.",
+              "reasoning": "The reader first parses graph metadata, attribute declarations, defaults, nodes, and edges into graph_data, then passes that complete data to build_graph, which installs graph metadata and applies declared static defaults.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "a_seedable_random_walk_yields_the_nodes",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A seedable random walk yields the nodes it visits.",
+              "reasoning": "random_walk is decorated with py_random_state, accepts seed, returns a generator, yields the starting node first, and subsequently yields every visited node until reaching a sink or isolate.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R5",
+              "name": "a_random_lift_realises_each_original_edg",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A random lift realises each original edge as a matching between node fibres.",
+              "reasoning": "random_k_lift independently shuffles range(k) for every original edge and adds ((u, i), (v, perm[i])) for every fibre index, producing the required permutation matching between endpoint fibres, including independent treatment of parallel edges.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "the_phase_carrying_laplacian_and_its_spe",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The phase-carrying Laplacian and its spectrum take the graph positionally and their options keyword-only.",
+              "reasoning": "Both magnetic_laplacian_matrix and magnetic_spectrum take G as their sole positional parameter before a '*' marker, making nodelist, normalized, q, and weight keyword-only as applicable.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R7",
+              "name": "the_named_graph_and_the_surrounding_help",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The named graph and the surrounding helpers handle their degenerate inputs.",
+              "reasoning": "The Shrikhande graph constructor handles create_using through empty_graph and rejects directed types, while the accompanying changes explicitly cover null graphs, isolates, missing nodes, malformed embeddings, empty paths and matrices, invalid tree inputs, and other boundary cases.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N1",
+              "name": "a_view_refers_to_its_graph_weakly_so_the",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "A view refers to its graph weakly so the graph can still be collected.",
+              "reasoning": "_graph_ref uses weakref.ref for graph objects, and views retain the underlying node or adjacency mappings separately. Thus retaining a view does not retain the graph object, while the view can continue reporting its stored graph data after collection.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N2",
+              "name": "pickle_support_rebuilds_the_weak_referen",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Pickle support rebuilds the weak reference on restore rather than trying to serialise it.",
+              "reasoning": "The custom __getstate__ methods remove the unpicklable _graphref and, where needed, store the graph as ordinary pickle state; __setstate__ recreates _graphref through _graph_ref rather than deserializing a weakref object.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N3",
+              "name": "a_phase_convention_is_applied_consistent",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A phase convention is applied consistently across the construction.",
+              "reasoning": "The construction consistently uses the antisymmetric quantity A minus A-transpose for the signed phase, builds conjugate entries in opposite directions, and uses the same q and weight convention in the matrix and spectrum APIs.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N4",
+              "name": "a_width_measure_derives_from_the_structu",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A width measure derives from the structure rather than from exhaustive enumeration.",
+              "reasoning": "antichain_width uses Dilworth's theorem: it derives reachability bitsets from a topological order and computes a maximum comparability matching with a Hopcroft-Karp-style algorithm, rather than enumerating every antichain.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N5",
+              "name": "a_walk_respects_edge_weights_where_weigh",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A walk respects edge weights where weights are requested.",
+              "reasoning": "When weight is requested, random_walk forms cumulative positive edge weights and samples proportionally from them. It supports default weights, excludes zero-weight steps, aggregates parallel-edge weights, and rejects negative weights.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N6",
+              "name": "a_round_trip_through_the_reader_and_writ",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 1.0,
+              "description": "A round trip through the reader and writer preserves attribute meaning.",
+              "reasoning": "The GEXF writer generalizes declarations across encountered values and correctly emits dynamic values and metadata, while the reader preloads declarations, converts values and times by declared type, applies defaults, and preserves labels, IDs, keys, visualization data, and dynamic intervals.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-5.6-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "batched",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n{\n  \"the_graph_views_hold_their_graph_weakly\": {\n    \"score\": 1,\n    \"reasoning\": \"Node, degree, and edge report views now store a `_graphref` created with `weakref.ref` rather than a strong graph reference. Their custom pickle state avoids serializing the weak-reference object and keeps the views usable after restoration.\"\n  },\n  \"the_gexf_reader_s_graph_construction_rec\": {\n    \"score\": 1,\n    \"reasoning\": \"The GEXF reader now parses the complete graph element into metadata-rich `graph_data` and passes it to `build_graph`. Attribute declarations and static node and edge defaults are retained and applied while constructing the graph.\"\n  },\n  \"a_seedable_random_walk_yields_the_nodes\": {\n    \"score\": 1,\n    \"reasoning\": \"`random_walk` is decorated with `py_random_state`, accepts a seed, and returns a generator that yields the starting node followed by every visited node until a sink or isolated node is reached.\"\n  },\n  \"a_random_lift_realises_each_original_edg\": {\n    \"score\": 1,\n    \"reasoning\": \"`random_k_lift` independently shuffles a permutation of `range(k)` for every original edge and adds `((u, i), (v, perm[i]))` for every fibre index, thereby forming a matching between the endpoint fibres.\"\n  },\n  \"the_phase_carrying_laplacian_and_its_spe\": {\n    \"score\": 1,\n    \"reasoning\": \"Both `magnetic_laplacian_matrix` and `magnetic_spectrum` take `G` as their positional argument and place all options after `*`, making `nodelist`, normalization, charge, and weight settings keyword-only.\"\n  },\n  \"the_named_graph_and_the_surrounding_help\": {\n    \"score\": 1,\n    \"reasoning\": \"The Shrikhande named graph is constructed with the expected 16 nodes, 48 edges, graph type handling, and directed-graph rejection. Related helpers add explicit handling for null graphs, empty node lists, isolated embedding nodes, invalid paths, and other degenerate cases.\"\n  },\n  \"a_view_refers_to_its_graph_weakly_so_the\": {\n    \"score\": 1,\n    \"reasoning\": \"The `_graph_ref` helper uses `weakref.ref` for graph objects, and report views retain the underlying node or adjacency mappings separately. Consequently, retaining a view alone does not keep its graph alive.\"\n  },\n  \"pickle_support_rebuilds_the_weak_referen\": {\n    \"score\": 1,\n    \"reasoning\": \"View `__getstate__` implementations omit `_graphref`, while `__setstate__` restores it through `_graph_ref`. Thus the unpicklable weak-reference object is not serialized directly and a new weak reference is installed on loading.\"\n  },\n  \"a_phase_convention_is_applied_consistent\": {\n    \"score\": 1,\n    \"reasoning\": \"The magnetic construction consistently derives the antisymmetric phase from `A - A.T`, applies `exp(i * 2*pi*q*(A-A.T))`, and gives reverse entries conjugate phases. The spectrum is computed directly from the same matrix implementation.\"\n  },\n  \"a_width_measure_derives_from_the_structu\": {\n    \"score\": 1,\n    \"reasoning\": \"`antichain_width` uses a topological order, bitset reachability, and maximum matching in the comparability bipartite graph, returning `|V|` minus the matching size under Dilworth's theorem rather than enumerating all antichains.\"\n  },\n  \"a_walk_respects_edge_weights_where_weigh\": {\n    \"score\": 1,\n    \"reasoning\": \"When a weight attribute is requested, `random_walk` samples outgoing steps in proportion to their nonnegative weights, excludes zero-weight steps, combines parallel-edge weights correctly, and rejects negative weights.\"\n  },\n  \"a_round_trip_through_the_reader_and_writ\": {\n    \"score\": 1,\n    \"reasoning\": \"The GEXF writer generalizes declarations for heterogeneous numeric values and correctly emits dynamic values, times, defaults, and visualization data. The reader preserves declarations, converts declared types and times, applies defaults, accepts undeclared attributes as strings, and reconstructs graph direction and multiplicity.\"\n  }\n}\n\n--- sample 2 ---\n{\n  \"the_graph_views_hold_their_graph_weakly\": {\n    \"score\": 1,\n    \"reasoning\": \"Node, degree, and edge views now store a weak-reference callable instead of a strong graph reference. Their custom pickle state excludes the weakref and restores usable view state.\"\n  },\n  \"the_gexf_reader_s_graph_construction_rec\": {\n    \"score\": 1,\n    \"reasoning\": \"The reader first parses graph metadata, attribute declarations, defaults, nodes, and edges into graph_data, then passes that complete data to build_graph, which installs graph metadata and applies declared static defaults.\"\n  },\n  \"a_seedable_random_walk_yields_the_nodes\": {\n    \"score\": 1,\n    \"reasoning\": \"random_walk is decorated with py_random_state, accepts seed, returns a generator, yields the starting node first, and subsequently yields every visited node until reaching a sink or isolate.\"\n  },\n  \"a_random_lift_realises_each_original_edg\": {\n    \"score\": 1,\n    \"reasoning\": \"random_k_lift independently shuffles range(k) for every original edge and adds ((u, i), (v, perm[i])) for every fibre index, producing the required permutation matching between endpoint fibres, including independent treatment of parallel edges.\"\n  },\n  \"the_phase_carrying_laplacian_and_its_spe\": {\n    \"score\": 1,\n    \"reasoning\": \"Both magnetic_laplacian_matrix and magnetic_spectrum take G as their sole positional parameter before a '*' marker, making nodelist, normalized, q, and weight keyword-only as applicable.\"\n  },\n  \"the_named_graph_and_the_surrounding_help\": {\n    \"score\": 1,\n    \"reasoning\": \"The Shrikhande graph constructor handles create_using through empty_graph and rejects directed types, while the accompanying changes explicitly cover null graphs, isolates, missing nodes, malformed embeddings, empty paths and matrices, invalid tree inputs, and other boundary cases.\"\n  },\n  \"a_view_refers_to_its_graph_weakly_so_the\": {\n    \"score\": 1,\n    \"reasoning\": \"_graph_ref uses weakref.ref for graph objects, and views retain the underlying node or adjacency mappings separately. Thus retaining a view does not retain the graph object, while the view can continue reporting its stored graph data after collection.\"\n  },\n  \"pickle_support_rebuilds_the_weak_referen\": {\n    \"score\": 1,\n    \"reasoning\": \"The custom __getstate__ methods remove the unpicklable _graphref and, where needed, store the graph as ordinary pickle state; __setstate__ recreates _graphref through _graph_ref rather than deserializing a weakref object.\"\n  },\n  \"a_phase_convention_is_applied_consistent\": {\n    \"score\": 1,\n    \"reasoning\": \"The construction consistently uses the antisymmetric quantity A minus A-transpose for the signed phase, builds conjugate entries in opposite directions, and uses the same q and weight convention in the matrix and spectrum APIs.\"\n  },\n  \"a_width_measure_derives_from_the_structu\": {\n    \"score\": 1,\n    \"reasoning\": \"antichain_width uses Dilworth's theorem: it derives reachability bitsets from a topological order and computes a maximum comparability matching with a Hopcroft-Karp-style algorithm, rather than enumerating every antichain.\"\n  },\n  \"a_walk_respects_edge_weights_where_weigh\": {\n    \"score\": 1,\n    \"reasoning\": \"When weight is requested, random_walk forms cumulative positive edge weights and samples proportionally from them. It supports default weights, excludes zero-weight steps, aggregates parallel-edge weights, and rejects negative weights.\"\n  },\n  \"a_round_trip_through_the_reader_and_writ\": {\n    \"score\": 1,\n    \"reasoning\": \"The GEXF writer generalizes declarations across encountered values and correctly emits dynamic values and metadata, while the reader preloads declarations, converts values and times by declared type, applies defaults, and preserves labels, IDs, keys, visualization data, and dynamic intervals.\"\n  }\n}\n\n--- sample 3 ---\n{\n  \"the_graph_views_hold_their_graph_weakly\": {\n    \"score\": 1,\n    \"reasoning\": \"Node, degree, and edge report views now use weak-reference callables instead of strong graph references. Their custom pickle state avoids serializing weakref objects, so the views remain picklable.\"\n  },\n  \"the_gexf_reader_s_graph_construction_rec\": {\n    \"score\": 1,\n    \"reasoning\": \"The reader first parses graph metadata, declarations, defaults, nodes, and edges into plain data and then passes all of it to build_graph. Static node and edge defaults are consequently applied during graph construction.\"\n  },\n  \"a_seedable_random_walk_yields_the_nodes\": {\n    \"score\": 1,\n    \"reasoning\": \"random_walk is decorated with py_random_state, yields the starting node and every subsequently visited node, and terminates at a node with no available outgoing step.\"\n  },\n  \"a_random_lift_realises_each_original_edg\": {\n    \"score\": 1,\n    \"reasoning\": \"random_k_lift independently shuffles range(k) for every original edge and adds ((u, i), (v, perm[i])) for every fibre index, producing a matching between the two fibres. Parallel and directed edges are processed independently.\"\n  },\n  \"the_phase_carrying_laplacian_and_its_spe\": {\n    \"score\": 1,\n    \"reasoning\": \"Both magnetic_laplacian_matrix and magnetic_spectrum accept G positionally and place all configuration parameters after a keyword-only separator.\"\n  },\n  \"the_named_graph_and_the_surrounding_help\": {\n    \"score\": 1,\n    \"reasoning\": \"The Shrikhande graph generator supports create_using and rejects directed targets, while the surrounding changes explicitly address null graphs, isolated nodes, invalid trees, malformed embeddings, empty matrices, and other degenerate inputs.\"\n  },\n  \"a_view_refers_to_its_graph_weakly_so_the\": {\n    \"score\": 1,\n    \"reasoning\": \"Views retain the graph's underlying data mappings but only a weakref.ref to the graph object. Thus an externally retained view does not prevent the graph itself from being garbage-collected.\"\n  },\n  \"pickle_support_rebuilds_the_weak_referen\": {\n    \"score\": 1,\n    \"reasoning\": \"The view __getstate__ methods remove the unpicklable weak-reference field, and the corresponding __setstate__ methods reconstruct it through _graph_ref after restoration.\"\n  },\n  \"a_phase_convention_is_applied_consistent\": {\n    \"score\": 1,\n    \"reasoning\": \"The construction consistently uses theta = 2*pi*q*(A-A.T), applies exp(i*theta) to the symmetrized adjacency, and produces conjugate off-diagonal entries, making the resulting magnetic Laplacian Hermitian.\"\n  },\n  \"a_width_measure_derives_from_the_structu\": {\n    \"score\": 1,\n    \"reasoning\": \"antichain_width computes reachability structurally with descendant bitsets and applies a maximum bipartite matching/Dilworth calculation. It does not enumerate all antichains.\"\n  },\n  \"a_walk_respects_edge_weights_where_weigh\": {\n    \"score\": 1,\n    \"reasoning\": \"When a weight key is supplied, random_walk chooses outgoing steps according to cumulative nonnegative edge weights, excludes zero-weight steps, detects negative weights, and sums parallel-edge weights appropriately.\"\n  },\n  \"a_round_trip_through_the_reader_and_writ\": {\n    \"score\": 1,\n    \"reasoning\": \"The GEXF writer generalizes declarations for mixed compatible value types and preserves dynamic timing information, while the reader decodes declarations, defaults, weights, visualization data, times, and multigraph keys consistently. This supports preservation of attribute semantics across writing and reading.\"\n  }\n}",
+          "usage": {
+            "input_tokens": 102012,
+            "output_tokens": 16295,
+            "total_tokens": 118307,
+            "cost_usd": 0.733948,
+            "models": {
+              "openai/gpt-5.6-sol": {
+                "input_tokens": 102012,
+                "output_tokens": 16295,
+                "total_tokens": 118307,
+                "cost_usd": 0.733948
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.3997,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:51"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:51"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.3997,
+              "raw": 0.3997354497354497,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

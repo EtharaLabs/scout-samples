@@ -1,0 +1,1 @@
+- [networkx test environment](networkx-test-env.md) — /app not pip-installed; PYTHONPATH, xdist, fake entry point for nx_loopback backend runs

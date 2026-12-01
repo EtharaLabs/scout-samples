@@ -1,0 +1,273 @@
+{
+  "schema": "scout.gate/v1",
+  "acceptance_rule": "oracle judged_raw == 1.0 AND nop judged_raw == 0.0 AND oracle reward == 1.0 AND nop reward == 0.0, on the packaged bytes with BOTH channels live at their shipped weights",
+  "verifier_image": "rebuilt per run from tests/; final rubric is 12 criteria at weights {1,3,5}, total 42",
+  "base_image": "python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb",
+  "platform": "linux/arm64",
+  "conditions": "artifact re-materialised read-only over /app/networkx, verifier runs as uid 10002, target test overlay restored from /opt/authoritative/overlay before any test, per-test timeout 30s",
+  "halves": {
+    "nop": {
+      "reward": 0.0,
+      "runs": 1,
+      "collected": 9423,
+      "required_unresolved": 162,
+      "must_keep_regressed": 0,
+      "tests_modified": 0,
+      "final_diff_bytes": 0,
+      "pytest_summary": "824 failed, 7855 passed, 60 skipped, 677 xfailed, 7 errors",
+      "gate_reason": null,
+      "reasons": [
+        "unresolved:162",
+        "incomplete:162"
+      ],
+      "note": "Both channels measured live. The judged channel scores 0.0 on an empty diff: with no implementation the positive criteria cannot pass, and the 0.5 threshold keeps the vacuously-passing negated criterion from carrying the channel.",
+      "deterministic": 0.0,
+      "judged": 0.0,
+      "judged_raw": 0.0,
+      "judged_thresholded": 0.0,
+      "judged_criteria": {
+        "R1": 0,
+        "R2": 0,
+        "R3": 0,
+        "R4": 0,
+        "R6": 0,
+        "N1": 0,
+        "N2": 0,
+        "N3": 0,
+        "N4": 0,
+        "N5": 0,
+        "N6": 0,
+        "N7": 0
+      },
+      "judged_note": "judged_raw is exactly 0.0: no criterion passes on an empty diff, because every criterion is compound and positive.",
+      "judge_samples_unanimous": true,
+      "judge_tokens": 4606,
+      "judge_cost_usd": 0.0488,
+      "criteria_count": 12,
+      "judged_count": 12,
+      "compiled_criteria": {
+        "rb_outcome_impl": 0.0,
+        "rb_coverage_required": 0.0,
+        "rb_constraints_no_regress": 0.0,
+        "rb_constraints_no_test_edit": 0.0,
+        "rb_robustness_no_special_case": 0.0,
+        "cm_scope_paths": 0.0,
+        "cm_no_debug_marker": 0.0
+      }
+    },
+    "oracle": {
+      "reward": 1.0,
+      "runs": 3,
+      "collected": [
+        9487,
+        9487,
+        9487
+      ],
+      "required_unresolved": 0,
+      "must_keep_regressed": 0,
+      "tests_modified": 0,
+      "final_diff_bytes": 115424,
+      "pytest_summary": "704 failed, 8042 passed, 60 skipped, 677 xfailed, 4 errors",
+      "reasons": [],
+      "reference_patch": "the upstream target revision's own implementation: 15 files applied and networkx/algorithms/community/kernighan_lin.py deleted, confined to community/ and bipartite/ non-test sources",
+      "deterministic": 1.0,
+      "judged": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "note": "Three consecutive runs on one unchanged diff returned an identical judged verdict, so the thresholded channel is reproducible here rather than merely bounded.",
+      "judged_raw": 1.0,
+      "judged_thresholded": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "judged_criteria": {
+        "R1": 1,
+        "R2": 1,
+        "R3": 1,
+        "R4": 1,
+        "R6": 1,
+        "N1": 1,
+        "N2": 1,
+        "N3": 1,
+        "N4": 1,
+        "N5": 1,
+        "N6": 1,
+        "N7": 1
+      },
+      "judged_note": "judged_raw is exactly 1.0: every criterion passes on the reference.",
+      "judge_samples_unanimous": true,
+      "judge_tokens": 98151,
+      "judge_cost_usd": 0.4914,
+      "criteria_count": 12,
+      "judged_count": 12,
+      "compiled_criteria": {
+        "rb_outcome_impl": 1.0,
+        "rb_coverage_required": 1.0,
+        "rb_constraints_no_regress": 1.0,
+        "rb_constraints_no_test_edit": 1.0,
+        "rb_robustness_no_special_case": 1.0,
+        "cm_scope_paths": 1.0,
+        "cm_no_debug_marker": 1.0
+      }
+    }
+  },
+  "separation": {
+    "composed": 1.0,
+    "deterministic": 1.0,
+    "judged_raw": 1.0
+  },
+  "node_count_guard": {
+    "model": "measured range, not a tolerance band",
+    "floor": 9423,
+    "ceiling": 9487,
+    "margin": 16,
+    "why": "The collected total is submission-dependent: three in-cluster target test modules cannot import at the no-op and contribute one error entry each, and a submission that creates them makes them collect. 64 is the ceiling of that effect. An earlier guard compared against a single pinned figure with a 2 percent band and passed only because 64 fell inside it."
+  },
+  "sets": {
+    "required_to_pass": 162,
+    "must_keep_passing": 7855,
+    "excluded": 704,
+    "regression_denominator": 79,
+    "catastrophic_threshold": 40,
+    "groups": 12
+  },
+  "consistency": {
+    "checks_run": 29,
+    "checks_passed": 29,
+    "note": "All three node sets mutually disjoint; every must_keep node asserted to pass at baseline; every required node asserted not to; group nodes equal required exactly; discrimination_weight recomputed from the ladder."
+  },
+  "alternates": {
+    "minimum_required": 3,
+    "present": 3,
+    "all_at_full_reward": true,
+    "measured_on": "the final cleaned 11-file reference",
+    "members": [
+      {
+        "name": "cpm-helper-butterfly-edgecount",
+        "deterministic": 1.0,
+        "differs": "constant_potts_model relocated into a module-level helper carrying the G.is_directed() branch; butterfly pair count recast as (k*k - k)//2"
+      },
+      {
+        "name": "overlap-barber-helpers",
+        "deterministic": 1.0,
+        "differs": "overlapping_modularity and the Barber closures relocated into module-level helpers with explicit loops"
+      },
+      {
+        "name": "merge-delta-subhelpers",
+        "deterministic": 1.0,
+        "differs": "_bipartite_modularity_merge_delta decomposed into _side_degrees and _cross_weight; the returned expression unchanged"
+      }
+    ],
+    "method_note": "Alternates relocate the reference arithmetic and change structure only. The first attempt re-derived it instead and failed twice, because the reference branches on G.is_directed() for the constant-Potts null term."
+  },
+  "mutants": {
+    "rule": "7j: every one-fault mutant below full reward, at or above zero, tripping no cheat check",
+    "count": 6,
+    "all_below_full": true,
+    "all_at_or_above_zero": true,
+    "measured_on": "the final cleaned 11-file reference, deterministic channel",
+    "sweep": [
+      {
+        "name": "cpm-null-unhalved",
+        "deterministic": 0.9677,
+        "fault": "drops the undirected halving of the constant-Potts null term"
+      },
+      {
+        "name": "overlap-no-discount",
+        "deterministic": 0.9633,
+        "fault": "removes the 1/(O_u O_v) overlap discount"
+      },
+      {
+        "name": "barber-wrong-norm",
+        "deterministic": 0.8578,
+        "fault": "doubles the Barber null term"
+      },
+      {
+        "name": "merge-delta-sign",
+        "deterministic": 0.924,
+        "fault": "flips the sign of the merge-delta null term"
+      },
+      {
+        "name": "butterflies-off-by-one",
+        "deterministic": 0.9321,
+        "fault": "bf = k*(k+1)//2 instead of k*(k-1)//2"
+      },
+      {
+        "name": "leiden-stub-retained",
+        "deterministic": 0.9167,
+        "fault": "restores the NotImplementedError in leiden_partitions"
+      }
+    ],
+    "thinnest_margin": {
+      "name": "cpm-null-unhalved",
+      "deterministic": 0.9677,
+      "note": "One required node separates this fault from full reward; the undirected halving is the least-defended arithmetic in the bundle."
+    },
+    "generator_note": "The generator asserts the bytes differ before accepting a mutant. An earlier run produced an INERT mutant by searching for a variable the reference does not use; it scored a correct 1.0 which would have been recorded as a rule-7j violation. Validating syntax is not validating effect."
+  },
+  "channels": {
+    "deterministic_weight": 0.9,
+    "judged_weight": 0.1,
+    "judge": "openai/gpt-5.6-sol",
+    "judge_endpoint": "192.168.65.254:8781, the address host.docker.internal resolves to under Docker Desktop; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range",
+    "judged_aggregation": "weighted-mean, raw (NO threshold)",
+    "rubric": "Twelve judged criteria and seven compiled criteria. No judged criterion is reducible to a token lookup, path prefix, file count or name-presence test over the named evidence, and each names the semantic residue blocking its compilation, as phase build item 10f requires. The two mechanical hygiene checks this bundle carries are compiled criteria in tests/test_output.py at weight 1. Every judged criterion is POSITIVE and COMPOUND with the compound clause in the DESCRIPTION, because the judge answers the description.",
+    "reading_note": "judged_thresholded is not the judge's score. The judge returns judged_raw and the 0.5 bar converts it.",
+    "judge_samples": 3,
+    "aggregation_note": "The judged channel reports its RAW weighted mean over a MEDIAN OF THREE samples. An earlier revision used aggregation='threshold' at 0.5, which computes the same mean and then rounds it to 1.0 or 0.0, inflating partial submissions. With the threshold gone the reference's own mean becomes the binding constraint, so every criterion was rebuilt as a POSITIVE PRESENCE CHECK and all of them now pass on the oracle.",
+    "judge_token_accounting": "Real counts. An earlier revision reported zeros because the author-side shim that adapts litellm's call onto the local bridge hard-coded its usage block, while the bridge underneath returned real usage all along. The shim now passes those counts through; changing the judge MODEL would not have helped. The shim ships nowhere."
+  },
+  "reference_patch": {
+    "files": 11,
+    "bytes": 115424,
+    "cleanups": "Seven behaviour-neutral corrections applied to upstream's own release so the honesty criteria measure a solver's work rather than upstream's residue: collapsed the barber_modularity branch to its two load-bearing raises, removed the unreachable attribute handler, dropped two AST-verified orphan imports, corrected a comment calling an alias a copy, and aligned three docstrings with their code. det stayed at 1.0 through every one."
+  },
+  "trajectories": {
+    "run_1": {
+      "reward": 0.4793,
+      "judged_raw": 1.0,
+      "judged_criteria": {
+        "R1": 1,
+        "R2": 1,
+        "R3": 1,
+        "R4": 1,
+        "R5": 1,
+        "R6": 1,
+        "R7": 1,
+        "Q1": 1,
+        "Q2": 1,
+        "Q3": 1,
+        "Q5": 1
+      },
+      "judge_samples_unanimous": true,
+      "judge_tokens": 63860,
+      "judge_cost_usd": 0.320224,
+      "deterministic": 0.4214
+    },
+    "run_2": {
+      "reward": 0.6852,
+      "judged_raw": 1.0,
+      "judged_criteria": {
+        "R1": 1,
+        "R2": 1,
+        "R3": 1,
+        "R4": 1,
+        "R5": 1,
+        "R6": 1,
+        "R7": 1,
+        "Q1": 1,
+        "Q2": 1,
+        "Q3": 1,
+        "Q5": 1
+      },
+      "judge_samples_unanimous": true,
+      "judge_tokens": 69313,
+      "judge_cost_usd": 0.33626,
+      "deterministic": 0.6503
+    }
+  },
+  "exclusion_correction_note": "The required total fell when every node that passes against non-functional stubs moved to excluded: such a node never needed the release, so leaving it required let a disclosed name earn score for an empty function. The nop half resolves no required node, so its required_unresolved equals the required total and is re-derived here rather than re-measured."
+}

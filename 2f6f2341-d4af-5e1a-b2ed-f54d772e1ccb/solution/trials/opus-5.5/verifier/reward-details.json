@@ -1,0 +1,288 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.5831,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 1.0,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "a_single_shared_accessor_resolves_edge_c",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "A single shared accessor resolves edge capacity and the flow algorithms use it rather than each resolving capacity itself.",
+              "reasoning": "The new `_capacity_function` in `flow/utils.py` is the shared capacity resolver. `build_residual_network` uses it, and the maximum-flow algorithms operate on residual networks built through that common path.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "the_accessor_passes_a_callable_specifier",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The accessor passes a callable specifier through untouched and builds an equivalent callable for a string specifier.",
+              "reasoning": "`_capacity_function` returns a callable capacity specifier unchanged. For a non-callable string specifier, it returns a callable that reads the named edge attribute and defaults missing values to infinity.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "a_cutoff_that_the_chosen_flow_function_c",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A cutoff that the chosen flow function cannot honour is rejected with an error rather than silently ignored.",
+              "reasoning": "The shared `_validate_flow_func` rejects a non-None cutoff when `flow_func` is `preflow_push`, rather than passing or silently discarding an unsupported cutoff.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R4",
+              "name": "minimum_cuts_report_the_partition_the_un",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Minimum cuts report the partition the underlying maximum flow induces.",
+              "reasoning": "`minimum_cut` now requests a complete flow with `value_only=False` and derives its partition directly from source reachability through unsaturated edges in that flow's residual network.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "group_betweenness_is_computed_over_the_g",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Group betweenness is computed over the group as a whole rather than aggregated from single-node values.",
+              "reasoning": "Group betweenness is computed by counting shortest paths that avoid every node in the group and subtracting their fraction from all shortest paths. Thus a path meeting multiple group members contributes only once.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N1",
+              "name": "a_capacity_specifier_that_is_callable_is",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "A capacity specifier that is callable is resolved without being invoked too early.",
+              "reasoning": "Callable capacity specifiers are preserved by backend dispatch and returned untouched by `_capacity_function`; they are invoked only while individual edges are processed in `build_residual_network`.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N2",
+              "name": "a_rejected_cutoff_names_the_incompatibil",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A rejected cutoff names the incompatibility rather than failing opaquely.",
+              "reasoning": "The raised `NetworkXError` explicitly states that cutoff must not be specified with `preflow_push` because `preflow_push` does not support cutoff.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N3",
+              "name": "the_reported_cut_partition_is_the_one_th",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The reported cut partition is the one the computed flow induces.",
+              "reasoning": "The reported source side is exactly `_residual_reachable(R, source)` for the computed maximum flow, with every remaining graph node placed on the sink side.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N4",
+              "name": "unreachable_nodes_are_handled_by_compone",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Unreachable nodes are handled by component rather than counted as adjacent.",
+              "reasoning": "The group-betweenness contribution iterates only over `S`, the nodes reachable from each source. Endpoint contributions likewise use `len(S) - 1`, so unreachable nodes are not treated as adjacent or reachable.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N5",
+              "name": "a_group_measure_treats_the_group_as_one",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A group measure treats the group as one unit rather than summing its members.",
+              "reasoning": "The implementation evaluates whether each shortest path intersects the group as a set, rather than summing independent single-node betweenness values.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N6",
+              "name": "one_shared_accessor_serves_the_algorithm",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "One shared accessor serves the algorithms rather than each carrying its own copy.",
+              "reasoning": "Capacity interpretation is centralized in `_capacity_function` and consumed through the common residual-network builder instead of being duplicated in each flow implementation.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N7",
+              "name": "a_specifier_given_as_a_name_is_distingui",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 1.0,
+              "description": "A specifier given as a name is distinguished from one given as a value.",
+              "reasoning": "The resolver explicitly distinguishes callable specifiers from named edge-attribute specifiers: callables are treated as value-producing functions, while strings are used as attribute keys.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-5.6-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "batched",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n{\n  \"a_single_shared_accessor_resolves_edge_c\": {\n    \"score\": 1,\n    \"reasoning\": \"The new _capacity_function in flow/utils.py is the shared capacity resolver, and build_residual_network\u2014used by the flow algorithms\u2014obtains all edge capacities through it.\"\n  },\n  \"the_accessor_passes_a_callable_specifier\": {\n    \"score\": 1,\n    \"reasoning\": \"_capacity_function returns callable capacity specifiers unchanged and converts a string specifier into a callable using data.get(capacity, inf), preserving the prior named-attribute semantics.\"\n  },\n  \"a_cutoff_that_the_chosen_flow_function_c\": {\n    \"score\": 1,\n    \"reasoning\": \"_validate_flow_func explicitly rejects a non-None cutoff when flow_func is preflow_push, which cannot honor cutoff, instead of silently discarding it.\"\n  },\n  \"minimum_cuts_report_the_partition_the_un\": {\n    \"score\": 1,\n    \"reasoning\": \"minimum_cut requests a full flow with value_only=False and forms its partition from source reachability over unsaturated residual edges, so the partition is induced by the computed maximum flow.\"\n  },\n  \"group_betweenness_is_computed_over_the_g\": {\n    \"score\": 1,\n    \"reasoning\": \"The rewritten group betweenness algorithm counts shortest paths avoiding every node in the group and uses one minus that fraction, so a path meeting multiple group members is counted only once.\"\n  },\n  \"a_capacity_specifier_that_is_callable_is\": {\n    \"score\": 1,\n    \"reasoning\": \"Callable capacity specifiers are preserved by backend dispatch and returned untouched by _capacity_function; they are invoked only while build_residual_network evaluates actual graph edges.\"\n  },\n  \"a_rejected_cutoff_names_the_incompatibil\": {\n    \"score\": 1,\n    \"reasoning\": \"The raised NetworkXError explicitly states that cutoff should not be specified with preflow_push because preflow_push does not support cutoff.\"\n  },\n  \"the_reported_cut_partition_is_the_one_th\": {\n    \"score\": 1,\n    \"reasoning\": \"_residual_reachable traverses exactly residual edges with flow below capacity, and minimum_cut reports that source-reachable set and its complement.\"\n  },\n  \"unreachable_nodes_are_handled_by_compone\": {\n    \"score\": 1,\n    \"reasoning\": \"Group betweenness processes only the nodes in each source's reachable shortest-path set S; endpoint contributions use len(S) - 1 rather than treating every graph node as reachable or adjacent.\"\n  },\n  \"a_group_measure_treats_the_group_as_one\": {\n    \"score\": 1,\n    \"reasoning\": \"_group_betweenness_from_source computes whether paths intersect the group collectively through group-avoiding path counts, rather than summing independent node betweenness values.\"\n  },\n  \"one_shared_accessor_serves_the_algorithm\": {\n    \"score\": 1,\n    \"reasoning\": \"Capacity interpretation is centralized in _capacity_function and consumed through the common residual-network builder, avoiding separate capacity-resolution implementations in each flow algorithm.\"\n  },\n  \"a_specifier_given_as_a_name_is_distingui\": {\n    \"score\": 1,\n    \"reasoning\": \"The implementation distinguishes callable capacity values from string attribute names: callables are preserved, while names are wrapped in an attribute-lookup callable; backend dispatch also detects callable argument values separately.\"\n  }\n}\n\n--- sample 2 ---\n{\n  \"a_single_shared_accessor_resolves_edge_c\": {\n    \"score\": 1,\n    \"reasoning\": \"The new `_capacity_function` in `flow/utils.py` is the shared capacity resolver. `build_residual_network` uses it, and the maximum-flow algorithms operate on residual networks built through that common path.\"\n  },\n  \"the_accessor_passes_a_callable_specifier\": {\n    \"score\": 1,\n    \"reasoning\": \"`_capacity_function` returns a callable capacity specifier unchanged. For a non-callable string specifier, it returns a callable that reads the named edge attribute and defaults missing values to infinity.\"\n  },\n  \"a_cutoff_that_the_chosen_flow_function_c\": {\n    \"score\": 1,\n    \"reasoning\": \"The shared `_validate_flow_func` rejects a non-None cutoff when `flow_func` is `preflow_push`, rather than passing or silently discarding an unsupported cutoff.\"\n  },\n  \"minimum_cuts_report_the_partition_the_un\": {\n    \"score\": 1,\n    \"reasoning\": \"`minimum_cut` now requests a complete flow with `value_only=False` and derives its partition directly from source reachability through unsaturated edges in that flow's residual network.\"\n  },\n  \"group_betweenness_is_computed_over_the_g\": {\n    \"score\": 1,\n    \"reasoning\": \"Group betweenness is computed by counting shortest paths that avoid every node in the group and subtracting their fraction from all shortest paths. Thus a path meeting multiple group members contributes only once.\"\n  },\n  \"a_capacity_specifier_that_is_callable_is\": {\n    \"score\": 1,\n    \"reasoning\": \"Callable capacity specifiers are preserved by backend dispatch and returned untouched by `_capacity_function`; they are invoked only while individual edges are processed in `build_residual_network`.\"\n  },\n  \"a_rejected_cutoff_names_the_incompatibil\": {\n    \"score\": 1,\n    \"reasoning\": \"The raised `NetworkXError` explicitly states that cutoff must not be specified with `preflow_push` because `preflow_push` does not support cutoff.\"\n  },\n  \"the_reported_cut_partition_is_the_one_th\": {\n    \"score\": 1,\n    \"reasoning\": \"The reported source side is exactly `_residual_reachable(R, source)` for the computed maximum flow, with every remaining graph node placed on the sink side.\"\n  },\n  \"unreachable_nodes_are_handled_by_compone\": {\n    \"score\": 1,\n    \"reasoning\": \"The group-betweenness contribution iterates only over `S`, the nodes reachable from each source. Endpoint contributions likewise use `len(S) - 1`, so unreachable nodes are not treated as adjacent or reachable.\"\n  },\n  \"a_group_measure_treats_the_group_as_one\": {\n    \"score\": 1,\n    \"reasoning\": \"The implementation evaluates whether each shortest path intersects the group as a set, rather than summing independent single-node betweenness values.\"\n  },\n  \"one_shared_accessor_serves_the_algorithm\": {\n    \"score\": 1,\n    \"reasoning\": \"Capacity interpretation is centralized in `_capacity_function` and consumed through the common residual-network builder instead of being duplicated in each flow implementation.\"\n  },\n  \"a_specifier_given_as_a_name_is_distingui\": {\n    \"score\": 1,\n    \"reasoning\": \"The resolver explicitly distinguishes callable specifiers from named edge-attribute specifiers: callables are treated as value-producing functions, while strings are used as attribute keys.\"\n  }\n}\n\n--- sample 3 ---\n{\n  \"a_single_shared_accessor_resolves_edge_c\": {\n    \"score\": 1,\n    \"reasoning\": \"The shared `_capacity_function` in `flow/utils.py` performs capacity resolution, and `build_residual_network`, which supplies residual networks to the flow algorithms, uses that accessor.\"\n  },\n  \"the_accessor_passes_a_callable_specifier\": {\n    \"score\": 1,\n    \"reasoning\": \"`_capacity_function` returns a callable capacity specifier unchanged. For a named attribute, it returns an equivalent three-argument callable using `data.get(capacity, inf)`.\"\n  },\n  \"a_cutoff_that_the_chosen_flow_function_c\": {\n    \"score\": 1,\n    \"reasoning\": \"`_validate_flow_func` rejects a non-None cutoff when the selected function is `preflow_push`, rather than allowing the unsupported cutoff to be ignored.\"\n  },\n  \"minimum_cuts_report_the_partition_the_un\": {\n    \"score\": 1,\n    \"reasoning\": \"`minimum_cut` requests a complete flow with `value_only=False` and forms its partition from source reachability through unsaturated edges in that returned residual network.\"\n  },\n  \"group_betweenness_is_computed_over_the_g\": {\n    \"score\": 1,\n    \"reasoning\": \"The implementation counts shortest paths avoiding every node in the group and computes the group contribution as the fraction not avoiding the group, so paths meeting multiple group members are counted only once.\"\n  },\n  \"a_capacity_specifier_that_is_callable_is\": {\n    \"score\": 1,\n    \"reasoning\": \"Callable capacity specifiers are preserved by backend dispatch and returned untouched by `_capacity_function`; they are invoked only while individual graph edges are processed.\"\n  },\n  \"a_rejected_cutoff_names_the_incompatibil\": {\n    \"score\": 1,\n    \"reasoning\": \"The raised `NetworkXError` explicitly states that cutoff must not be specified with `preflow_push` because `preflow_push` does not support cutoff.\"\n  },\n  \"the_reported_cut_partition_is_the_one_th\": {\n    \"score\": 1,\n    \"reasoning\": \"The reported source side is computed directly by `_residual_reachable` on the residual network produced by the selected flow function, with all remaining nodes placed on the sink side.\"\n  },\n  \"unreachable_nodes_are_handled_by_compone\": {\n    \"score\": 1,\n    \"reasoning\": \"Group-betweenness contributions iterate only over the shortest-path search result `S`; endpoint contributions use `len(S) - 1`, so nodes outside the source's reachable component are not treated as reachable or adjacent.\"\n  },\n  \"a_group_measure_treats_the_group_as_one\": {\n    \"score\": 1,\n    \"reasoning\": \"`_group_betweenness_from_source` tracks paths avoiding the complete group and derives one collective contribution, rather than summing independently computed centralities for group members.\"\n  },\n  \"one_shared_accessor_serves_the_algorithm\": {\n    \"score\": 1,\n    \"reasoning\": \"Capacity interpretation is centralized in `_capacity_function` and consumed through the common residual-network builder instead of being duplicated in each maximum-flow implementation.\"\n  },\n  \"a_specifier_given_as_a_name_is_distingui\": {\n    \"score\": 1,\n    \"reasoning\": \"The accessor branches on whether the specifier is callable: callable values are used directly, while a non-callable attribute-name specifier is converted into an edge-data lookup function. Backend dispatch also separately recognizes callable specifiers.\"\n  }\n}",
+          "usage": {
+            "input_tokens": 67287,
+            "output_tokens": 9297,
+            "total_tokens": 76584,
+            "cost_usd": 0.45508800000000005,
+            "models": {
+              "openai/gpt-5.6-sol": {
+                "input_tokens": 67287,
+                "output_tokens": 9297,
+                "total_tokens": 76584,
+                "cost_usd": 0.45508800000000005
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.5368,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:14"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:14"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.5368,
+              "raw": 0.5368253968253969,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

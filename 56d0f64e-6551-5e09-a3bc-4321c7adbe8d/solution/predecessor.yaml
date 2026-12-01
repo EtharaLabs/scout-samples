@@ -1,0 +1,16 @@
+schema: "trinity.predecessor/v2"
+lineage_id: "152f34c1-bf19-57bb-b730-c0621dc87d6b"
+predecessor_uuid: "152f34c1-bf19-57bb-b730-c0621dc87d6b"
+predecessor_digest: "49d2deb130e9dea7aaac42d1d3d9bf4ea0f8d2f5742465bcf8aacee71c7123cf"
+predecessor_relation: "repair"
+attempt: 2
+changed_paths:
+- environment/Dockerfile
+- solution/gate.json
+- solution/provenance.sig
+- solution/provenance.yaml
+- solution/recompute.py
+- task.toml
+- tests/Dockerfile
+- tests/judge.toml
+- tests/test.sh

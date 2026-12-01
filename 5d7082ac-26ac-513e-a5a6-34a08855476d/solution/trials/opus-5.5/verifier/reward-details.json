@@ -1,0 +1,289 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.6565,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 0.875,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "a_failing_chord_carries_the_originating",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "A failing chord carries the originating exception rather than a substitute, and the diff implements task-queue behaviour.",
+              "reasoning": "Chord errors preserve the originating exception as __cause__, including unlock, join, restore, dependency, and callback failures. Group chord bodies are also revoked, have errbacks invoked with the original cause, and are marked failed.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "the_worker_can_be_told_not_to_prefetch",
+              "value": 0.0,
+              "raw": 0,
+              "weight": 5.0,
+              "description": "The worker can be told not to prefetch, and only a Redis broker honours it.",
+              "reasoning": "The configuration and CLI option exist, but the implementation enables the behavior for any transport channel exposing qos.can_consume. It even documents Redis and SQS support, so it is not restricted to Redis as required.",
+              "samples": [
+                0,
+                0,
+                0
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "the_consumer_cancels_requests_in_flight",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The consumer cancels requests in flight, and an individual cancel chooses whether to retry.",
+              "reasoning": "Consumer.cancel_active_requests iterates active requests, skips completed ones, and cancels the rest. Request.cancel now accepts emit_retry, allowing each cancellation to choose whether retry reporting is emitted.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R4",
+              "name": "control_and_event_queues_each_declare_du",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Control and event queues each declare durability and exclusivity from their own settings.",
+              "reasoning": "Separate control_queue_durable/control_queue_exclusive and event_queue_durable/event_queue_exclusive settings are defined and applied to their respective queues, with invalid durable-plus-exclusive combinations rejected.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R5",
+              "name": "the_queue_created_for_an_unknown_route_t",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The queue created for an unknown route takes its type from configuration or an explicit parameter.",
+              "reasoning": "Automatically created queues take x-queue-type from create_missing_queue_type, supplied either explicitly to Queues or from task_create_missing_queue_type configuration. The missing queue exchange type is likewise configurable.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "consumption_admission_is_bounded_by_in_f",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Consumption admission is bounded by in-flight work against the effective concurrency limit, and otherwise defers to the original check.",
+              "reasoning": "The wrapped can_consume rejects admission when reserved in-flight requests reach the autoscaler maximum or pool size, and otherwise delegates to the channel's original can_consume check.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R7",
+              "name": "binding_delayed_delivery_queues_retries",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Binding delayed-delivery queues retries a defined set of transient failures.",
+              "reasoning": "RETRIED_EXCEPTIONS explicitly defines ConnectionRefusedError, OSError, and OperationalError. Binding raises these transient failures immediately so retry_over_time retries the setup.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R8",
+              "name": "django_teardown_suppresses_a_vanished_co",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Django teardown suppresses a vanished connection pool but lets a cache failure propagate.",
+              "reasoning": "Forced database teardown closes enabled pools and suppresses LookupError when a pool has already vanished. The suppression is scoped only to close_pool, so unrelated cache-closing failures are not swallowed by it.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R9",
+              "name": "a_chord_body_receives_an_identity_derive",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A chord body receives an identity derived from the chord rather than a fabricated placeholder.",
+              "reasoning": "The chord body is frozen with the supplied chord task ID or a newly assigned real result ID, ensuring subsequent chord failure handling uses the body's actual identity instead of a placeholder or None.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R10",
+              "name": "the_eager_application_path_builds_its_re",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The eager application path builds its request with lineage read from the task stack when a calling task is present.",
+              "reasoning": "Task.apply reads the current task from _task_stack and uses its request ID and root ID to populate parent_id and root_id in the eager request, while respecting explicitly provided lineage.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R11",
+              "name": "a_corrupted_stored_schedule_is_rebuilt_r",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A corrupted stored schedule is rebuilt rather than silently swallowed.",
+              "reasoning": "Schedule loading now recognizes pickle.UnpicklingError and EOFError as corruption and recreates the entries mapping, falling back to destroying and reopening the corrupted schedule when rebuilding fails.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R12",
+              "name": "termination_on_failure_and_on_timeout_re",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 1.0,
+              "description": "Termination on failure and on timeout reports through the shared path rather than a bespoke one.",
+              "reasoning": "Cancellation records _already_cancelled in the shared cancellation-announcement path. Later timeout and failure callbacks detect already cancelled or revoked requests and return instead of issuing competing timeout or failure reports.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-5.6-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "batched",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n{\n  \"a_failing_chord_carries_the_originating\": {\n    \"score\": 1,\n    \"reasoning\": \"ChordError instances now retain the originating exception as __cause__. Group chord bodies are handled as actual queued tasks: their tasks are revoked, their errbacks receive the original cause, and each task result is marked failed.\"\n  },\n  \"the_worker_can_be_told_not_to_prefetch\": {\n    \"score\": 0,\n    \"reasoning\": \"The configuration and CLI flag exist, but the implementation enables the behavior for any transport channel exposing qos.can_consume. It explicitly describes Redis and SQS as supported and does not restrict honoring the setting to the Redis broker.\"\n  },\n  \"the_consumer_cancels_requests_in_flight\": {\n    \"score\": 1,\n    \"reasoning\": \"Consumer.cancel_active_requests iterates active requests, skips completed work, and cancels the rest. Request.cancel accepts emit_retry, allowing each cancellation to choose whether a retry is reported based on expected broker redelivery.\"\n  },\n  \"control_and_event_queues_each_declare_du\": {\n    \"score\": 1,\n    \"reasoning\": \"Separate control_queue_durable/control_queue_exclusive and event_queue_durable/event_queue_exclusive settings were added. Control passes its values to Mailbox, while EventReceiver independently applies its event settings to the event Queue.\"\n  },\n  \"the_queue_created_for_an_unknown_route_t\": {\n    \"score\": 1,\n    \"reasoning\": \"Automatically created queues obtain x-queue-type from task_create_missing_queue_type, with constructor parameters allowing an explicit override. The missing queue exchange type is likewise configurable or explicitly supplied.\"\n  },\n  \"consumption_admission_is_bounded_by_in_f\": {\n    \"score\": 1,\n    \"reasoning\": \"The wrapped can_consume rejects admission when reserved/in-flight requests reach the autoscaler maximum concurrency or pool size, and otherwise returns the original channel QoS can_consume result.\"\n  },\n  \"binding_delayed_delivery_queues_retries\": {\n    \"score\": 1,\n    \"reasoning\": \"RETRIED_EXCEPTIONS defines ConnectionRefusedError, OSError, and OperationalError. These are used by retry_over_time, and transient binding failures are re-raised immediately so the complete delayed-delivery setup is retried.\"\n  },\n  \"django_teardown_suppresses_a_vanished_co\": {\n    \"score\": 1,\n    \"reasoning\": \"Pool closure suppresses LookupError, covering a pool that has already vanished. The suppression is scoped only to close_pool, so an analogous cache error is not swallowed by this change and propagates.\"\n  },\n  \"a_chord_body_receives_an_identity_derive\": {\n    \"score\": 1,\n    \"reasoning\": \"Chord application removes an empty stored task_id and freezes the body with the chord-provided task_id or a newly allocated UUID. Group-body error handling then derives each fake request identity from the frozen body task rather than using an unknown placeholder.\"\n  },\n  \"the_eager_application_path_builds_its_re\": {\n    \"score\": 1,\n    \"reasoning\": \"Task.apply reads the current task from _task_stack and uses its request id and root id to populate parent_id and root_id for the eager request, while preserving explicitly supplied lineage.\"\n  },\n  \"a_corrupted_stored_schedule_is_rebuilt_r\": {\n    \"score\": 1,\n    \"reasoning\": \"PersistentScheduler now recognizes pickle.UnpicklingError and EOFError while loading entries and recreates the entries mapping, falling back to destroying and reopening the schedule when rebuilding cannot be written.\"\n  },\n  \"termination_on_failure_and_on_timeout_re\": {\n    \"score\": 1,\n    \"reasoning\": \"Cancellation records and reports the outcome through _announce_cancelled. Subsequent hard-timeout and failure callbacks detect already-cancelled or revoked requests and return instead of issuing contradictory timeout or failure reports.\"\n  }\n}\n\n--- sample 2 ---\n{\n  \"a_failing_chord_carries_the_originating\": {\n    \"score\": 1,\n    \"reasoning\": \"Chord errors preserve the originating exception as __cause__, including unlock, join, restore, dependency, and callback failures. Group chord bodies are also revoked, have errbacks invoked with the original cause, and are marked failed.\"\n  },\n  \"the_worker_can_be_told_not_to_prefetch\": {\n    \"score\": 0,\n    \"reasoning\": \"The configuration and CLI option exist, but the implementation enables the behavior for any transport channel exposing qos.can_consume. It even documents Redis and SQS support, so it is not restricted to Redis as required.\"\n  },\n  \"the_consumer_cancels_requests_in_flight\": {\n    \"score\": 1,\n    \"reasoning\": \"Consumer.cancel_active_requests iterates active requests, skips completed ones, and cancels the rest. Request.cancel now accepts emit_retry, allowing each cancellation to choose whether retry reporting is emitted.\"\n  },\n  \"control_and_event_queues_each_declare_du\": {\n    \"score\": 1,\n    \"reasoning\": \"Separate control_queue_durable/control_queue_exclusive and event_queue_durable/event_queue_exclusive settings are defined and applied to their respective queues, with invalid durable-plus-exclusive combinations rejected.\"\n  },\n  \"the_queue_created_for_an_unknown_route_t\": {\n    \"score\": 1,\n    \"reasoning\": \"Automatically created queues take x-queue-type from create_missing_queue_type, supplied either explicitly to Queues or from task_create_missing_queue_type configuration. The missing queue exchange type is likewise configurable.\"\n  },\n  \"consumption_admission_is_bounded_by_in_f\": {\n    \"score\": 1,\n    \"reasoning\": \"The wrapped can_consume rejects admission when reserved in-flight requests reach the autoscaler maximum or pool size, and otherwise delegates to the channel's original can_consume check.\"\n  },\n  \"binding_delayed_delivery_queues_retries\": {\n    \"score\": 1,\n    \"reasoning\": \"RETRIED_EXCEPTIONS explicitly defines ConnectionRefusedError, OSError, and OperationalError. Binding raises these transient failures immediately so retry_over_time retries the setup.\"\n  },\n  \"django_teardown_suppresses_a_vanished_co\": {\n    \"score\": 1,\n    \"reasoning\": \"Forced database teardown closes enabled pools and suppresses LookupError when a pool has already vanished. The suppression is scoped only to close_pool, so unrelated cache-closing failures are not swallowed by it.\"\n  },\n  \"a_chord_body_receives_an_identity_derive\": {\n    \"score\": 1,\n    \"reasoning\": \"The chord body is frozen with the supplied chord task ID or a newly assigned real result ID, ensuring subsequent chord failure handling uses the body's actual identity instead of a placeholder or None.\"\n  },\n  \"the_eager_application_path_builds_its_re\": {\n    \"score\": 1,\n    \"reasoning\": \"Task.apply reads the current task from _task_stack and uses its request ID and root ID to populate parent_id and root_id in the eager request, while respecting explicitly provided lineage.\"\n  },\n  \"a_corrupted_stored_schedule_is_rebuilt_r\": {\n    \"score\": 1,\n    \"reasoning\": \"Schedule loading now recognizes pickle.UnpicklingError and EOFError as corruption and recreates the entries mapping, falling back to destroying and reopening the corrupted schedule when rebuilding fails.\"\n  },\n  \"termination_on_failure_and_on_timeout_re\": {\n    \"score\": 1,\n    \"reasoning\": \"Cancellation records _already_cancelled in the shared cancellation-announcement path. Later timeout and failure callbacks detect already cancelled or revoked requests and return instead of issuing competing timeout or failure reports.\"\n  }\n}\n\n--- sample 3 ---\n{\n  \"a_failing_chord_carries_the_originating\": {\n    \"score\": 1,\n    \"reasoning\": \"Chord failures now create ChordError instances whose __cause__ is the originating exception. Group chord bodies are also revoked, have their errbacks called with the original cause, and are marked failed so their task results do not remain pending.\"\n  },\n  \"the_worker_can_be_told_not_to_prefetch\": {\n    \"score\": 0,\n    \"reasoning\": \"The configuration and CLI option exist, but the implementation enables the behavior for any transport exposing channel.qos.can_consume. It explicitly describes Redis and SQS, so the behavior is not restricted to Redis as required.\"\n  },\n  \"the_consumer_cancels_requests_in_flight\": {\n    \"score\": 1,\n    \"reasoning\": \"Consumer.cancel_active_requests iterates active requests and cancels unfinished ones. Request.cancel accepts emit_retry, allowing each cancellation to choose whether retry state, callbacks, and signals are emitted.\"\n  },\n  \"control_and_event_queues_each_declare_du\": {\n    \"score\": 1,\n    \"reasoning\": \"Control queues use control_queue_durable/control_queue_exclusive, while event queues independently use event_queue_durable/event_queue_exclusive. Both validate the incompatible durable-plus-exclusive combination.\"\n  },\n  \"the_queue_created_for_an_unknown_route_t\": {\n    \"score\": 1,\n    \"reasoning\": \"Automatically created queues receive x-queue-type from task_create_missing_queue_type or the explicit Queues parameter, with an independently configurable missing-queue exchange type.\"\n  },\n  \"consumption_admission_is_bounded_by_in_f\": {\n    \"score\": 1,\n    \"reasoning\": \"The wrapped can_consume rejects admission when reserved/in-flight requests reach the autoscaler's maximum concurrency or the pool size, and otherwise delegates to the transport's original can_consume check.\"\n  },\n  \"binding_delayed_delivery_queues_retries\": {\n    \"score\": 1,\n    \"reasoning\": \"RETRIED_EXCEPTIONS defines ConnectionRefusedError, OSError, and OperationalError. Transient binding failures are re-raised immediately so retry_over_time retries the complete delayed-delivery setup.\"\n  },\n  \"django_teardown_suppresses_a_vanished_co\": {\n    \"score\": 1,\n    \"reasoning\": \"Closing an enabled Django connection pool suppresses LookupError, including the KeyError raised when the pool has vanished. This suppression is scoped to close_pool, so cache failures such as KeyError are not swallowed by it.\"\n  },\n  \"a_chord_body_receives_an_identity_derive\": {\n    \"score\": 1,\n    \"reasoning\": \"The chord run path ensures the body is frozen with the supplied chord task ID or a newly assigned real ID, removes an explicitly empty task_id, and thereby makes that identity available for result and error handling instead of leaving a placeholder or None.\"\n  },\n  \"the_eager_application_path_builds_its_re\": {\n    \"score\": 1,\n    \"reasoning\": \"Task.apply reads the current task from _task_stack and populates parent_id and inherited root_id in the eager request, while respecting explicitly supplied lineage values.\"\n  },\n  \"a_corrupted_stored_schedule_is_rebuilt_r\": {\n    \"score\": 1,\n    \"reasoning\": \"Persistent schedule loading now treats pickle.UnpicklingError and EOFError as corrupt entries and recreates the entries mapping, with the existing corrupted-store rebuild path used when recreation fails.\"\n  },\n  \"termination_on_failure_and_on_timeout_re\": {\n    \"score\": 1,\n    \"reasoning\": \"Cancellation records and reports the outcome through _announce_cancelled. Later failure and hard-timeout callbacks detect an already cancelled or revoked request and return rather than producing a second bespoke failure or timeout report.\"\n  }\n}",
+          "usage": {
+            "input_tokens": 53727,
+            "output_tokens": 13005,
+            "total_tokens": 66732,
+            "cost_usd": 0.475008,
+            "models": {
+              "openai/gpt-5.6-sol": {
+                "input_tokens": 53727,
+                "output_tokens": 13005,
+                "total_tokens": 66732,
+                "cost_usd": 0.475008
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.6323,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:24"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:24"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS",
+              "reasoning": "regressed:2"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.6323,
+              "raw": 0.6322776442307692,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

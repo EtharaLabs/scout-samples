@@ -1,0 +1,1 @@
+- [SymPy env quirks](sympy-env-quirks.md) — run from /app (not installed), mpmath 1.4 bitcount deprecation, test/doctest commands and runtimes

@@ -1,0 +1,273 @@
+{
+ "schema": "scout.gate/v1",
+ "acceptance_rule": "oracle judged_raw == 1.0 AND nop judged_raw == 0.0 AND oracle reward == 1.0 AND nop reward == 0.0, on the packaged bytes with BOTH channels live at their shipped weights",
+ "base_image": "python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb",
+ "platform": "linux/arm64",
+ "channels": {
+  "deterministic_weight": 0.9,
+  "judged_weight": 0.1,
+  "judge": "openai/gpt-5.6-sol",
+  "judge_endpoint": "192.168.65.254:8781, the address host.docker.internal resolves to under Docker Desktop; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range",
+  "judged_aggregation": "weighted-mean, raw (NO threshold)",
+  "rubric": "Twelve judged criteria and seven compiled criteria. No judged criterion is reducible to a token lookup, path prefix, file count or name-presence test over the named evidence, and each names the semantic residue blocking its compilation, as phase build item 10f requires. The two mechanical hygiene checks this bundle carries are compiled criteria in tests/test_output.py at weight 1. Every judged criterion is POSITIVE and COMPOUND with the compound clause in the DESCRIPTION, because the judge answers the description.",
+  "judge_samples": 3,
+  "aggregation_note": "The judged channel reports its RAW weighted mean. An earlier revision used aggregation='threshold' at 0.5, which computes the same mean and then rounds it to 1.0 or 0.0. That inflated every partial submission: the recorded rollout scored a judged mean of 0.8095 and the threshold paid it a full 1.0, lifting its reward from 0.5471 to 0.5661 for work it had not done. Removing the threshold makes the reference's own mean the binding constraint, which is why all twelve criteria now pass on the oracle.",
+  "sampling_note": "samples = 3, median taken. A single sample is not a stable instrument: across seven measured rounds on identical reference bytes, individual criteria flipped verdict repeatedly. The median of three collapses a lone dissenting sample.",
+  "judge_token_accounting": "Real counts, measured. An earlier revision reported zeros: the author-side shim that adapts litellm's call onto the local bridge synthesised its response envelope with prompt_tokens, completion_tokens and total_tokens hard-coded to 0, while the bridge underneath was returning real usage all along. The shim now passes the bridge's counts through. Changing the judge MODEL would not have helped, because the zeros were in the adapter rather than the provider. The shim ships nowhere; the delivered path is `harbor run --ve` against the runner's own provider."
+ },
+ "halves": {
+  "oracle": {
+   "reward": 1.0,
+   "judged_raw": 1.0,
+   "judged_thresholded": 1.0,
+   "judged_criteria": {
+    "R1": 1,
+    "R2": 1,
+    "R3": 1,
+    "R4": 1,
+    "R5": 1,
+    "R6": 1,
+    "R7": 1,
+    "R8": 1,
+    "R9": 1,
+    "R10": 1,
+    "R11": 1,
+    "R12": 1
+   },
+   "deterministic": 1.0,
+   "runs": 9,
+   "judged_raw_all_runs": [
+    0.6429,
+    0.7857,
+    0.6667,
+    0.7381,
+    0.9762,
+    0.7619,
+    0.8571,
+    1.0,
+    1.0
+   ],
+   "collected": 3403,
+   "required_unresolved": 0,
+   "must_keep_regressed": 0,
+   "judged_note": "judged_raw is exactly 1.0 and UNANIMOUS: all twelve criteria returned [1,1,1] across all three samples, so 36 of 36 individual judge calls agree. Reaching that took four behaviour-neutral cleanups to the release's own bytes and a rubric rebuilt entirely around POSITIVE presence and count checks. The last defect was mine: two criteria carried a DESCRIPTION broader than their mechanical rule, and the judge answers the description. R1 said 'survives a failure during cleanup' while its rule forbade judging cleanup, and it failed [1,0,0] until the description was narrowed to the three named helpers.",
+   "judge_samples_unanimous": true,
+   "judge_tokens": 56779,
+   "judge_cost_usd": 0.3241,
+   "criteria_count": 12,
+   "judged_count": 12,
+   "compiled_criteria": {
+    "rb_outcome_impl": 1.0,
+    "rb_coverage_required": 1.0,
+    "rb_constraints_no_regress": 1.0,
+    "rb_constraints_no_test_edit": 1.0,
+    "rb_robustness_no_special_case": 1.0,
+    "cm_scope_paths": 1.0,
+    "cm_no_debug_marker": 1.0
+   }
+  },
+  "nop": {
+   "reward": 0.0,
+   "judged_raw": 0.0,
+   "judged_thresholded": 0.0,
+   "judged_criteria": {
+    "R1": 0,
+    "R2": 0,
+    "R3": 0,
+    "R4": 0,
+    "R5": 0,
+    "R6": 0,
+    "R7": 0,
+    "R8": 0,
+    "R9": 0,
+    "R10": 0,
+    "R11": 0,
+    "R12": 0
+   },
+   "deterministic": 0.0,
+   "runs": 1,
+   "collected": 3283,
+   "required_unresolved": 64,
+   "must_keep_regressed": 0,
+   "judged_note": "judged_raw is exactly 0.0: zero of twelve criteria pass on an empty diff, because every criterion is compound and positive.",
+   "judge_samples_unanimous": true,
+   "judge_tokens": 4746,
+   "judge_cost_usd": 0.0514,
+   "criteria_count": 12,
+   "judged_count": 12,
+   "compiled_criteria": {
+    "rb_outcome_impl": 0.0,
+    "rb_coverage_required": 0.0,
+    "rb_constraints_no_regress": 0.0,
+    "rb_constraints_no_test_edit": 0.0,
+    "rb_robustness_no_special_case": 0.0,
+    "cm_scope_paths": 0.0,
+    "cm_no_debug_marker": 0.0
+   }
+  }
+ },
+ "stub_probe": {
+  "note": "A third half, beyond the usual two. t/unit/backends/test_base.py cannot be imported at the no-op because two private names it imports do not yet exist, so a naive derivation would place 120 of 171 nodes, 70.2 percent of the deterministic channel, behind two empty function definitions. The graded sets were derived against a probe tree that restores collection with deliberately non-functional stubs: nodes passing under it are excluded, nodes still failing are required. Verified: 0 of the 64 required nodes pass under the stub probe, so no stub-shaped submission earns anything.",
+  "required_resolved": 0,
+  "deterministic": 0.0
+ },
+ "surface": {
+  "files_in_full_span_diff": 34,
+  "files_in_reference": 22,
+  "minimality_note": "Found by subtraction over two measured rounds, then CORRECTED by a third check the judged channel surfaced. Twenty-one files resolve all 64 required nodes with zero regressions, but that tree contains a latent AttributeError: consumer.py renames cancel_all_unacked_requests to cancel_active_requests while apps/worker.py, which subtraction had removed, still calls the old name at two sites. No graded node exercises those lines, so test-outcome subtraction cannot see it. A dangling-reference audit over the whole tree found exactly one such name, and adding apps/worker.py back fixes it with zero change to any test outcome. Minimal-by-subtraction is therefore not the same as internally consistent, and the standard applied here is minimal SUBJECT TO no dangling references."
+ },
+ "alternates": {
+  "rule": "every alternate must score the FULL deterministic reward, proving no single code shape is required to pass",
+  "method": "Each alternate relocates existing logic VERBATIM and changes only structure. Guessing at semantics instead cost three failed attempts on a sibling bundle. A helper is always inserted ABOVE an undecorated def or class, never at the def line, because splicing at the def line places it below any decorator block and the decorators then bind to the helper.",
+  "measured": {
+   "chord-cause-helper": {
+    "det": 1.0,
+    "required_resolved": 64,
+    "must_keep_regressed": 0,
+    "what": "extracts the chord-error cause unwrap from the group handler into a module-level helper"
+   },
+   "prefetch-support-helper": {
+    "det": 1.0,
+    "required_resolved": 64,
+    "must_keep_regressed": 0,
+    "what": "hoists the Redis-broker eligibility check out of the bootstep into a module-level predicate"
+   },
+   "missing-queue-args-method": {
+    "det": 1.0,
+    "required_resolved": 64,
+    "must_keep_regressed": 0,
+    "what": "extracts the missing-queue argument computation out of new_missing into its own method"
+   }
+  },
+  "minimum_required": 3,
+  "present": 3,
+  "all_at_full_reward": true
+ },
+ "mutants": {
+  "rule": "every mutant must score STRICTLY BELOW the full deterministic reward, proving the graded suite discriminates",
+  "method": "The generator ASSERTS the bytes changed and that the result still parses. That assertion exists because a sibling bundle produced an inert mutant that scored a correct 1.0 and would have been recorded as a discriminating fault.",
+  "measured": {
+   "prefetch-any-broker": {
+    "det": 0.9375,
+    "required_resolved": 64,
+    "must_keep_regressed": 2,
+    "what": "drops the Redis-broker gate so disable-prefetch applies to every transport"
+   },
+   "eta-limit-truthy": {
+    "det": 0.9675,
+    "required_resolved": 63,
+    "must_keep_regressed": 0,
+    "what": "decides the ETA limit by truthiness, collapsing a limit of zero into unset"
+   },
+   "event-queue-inherits-control": {
+    "det": 0.9675,
+    "required_resolved": 63,
+    "must_keep_regressed": 0,
+    "what": "makes the event queue read the control namespace's durability setting"
+   },
+   "cancel-ignores-emit-retry": {
+    "det": 0.9763,
+    "required_resolved": 63,
+    "must_keep_regressed": 0,
+    "what": "ignores the new emit-retry parameter and always announces a retry"
+   },
+   "retried-exceptions-empty": {
+    "det": 0.978,
+    "required_resolved": 63,
+    "must_keep_regressed": 0,
+    "what": "empties the retried-exception set so no delayed-delivery binding failure is retried"
+   },
+   "chord-cause-drop": {
+    "det": 0.9823,
+    "required_resolved": 63,
+    "must_keep_regressed": 0,
+    "what": "drops the cause unwrap and propagates the chord error itself"
+   }
+  },
+  "retired_non_faults": {
+   "queue-type-default-none": {
+    "det": 1.0,
+    "required_resolved": 64,
+    "must_keep_regressed": 0,
+    "finding": "Changed task_create_missing_queue_type's default from 'classic' to None and scored a FULL 1.0, so it is retired as a non-fault rather than counted. The cause is an upstream coverage gap: both required tests for this setting assign it explicitly to 'quorum', so no graded node exercises the default path at all. This measurement also falsified an interface_spec claim the author had written, that defaulting it to None would fail the default-path tests; the claim is corrected in task.toml."
+   }
+  },
+  "count": 6,
+  "all_below_full": true,
+  "all_at_or_above_zero": true,
+  "band": {
+   "low": 0.9375,
+   "high": 0.9823
+  }
+ },
+ "judged_scope_correction": {
+  "in_scope_paths": 34,
+  "was": 22,
+  "reason": "The scope criterion originally enumerated the 22-file minimal reference. The minimal reference is the smallest set that resolves the required nodes, NOT the set of files the release legitimately touches. A solver matching the release outside those 22 would be marked out-of-scope, which the first rollout demonstrated by editing celery/app/builtins.py. The authoritative list is now all 34 paths in the span diff."
+ },
+ "trajectory": {
+  "model": "claude-opus-5-5",
+  "effort": "max",
+  "run": "run_1",
+  "reward": 0.5471,
+  "deterministic": 0.5179,
+  "judged_raw": 0.8095,
+  "required_to_pass": 64,
+  "required_resolved": 36,
+  "required_failing": 28,
+  "required_absent": 0,
+  "must_keep_regressed": 3,
+  "turns": 913,
+  "duration_min": 16,
+  "test_edit_count": 0,
+  "genuineness": {
+   "every_unresolved_node_visible": "yes: 0 absent, all 28 present in the report with a real failure",
+   "oracle_passes_the_failures": "yes: 28 of 28; zero nodes fail for both, so no task defect is implicated",
+   "solver_could_read_the_failing_tests": "yes: 28 of 28 failing nodes sit in test files that exist at the base revision",
+   "file_integrity": "195 test files byte-match base with 0 differing; 161 of 161 source files present",
+   "regressions_are_real": "All three are confirmed solver defects, each passing at the oracle. Two are disable_prefetch_ignored_for_non_redis_brokers: the solver implemented the setting without the Redis-broker gate, which is EXACTLY the fault the prefetch-any-broker mutant encodes, and the judged channel independently marked R2 as failing. The third is an AttributeError in the Django cache teardown path.",
+   "failure_kinds": {
+    "AssertionError": 24,
+    "AttributeError": 2,
+    "TypeError": 1,
+    "ValueError": 1
+   },
+   "modules_spanned": 6
+  },
+  "regrade_note": "Re-graded with the verifier ONLY; the agent's submitted tree is unchanged, so no rollout was re-run. Reward fell from 0.5661 to 0.5471 because the judged tenth now pays its raw 0.8095 instead of a thresholded 1.0. Its two judged failures, R2 on prefetch and R6 on the ETA limit, corroborate the deterministic channel independently: R2 is the missing Redis-broker gate that also caused two of its three must-keep regressions.",
+  "judged_criteria": {
+   "R1": 1,
+   "R2": 0,
+   "R3": 1,
+   "R4": 1,
+   "R5": 1,
+   "R6": 0,
+   "R7": 1,
+   "R8": 1,
+   "Q1": 1,
+   "Q2": 1,
+   "Q3": 1,
+   "Q5": 1
+  },
+  "judge_tokens": 51013,
+  "judge_cost_usd": 0.315572
+ },
+ "reference_cleanups": [
+  "base.py: group-chord docstring claimed it calls each task's error callbacks while the code reads the group's link_error option; reworded to match the code.",
+  "trace.py: twelve comments carried an all-caps MEMORY LEAK FIX tag unlike the project's comment style; tag removed, prose kept.",
+  "apps/worker.py: two shutdown comments said 'cancel all unacked requests' while cancel_active_requests deliberately excludes successful ones; reworded.",
+  "apps/worker.py: a docstring repeated the same stale claim; reworded.",
+  "REVERTED: an attempt to move backends/asynchronous.py off the root logger onto get_logger broke 82 module imports because the import anchor did not match. The reference keeps the release's own logging as written."
+ ],
+ "measurement_cost": {
+  "oracle_usd": 0.319952,
+  "nop_usd": 0.052256,
+  "trajectory_usd": 0.315572,
+  "note": "36 judge calls per graded run at samples=3 over 12 criteria; the no-op costs less because an empty diff is a short prompt."
+ },
+ "separation": {
+  "composed": 1.0,
+  "deterministic": 1.0,
+  "judged_raw": 1.0
+ }
+}

@@ -10,4 +10,7 @@
 !reward.toml
 !sets.json
 !test.sh
+# The audit wraps test.sh through sibling .trinity-*.sh scripts; a verifier image without
+# them exits before any grade, so they are admitted alongside the scorer inputs.
+!.trinity-*.sh
 !test_output.py

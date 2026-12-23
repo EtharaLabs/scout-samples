@@ -20,7 +20,7 @@
 # and no coverage. A sibling judge said exactly this when it refused the criterion.
 
 [judge]
-judge = "openai/gpt-5.6-sol"
+judge = "openai/gpt-6.1-sol"
 # Reward Kit builds the judge's user message from the files named here. With none it has no
 # evidence, and criterion files are refused for an LLM judge, so this is mandatory rather than
 # optional. final.diff is produced by step 3c of test.sh and excludes the test subtrees, so every
@@ -127,7 +127,7 @@ evaluation_rule = "EVIDENCE: the hunks in the bipartite matrix module. ADDING op
 [[criterion]]
 
 id = "N1"
-description = "A quality change is computed incrementally rather than by recomputing the whole objective."
+description = "A node-move delta is a consistent multiple of the change in the quality the metric names."
 type = "binary"
 weight = 5
 [criterion.annotations]
@@ -138,13 +138,13 @@ type = "EFFECT"
 residue = "whether a delta is computed INCREMENTALLY from the moved node or by full recomputation is a judgment about the shape of the calculation; both return a number of the same type"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the community-quality change for moving one node is derived from that node's own incident structure, rather than by recomputing the objective over the whole partition and subtracting"
-evaluation_rule = "EVIDENCE: the hunks computing a quality or modularity delta. ANSWER YES IF the delta is derived from the moved node's incident edges and its communities' aggregate terms. ANSWER NO if the code recomputes the whole objective twice and subtracts, which is a different algorithm with different cost. Judge the SHAPE of the calculation. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "the quality change computed for moving a node is the change in the named quality function up to one constant positive factor shared by every move, so the comparisons it drives choose the same moves the exact change would"
+evaluation_rule = "EVIDENCE: the hunks computing Leiden's quality or modularity delta. ANSWER YES IF the delta equals the change in the named quality function, or that change times one constant positive factor shared by all moves (for example the total edge weight m), for undirected and directed forms alike. ANSWER NO if the delta omits a term, or its scaling differs between moves, so it would rank moves differently from the exact change. Judge only the Leiden delta, not other routines. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
 id = "N2"
-description = "A bipartition is derived from the graph's two sides rather than from a general partition."
+description = "The two-community split routines return a partition of all the graph's nodes into two blocks."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -155,8 +155,8 @@ type = "EFFECT"
 residue = "whether a routine exploits BIPARTITE structure or treats the graph as general is a semantic judgment; both operate on the same node and edge collections"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the bipartition routines use the graph's two-sided structure, so the result respects the sides rather than being any partition that happens to score well"
-evaluation_rule = "EVIDENCE: the hunks in the bipartite modules. ANSWER YES IF the code resolves or consults the two sides and keeps the result consistent with them. ANSWER NO if the routine partitions without regard to the sides, so a returned partition could split a side arbitrarily. Judge whether BIPARTITE structure is used. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "each new routine for splitting nodes into two communities returns two disjoint sets that together cover every node of the graph, as the modularity-driven split the instruction describes"
+evaluation_rule = "EVIDENCE: the hunks in the new community-split module. ANSWER YES IF each routine returns exactly two disjoint sets whose union is the graph's node set, chosen by the modularity-driven procedure the instruction describes (spectral sign split, or greedy node moves). These are community splits, not splits by bipartite sides, so not consulting bipartite sides is CORRECT. ANSWER NO if a routine can return overlapping sets, drop nodes, or more than two blocks. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -178,7 +178,7 @@ evaluation_rule = "EVIDENCE: the hunks adding a counting routine. ANSWER YES IF 
 [[criterion]]
 
 id = "N4"
-description = "A set-overlap measure normalises by the quantity its definition names."
+description = "Overlapping modularity discounts each node by the number of communities that contain it."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -189,8 +189,8 @@ type = "VALUE"
 residue = "which denominator a normalisation uses is a mathematical judgment; the smaller-set and union denominators are both ordinary expressions over the same two sets"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the overlap measure divides by the quantity its own definition requires, so it is not silently the Jaccard index or another coefficient wearing this name"
-evaluation_rule = "EVIDENCE: the hunks computing an overlap or similarity coefficient. ANSWER YES IF the denominator matches the measure the code names. ANSWER NO if the denominator is a different normalisation, which would make the function compute a neighbouring coefficient. Judge the DENOMINATOR against the named measure. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "each node's contribution to the overlapping modularity is divided according to how many communities contain it, so a cover that is a partition reduces to standard modularity"
+evaluation_rule = "EVIDENCE: the hunks computing the overlapping modularity. ANSWER YES IF each pair's contribution is discounted by the membership counts of its nodes, so that with every node in exactly one community the value equals standard modularity. ANSWER NO if memberships are ignored or the discount uses a different quantity. Judge the DISCOUNT against the definition. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -229,7 +229,7 @@ evaluation_rule = "EVIDENCE: the hunks guarding input kinds. ANSWER YES IF an un
 [[criterion]]
 
 id = "N7"
-description = "Direction is accounted for where the measure is defined on directed graphs."
+description = "The directed quality functions account for direction."
 type = "binary"
 weight = 1
 [criterion.annotations]
@@ -240,5 +240,5 @@ type = "INVARIANT"
 residue = "whether a measure HONOURS edge direction is semantic; the directed and undirected formulations use the same iteration constructs"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "where the measure is defined for directed graphs, the implementation accounts for direction rather than collapsing the graph to its undirected form"
-evaluation_rule = "EVIDENCE: the hunks handling directed input. ANSWER YES IF direction enters the computation, through in and out degree, through directed neighbour access, or through a separate branch. ANSWER NO if the directed case is routed through undirected handling that discards direction. Judge whether DIRECTION enters. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "where a quality function the instruction defines for directed graphs (constant Potts and modularity in Leiden, and their deltas) receives a directed graph, it accounts for direction rather than collapsing the graph to its undirected form"
+evaluation_rule = "EVIDENCE: the hunks computing Leiden's constant-Potts and modularity qualities and their deltas. ANSWER YES IF, for a directed graph, direction enters these computations through in and out degree, directed neighbour access, or a separate directed branch. ANSWER NO if a directed graph is routed through undirected handling that discards direction in these functions. The two-community split routines are OUT OF SCOPE for this criterion; do not judge them. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."

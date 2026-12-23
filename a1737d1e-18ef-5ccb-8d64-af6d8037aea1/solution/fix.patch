@@ -1,6 +1,6 @@
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/add.py sub1/sympy/core/add.py
---- base/sympy/core/add.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/add.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/add.py b/sympy/core/add.py
+--- a/sympy/core/add.py	2026-12-08 12:18:00
++++ b/sympy/core/add.py	2026-12-08 12:18:18
 @@ -1,4 +1,6 @@
 -from typing import Tuple as tTuple
 +from __future__ import annotations
@@ -107,15 +107,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
                  continue
  
              # 3 or NaN
-@@ -260,7 +275,7 @@
-                 continue
- 
-             elif isinstance(o, TensExpr):
--                coeff = o.__add__(coeff) if coeff else o
-+                coeff = TensAdd(o, coeff).doit(deep=False)
-                 continue
- 
-             elif o is S.ComplexInfinity:
 @@ -273,7 +288,8 @@
              # Add([...])
              elif o.is_Add:
@@ -274,9 +265,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
          try:
              for term in leading_terms:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/assumptions.py sub1/sympy/core/assumptions.py
---- base/sympy/core/assumptions.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/assumptions.py	2026-11-01 21:50:08
+diff -ruN a/sympy/core/assumptions.py b/sympy/core/assumptions.py
+--- a/sympy/core/assumptions.py	2026-12-08 12:18:00
++++ b/sympy/core/assumptions.py	2026-12-08 12:18:18
 @@ -113,11 +113,6 @@
          as without the extended part, but also including infinity with
          corresponding sign, e.g., extended_positive includes ``oo``
@@ -299,9 +290,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      'extended_real  ->  commutative',
      'complex        ->  commutative',
      'complex        ->  finite',
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/assumptions_generated.py sub1/sympy/core/assumptions_generated.py
---- base/sympy/core/assumptions_generated.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/assumptions_generated.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/assumptions_generated.py b/sympy/core/assumptions_generated.py
+--- a/sympy/core/assumptions_generated.py	2026-12-08 12:18:00
++++ b/sympy/core/assumptions_generated.py	2026-12-08 12:18:18
 @@ -5,7 +5,6 @@
  
  defined_facts = [
@@ -646,9 +637,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      ('imaginary', True): [32],
      ('infinite', False): [10, 30, 31, 27, 16, 21, 19, 22],
      ('infinite', True): [11, 3, 8, 17, 7],
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/basic.py sub1/sympy/core/basic.py
---- base/sympy/core/basic.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/basic.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/basic.py b/sympy/core/basic.py
+--- a/sympy/core/basic.py	2026-12-08 12:18:00
++++ b/sympy/core/basic.py	2026-12-08 12:18:18
 @@ -1,10 +1,11 @@
  """Base class for all the objects in SymPy"""
  from __future__ import annotations
@@ -1365,9 +1356,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          return False  # see Expr.could_extract_minus_sign
  
      def is_same(a, b, approx=None):
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/decorators.py sub1/sympy/core/decorators.py
---- base/sympy/core/decorators.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/decorators.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/decorators.py b/sympy/core/decorators.py
+--- a/sympy/core/decorators.py	2026-12-08 12:18:00
++++ b/sympy/core/decorators.py	2026-12-08 12:18:18
 @@ -5,11 +5,22 @@
  dependencies, so that they can be easily imported anywhere in sympy/core.
  """
@@ -1439,9 +1430,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      return wrapper
  
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/evalf.py sub1/sympy/core/evalf.py
---- base/sympy/core/evalf.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/evalf.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/evalf.py b/sympy/core/evalf.py
+--- a/sympy/core/evalf.py	2026-12-08 12:18:00
++++ b/sympy/core/evalf.py	2026-12-08 12:18:18
 @@ -3,8 +3,7 @@
  for mathematical functions.
  """
@@ -1639,25 +1630,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      else:
          raise NotImplementedError
      arg = v.args[0]
-@@ -920,6 +922,8 @@
-             return fone, None, prec, None
-         elif isinstance(v, sin):
-             return None, None, None, None
-+        elif isinstance(v,tan):
-+            return None, None, None, None
-         else:
-             raise NotImplementedError
-     # For trigonometric functions, we are interested in the
-@@ -943,7 +947,7 @@
-         accuracy = (xprec - xsize) - gap
-         if accuracy < prec:
-             if options.get('verbose'):
--                print("SIN/COS", accuracy, "wanted", prec, "gap", gap)
-+                print("SIN/COS/TAN", accuracy, "wanted", prec, "gap", gap)
-                 print(to_str(y, 10))
-             if xprec > options.get('maxprec', DEFAULT_MAXPREC):
-                 return y, None, accuracy, None
-@@ -1028,7 +1032,7 @@
+@@ -1028,7 +1030,7 @@
      return newsubs
  
  
@@ -1666,7 +1639,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      from .numbers import Float, Integer
      if 'subs' in options:
          expr = expr.subs(evalf_subs(prec, options['subs']))
-@@ -1055,7 +1059,7 @@
+@@ -1055,7 +1057,7 @@
  #----------------------------------------------------------------------------#
  
  
@@ -1675,7 +1648,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      from .numbers import Infinity, NegativeInfinity, Zero
      x = sympify(x)
      if isinstance(x, Zero) or x == 0.0:
-@@ -1101,10 +1105,10 @@
+@@ -1101,10 +1103,10 @@
          from .symbol import Wild
  
          have_part = [False, False]
@@ -1689,7 +1662,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
              nonlocal max_real_term, max_imag_term
              re, im, re_acc, im_acc = evalf(func, mp.prec, {'subs': {x: t}})
  
-@@ -1139,8 +1143,8 @@
+@@ -1139,8 +1141,8 @@
      options['maxprec'] = oldmaxprec
  
      if have_part[0]:
@@ -1700,7 +1673,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          if re == fzero:
              re_s, re_acc = scaled_zero(int(-max(prec, max_real_term, quadrature_error)))
              re = scaled_zero(re_s)  # handled ok in evalf_integral
-@@ -1150,8 +1154,8 @@
+@@ -1150,8 +1152,8 @@
          re, re_acc = None, None
  
      if have_part[1]:
@@ -1711,7 +1684,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          if im == fzero:
              im_s, im_acc = scaled_zero(int(-max(prec, max_imag_term, quadrature_error)))
              im = scaled_zero(im_s)  # handled ok in evalf_integral
-@@ -1190,7 +1194,7 @@
+@@ -1190,7 +1192,7 @@
      return result
  
  
@@ -1720,7 +1693,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      """
      Returns
      =======
-@@ -1232,7 +1236,7 @@
+@@ -1232,7 +1234,7 @@
      return rate, constant, (qc - pc)/dpol.LC()
  
  
@@ -1729,7 +1702,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      """
      Sum a rapidly convergent infinite hypergeometric series with
      given general term, e.g. e = hypsum(1/factorial(n), n). The
-@@ -1260,10 +1264,12 @@
+@@ -1260,10 +1262,12 @@
      if h < 0:
          raise ValueError("Sum diverges like (n!)^%i" % (-h))
  
@@ -1744,7 +1717,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      # Direct summation if geometric or faster
      if h > 0 or (h == 0 and abs(g) > 1):
          term = (MPZ(term.p) << prec) // term.q
-@@ -1321,7 +1327,7 @@
+@@ -1321,7 +1325,7 @@
  def evalf_sum(expr: 'Sum', prec: int, options: OPT_DICT) -> TMP_RES:
      from .numbers import Float
      if 'subs' in options:
@@ -1753,7 +1726,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      func = expr.function
      limits = expr.limits
      if len(limits) != 1 or len(limits[0]) != 3:
-@@ -1366,7 +1372,7 @@
+@@ -1366,7 +1370,7 @@
  #                                                                            #
  #----------------------------------------------------------------------------#
  
@@ -1762,7 +1735,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      val = options['subs'][x]
      if isinstance(val, mpf):
          if not val:
-@@ -1383,10 +1389,9 @@
+@@ -1383,10 +1387,9 @@
          cache[x] = (v, prec)
          return v
  
@@ -1774,7 +1747,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  def _create_evalf_table():
      global evalf_table
      from sympy.concrete.products import Product
-@@ -1401,7 +1406,7 @@
+@@ -1401,7 +1404,7 @@
      from sympy.functions.elementary.exponential import exp, log
      from sympy.functions.elementary.integers import ceiling, floor
      from sympy.functions.elementary.piecewise import Piecewise
@@ -1783,7 +1756,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      from sympy.integrals.integrals import Integral
      evalf_table = {
          Symbol: evalf_symbol,
-@@ -1423,6 +1428,7 @@
+@@ -1423,6 +1426,7 @@
  
          cos: evalf_trig,
          sin: evalf_trig,
@@ -1791,7 +1764,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
          Add: evalf_add,
          Mul: evalf_mul,
-@@ -1446,7 +1452,7 @@
+@@ -1446,7 +1450,7 @@
      }
  
  
@@ -1800,7 +1773,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      """
      Evaluate the ``Expr`` instance, ``x``
      to a binary precision of ``prec``. This
-@@ -1554,7 +1560,7 @@
+@@ -1554,7 +1558,7 @@
  class EvalfMixin:
      """Mixin class adding evalf capability."""
  
@@ -1809,7 +1782,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
      def evalf(self, n=15, subs=None, maxn=100, chop=False, strict=False, quad=None, verbose=False):
          """
-@@ -1681,15 +1687,15 @@
+@@ -1681,15 +1685,15 @@
  
      n = evalf
  
@@ -1830,7 +1803,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
      def _to_mpmath(self, prec, allow_ints=True):
          # mpmath functions accept ints as input
-@@ -1750,9 +1756,9 @@
+@@ -1750,9 +1754,9 @@
      return sympify(x, rational=True).evalf(n, **options)
  
  
@@ -1842,9 +1815,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      """
      Evaluate *x* to within a bounded absolute error.
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/expr.py sub1/sympy/core/expr.py
---- base/sympy/core/expr.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/expr.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/expr.py b/sympy/core/expr.py
+--- a/sympy/core/expr.py	2026-12-08 12:18:00
++++ b/sympy/core/expr.py	2026-12-08 12:18:18
 @@ -1,7 +1,7 @@
  from __future__ import annotations
  
@@ -2554,9 +2527,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          mag_first_dig += 1
      return mag_first_dig
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/exprtools.py sub1/sympy/core/exprtools.py
---- base/sympy/core/exprtools.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/exprtools.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/exprtools.py b/sympy/core/exprtools.py
+--- a/sympy/core/exprtools.py	2026-12-08 12:18:00
++++ b/sympy/core/exprtools.py	2026-12-08 12:18:18
 @@ -1,5 +1,7 @@
  """Tools for manipulating of large commutative expressions. """
  
@@ -2591,21 +2564,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      """
      Decompose power into symbolic base and rational exponent;
      if the exponent is not a Rational, then separate only the
-@@ -277,8 +278,11 @@
-     (exp(x/2), -3)
- 
-     """
--    _ = base, exp = expr.as_base_exp()
--    return _ if exp.is_Rational else decompose_power(expr)
-+    base, exp = expr.as_base_exp()
-+    if not exp.is_Rational:
-+        base, exp_i = decompose_power(expr)
-+        exp = Integer(exp_i)
-+    return base, exp # type: ignore
- 
- 
- class Factors:
-@@ -1153,7 +1157,7 @@
+@@ -1153,7 +1154,7 @@
          return i * expr.func(d, *limits)
  
  
@@ -2614,7 +2573,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      """Remove common factors from terms in all arguments without
      changing the underlying structure of the expr. No expansion or
      simplification (and no processing of non-commutatives) is performed.
-@@ -1263,8 +1267,8 @@
+@@ -1263,8 +1264,8 @@
                  *[do(a) for a in p.args])
          rv = _keep_coeff(cont, p, clear=clear, sign=sign)
          return rv
@@ -2625,7 +2584,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
  
  def _mask_nc(eq, name=None):
-@@ -1359,7 +1363,7 @@
+@@ -1359,7 +1360,7 @@
      nc_obj = set()
      nc_syms = set()
      pot = preorder_traversal(expr, keys=default_sort_key)
@@ -2634,9 +2593,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          if any(a == r[0] for r in rep):
              pot.skip()
          elif not a.is_commutative:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/function.py sub1/sympy/core/function.py
---- base/sympy/core/function.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/function.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/function.py b/sympy/core/function.py
+--- a/sympy/core/function.py	2026-12-08 12:18:00
++++ b/sympy/core/function.py	2026-12-08 12:18:18
 @@ -31,8 +31,10 @@
  """
  
@@ -2789,9 +2748,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          cls._check_signature(sig)
  
          if len(sig) == 1 and sig[0] == expr:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/intfunc.py sub1/sympy/core/intfunc.py
---- base/sympy/core/intfunc.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/intfunc.py	2026-11-01 21:52:28
+diff -ruN a/sympy/core/intfunc.py b/sympy/core/intfunc.py
+--- a/sympy/core/intfunc.py	2026-12-08 12:18:00
++++ b/sympy/core/intfunc.py	2026-12-08 12:18:18
 @@ -378,8 +378,6 @@
      4
  
@@ -2801,9 +2760,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
      g, x, y = gcdext(int(a), int(b))
      return x, y, g
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/mod.py sub1/sympy/core/mod.py
---- base/sympy/core/mod.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/mod.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/mod.py b/sympy/core/mod.py
+--- a/sympy/core/mod.py	2026-12-08 12:18:00
++++ b/sympy/core/mod.py	2026-12-08 12:18:18
 @@ -1,14 +1,15 @@
  from .add import Add
  from .exprtools import gcd_terms
@@ -2858,9 +2817,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
          rv = number_eval(p, q)
          if rv is not None:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/mul.py sub1/sympy/core/mul.py
---- base/sympy/core/mul.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/mul.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/mul.py b/sympy/core/mul.py
+--- a/sympy/core/mul.py	2026-12-08 12:18:00
++++ b/sympy/core/mul.py	2026-12-08 12:18:18
 @@ -1,4 +1,6 @@
 -from typing import Tuple as tTuple
 +from __future__ import annotations
@@ -2992,9 +2951,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
              return p._eval_expand_power_base()
  
          return p
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/numbers.py sub1/sympy/core/numbers.py
---- base/sympy/core/numbers.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/numbers.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/numbers.py b/sympy/core/numbers.py
+--- a/sympy/core/numbers.py	2026-12-08 12:18:00
++++ b/sympy/core/numbers.py	2026-12-08 12:18:18
 @@ -1,5 +1,7 @@
  from __future__ import annotations
  
@@ -3284,15 +3243,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
              return Rational.__rmul__(self, other)
          return Rational.__rmul__(self, other)
  
-@@ -2018,7 +2048,7 @@
-             # cases -1, 0, 1 are done in their respective classes
-             return S.Infinity + S.ImaginaryUnit*S.Infinity
-         if expt is S.NegativeInfinity:
--            return Rational(1, self, 1)**S.Infinity
-+            return Rational._new(1, self, 1)**S.Infinity
-         if not isinstance(expt, Number):
-             # simplify when expt is even
-             # (-2)**k --> 2**k
 @@ -2036,9 +2066,9 @@
              # invert base and change sign on exponent
              ne = -expt
@@ -3352,9 +3302,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
  _sympy_converter[fractions.Fraction] = sympify_fractions
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/operations.py sub1/sympy/core/operations.py
---- base/sympy/core/operations.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/operations.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/operations.py b/sympy/core/operations.py
+--- a/sympy/core/operations.py	2026-12-08 12:18:00
++++ b/sympy/core/operations.py	2026-12-08 12:18:18
 @@ -1,4 +1,7 @@
  from __future__ import annotations
 +
@@ -3400,9 +3350,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          """
          Return a sequence of elements `args` such that cls(*args) == expr
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/power.py sub1/sympy/core/power.py
---- base/sympy/core/power.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/power.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/power.py b/sympy/core/power.py
+--- a/sympy/core/power.py	2026-12-08 12:18:00
++++ b/sympy/core/power.py	2026-12-08 12:18:18
 @@ -1,5 +1,5 @@
  from __future__ import annotations
 -from typing import Callable
@@ -3662,9 +3612,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
      def _eval_Mod(self, q):
          r"""A dispatched function to compute `b^e \bmod q`, dispatched
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/relational.py sub1/sympy/core/relational.py
---- base/sympy/core/relational.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/relational.py	2026-11-01 21:54:20
+diff -ruN a/sympy/core/relational.py b/sympy/core/relational.py
+--- a/sympy/core/relational.py	2026-12-08 12:18:00
++++ b/sympy/core/relational.py	2026-12-08 12:18:18
 @@ -52,6 +52,8 @@
      rel = rel.canonical
      if not rel.is_Relational or rel.rhs.is_Boolean:
@@ -3683,9 +3633,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
          raise TypeError(
              LazyExceptionMessage(
                  lambda: f"cannot determine truth value of Relational: {self}"
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/singleton.py sub1/sympy/core/singleton.py
---- base/sympy/core/singleton.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/singleton.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/singleton.py b/sympy/core/singleton.py
+--- a/sympy/core/singleton.py	2026-12-08 12:18:00
++++ b/sympy/core/singleton.py	2026-12-08 12:18:18
 @@ -1,10 +1,26 @@
  """Singleton mechanism"""
  
@@ -3729,9 +3679,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
      # Also allow things like S(5)
      __call__ = staticmethod(sympify)
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/symbol.py sub1/sympy/core/symbol.py
---- base/sympy/core/symbol.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/symbol.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/symbol.py b/sympy/core/symbol.py
+--- a/sympy/core/symbol.py	2026-12-08 12:18:00
++++ b/sympy/core/symbol.py	2026-12-08 12:18:18
 @@ -1,5 +1,6 @@
  from __future__ import annotations
  
@@ -3818,9 +3768,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
      @cacheit
      def sort_key(self, order=None):
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/sympify.py sub1/sympy/core/sympify.py
---- base/sympy/core/sympify.py	2026-11-01 16:33:50
-+++ sub1/sympy/core/sympify.py	2026-11-01 21:47:59
+diff -ruN a/sympy/core/sympify.py b/sympy/core/sympify.py
+--- a/sympy/core/sympify.py	2026-12-08 12:18:00
++++ b/sympy/core/sympify.py	2026-12-08 12:18:18
 @@ -1,8 +1,9 @@
  """sympify -- convert objects SymPy internal format"""
  
@@ -3878,9 +3828,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/core/
  
  def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,
          evaluate=None):
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/combinatorial/numbers.py sub1/sympy/functions/combinatorial/numbers.py
---- base/sympy/functions/combinatorial/numbers.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/combinatorial/numbers.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/combinatorial/numbers.py b/sympy/functions/combinatorial/numbers.py
+--- a/sympy/functions/combinatorial/numbers.py	2026-12-08 12:18:00
++++ b/sympy/functions/combinatorial/numbers.py	2026-12-08 12:18:18
 @@ -6,15 +6,16 @@
  Factorials, binomial coefficients and related functions are located in
  the separate 'factorials' module.
@@ -4233,9 +4183,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
  
          else:
              return False
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/elementary/complexes.py sub1/sympy/functions/elementary/complexes.py
---- base/sympy/functions/elementary/complexes.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/elementary/complexes.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/elementary/complexes.py b/sympy/functions/elementary/complexes.py
+--- a/sympy/functions/elementary/complexes.py	2026-12-08 12:18:00
++++ b/sympy/functions/elementary/complexes.py	2026-12-08 12:18:18
 @@ -1,9 +1,9 @@
 -from typing import Tuple as tTuple
 +from __future__ import annotations
@@ -4374,9 +4324,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      """
      Represent a polar number reduced to its principal branch on a quotient
      of the Riemann surface of the logarithm.
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/elementary/exponential.py sub1/sympy/functions/elementary/exponential.py
---- base/sympy/functions/elementary/exponential.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/elementary/exponential.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/elementary/exponential.py b/sympy/functions/elementary/exponential.py
+--- a/sympy/functions/elementary/exponential.py	2026-12-08 12:18:00
++++ b/sympy/functions/elementary/exponential.py	2026-12-08 12:18:18
 @@ -1,10 +1,10 @@
 +from __future__ import annotations
  from itertools import product
@@ -4435,9 +4385,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      r"""
      The Lambert W function $W(z)$ is defined as the inverse
      function of $w \exp(w)$ [1]_.
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/elementary/hyperbolic.py sub1/sympy/functions/elementary/hyperbolic.py
---- base/sympy/functions/elementary/hyperbolic.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/elementary/hyperbolic.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/elementary/hyperbolic.py b/sympy/functions/elementary/hyperbolic.py
+--- a/sympy/functions/elementary/hyperbolic.py	2026-12-08 12:18:00
++++ b/sympy/functions/elementary/hyperbolic.py	2026-12-08 12:18:18
 @@ -1,6 +1,6 @@
  from sympy.core import S, sympify, cacheit
  from sympy.core.add import Add
@@ -4518,9 +4468,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
          if arg0 is S.ComplexInfinity:
              return res
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/elementary/integers.py sub1/sympy/functions/elementary/integers.py
---- base/sympy/functions/elementary/integers.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/elementary/integers.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/elementary/integers.py b/sympy/functions/elementary/integers.py
+--- a/sympy/functions/elementary/integers.py	2026-12-08 12:18:00
++++ b/sympy/functions/elementary/integers.py	2026-12-08 12:18:18
 @@ -1,14 +1,14 @@
 -from typing import Tuple as tTuple
 +from __future__ import annotations
@@ -4712,9 +4662,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      r"""Represents the fractional part of x
  
      For real numbers it is defined [1]_ as
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/elementary/piecewise.py sub1/sympy/functions/elementary/piecewise.py
---- base/sympy/functions/elementary/piecewise.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/elementary/piecewise.py	2026-11-01 21:50:08
+diff -ruN a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+--- a/sympy/functions/elementary/piecewise.py	2026-12-08 12:18:00
++++ b/sympy/functions/elementary/piecewise.py	2026-12-08 12:18:18
 @@ -1,5 +1,6 @@
 -from sympy.core import S, Function, diff, Tuple, Dummy, Mul
 +from sympy.core import S, diff, Tuple, Dummy, Mul
@@ -4732,9 +4682,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      """
      Represents a piecewise function.
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/elementary/trigonometric.py sub1/sympy/functions/elementary/trigonometric.py
---- base/sympy/functions/elementary/trigonometric.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/elementary/trigonometric.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/elementary/trigonometric.py b/sympy/functions/elementary/trigonometric.py
+--- a/sympy/functions/elementary/trigonometric.py	2026-12-08 12:18:00
++++ b/sympy/functions/elementary/trigonometric.py	2026-12-08 12:18:18
 @@ -1,8 +1,8 @@
 -from typing import Tuple as tTuple, Union as tUnion
 +from __future__ import annotations
@@ -4893,9 +4843,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      We can differentiate the function with respect to both arguments:
  
      >>> from sympy import diff
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/special/bessel.py sub1/sympy/functions/special/bessel.py
---- base/sympy/functions/special/bessel.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/special/bessel.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/special/bessel.py b/sympy/functions/special/bessel.py
+--- a/sympy/functions/special/bessel.py	2026-12-08 12:18:00
++++ b/sympy/functions/special/bessel.py	2026-12-08 12:18:18
 @@ -4,7 +4,7 @@
  from sympy.core.add import Add
  from sympy.core.cache import cacheit
@@ -4950,9 +4900,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      """
      Helper function to make the $\\mathrm{besselk}(nu, z)$
      function tractable for the Gruntz algorithm.
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/special/error_functions.py sub1/sympy/functions/special/error_functions.py
---- base/sympy/functions/special/error_functions.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/special/error_functions.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/special/error_functions.py b/sympy/functions/special/error_functions.py
+--- a/sympy/functions/special/error_functions.py	2026-12-08 12:18:00
++++ b/sympy/functions/special/error_functions.py	2026-12-08 12:18:18
 @@ -4,7 +4,7 @@
  from sympy.core import EulerGamma # Must be imported from core, not core.numbers
  from sympy.core.add import Add
@@ -5124,9 +5074,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      """
      Helper function to make the $\\mathrm{Ei}(z)$ and $\\mathrm{li}(z)$
      functions tractable for the Gruntz algorithm.
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/special/gamma_functions.py sub1/sympy/functions/special/gamma_functions.py
---- base/sympy/functions/special/gamma_functions.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/special/gamma_functions.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/special/gamma_functions.py b/sympy/functions/special/gamma_functions.py
+--- a/sympy/functions/special/gamma_functions.py	2026-12-08 12:18:00
++++ b/sympy/functions/special/gamma_functions.py	2026-12-08 12:18:18
 @@ -2,7 +2,7 @@
  
  from sympy.core import Add, S, Dummy, expand_func
@@ -5208,9 +5158,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      r"""
      The multivariate gamma function is a generalization of the gamma function
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/special/hyper.py sub1/sympy/functions/special/hyper.py
---- base/sympy/functions/special/hyper.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/special/hyper.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/special/hyper.py b/sympy/functions/special/hyper.py
+--- a/sympy/functions/special/hyper.py	2026-12-08 12:18:00
++++ b/sympy/functions/special/hyper.py	2026-12-08 12:18:18
 @@ -4,7 +4,7 @@
  from sympy.core import S, Mod
  from sympy.core.add import Add
@@ -5265,9 +5215,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      r"""
      This is the Appell hypergeometric function of two variables as:
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/functions/special/zeta_functions.py sub1/sympy/functions/special/zeta_functions.py
---- base/sympy/functions/special/zeta_functions.py	2026-11-01 16:33:50
-+++ sub1/sympy/functions/special/zeta_functions.py	2026-11-01 21:47:59
+diff -ruN a/sympy/functions/special/zeta_functions.py b/sympy/functions/special/zeta_functions.py
+--- a/sympy/functions/special/zeta_functions.py	2026-12-08 12:18:00
++++ b/sympy/functions/special/zeta_functions.py	2026-12-08 12:18:18
 @@ -2,7 +2,8 @@
  
  from sympy.core.add import Add
@@ -5343,9 +5293,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/funct
      r"""
      Represents Stieltjes constants, $\gamma_{k}$ that occur in
      Laurent Series expansion of the Riemann zeta function.
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matrices/expressions/blockmatrix.py sub1/sympy/matrices/expressions/blockmatrix.py
---- base/sympy/matrices/expressions/blockmatrix.py	2026-11-01 16:33:50
-+++ sub1/sympy/matrices/expressions/blockmatrix.py	2026-11-01 21:48:00
+diff -ruN a/sympy/matrices/expressions/blockmatrix.py b/sympy/matrices/expressions/blockmatrix.py
+--- a/sympy/matrices/expressions/blockmatrix.py	2026-12-08 12:18:00
++++ b/sympy/matrices/expressions/blockmatrix.py	2026-12-08 12:18:18
 @@ -1,7 +1,6 @@
  from sympy.assumptions.ask import (Q, ask)
  from sympy.core import Basic, Add, Mul, S
@@ -5371,9 +5321,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matri
  
      def _eval_trace(self):
          if self.rowblocksizes == self.colblocksizes:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matrices/matrixbase.py sub1/sympy/matrices/matrixbase.py
---- base/sympy/matrices/matrixbase.py	2026-11-01 16:33:50
-+++ sub1/sympy/matrices/matrixbase.py	2026-11-01 21:47:59
+diff -ruN a/sympy/matrices/matrixbase.py b/sympy/matrices/matrixbase.py
+--- a/sympy/matrices/matrixbase.py	2026-12-08 12:18:00
++++ b/sympy/matrices/matrixbase.py	2026-12-08 12:18:18
 @@ -1,3 +1,4 @@
 +from __future__ import annotations
  from collections import defaultdict
@@ -5540,9 +5490,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matri
      """A vector whose components are deferred (e.g. for use with lambdify).
  
      Examples
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matrices/repmatrix.py sub1/sympy/matrices/repmatrix.py
---- base/sympy/matrices/repmatrix.py	2026-11-01 16:33:50
-+++ sub1/sympy/matrices/repmatrix.py	2026-11-01 21:47:59
+diff -ruN a/sympy/matrices/repmatrix.py b/sympy/matrices/repmatrix.py
+--- a/sympy/matrices/repmatrix.py	2026-12-08 12:18:00
++++ b/sympy/matrices/repmatrix.py	2026-12-08 12:18:18
 @@ -10,7 +10,7 @@
  from sympy.polys.domains import ZZ, QQ, GF, EXRAW
  from sympy.polys.matrices import DomainMatrix
@@ -5578,9 +5528,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matri
  
          return dMi.to_Matrix()
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matrices/solvers.py sub1/sympy/matrices/solvers.py
---- base/sympy/matrices/solvers.py	2026-11-01 16:33:50
-+++ sub1/sympy/matrices/solvers.py	2026-11-01 21:50:08
+diff -ruN a/sympy/matrices/solvers.py b/sympy/matrices/solvers.py
+--- a/sympy/matrices/solvers.py	2026-12-08 12:18:00
++++ b/sympy/matrices/solvers.py	2026-12-08 12:18:18
 @@ -357,7 +357,7 @@
      for i in range(m):
          for j in range(min(i, n)):
@@ -5603,9 +5553,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/matri
  
      return rhs.__class__(b)
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/__init__.py sub1/sympy/ntheory/__init__.py
---- base/sympy/ntheory/__init__.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/__init__.py	2026-11-01 21:52:28
+diff -ruN a/sympy/ntheory/__init__.py b/sympy/ntheory/__init__.py
+--- a/sympy/ntheory/__init__.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/__init__.py	2026-12-08 12:18:18
 @@ -6,8 +6,8 @@
      randprime, Sieve, sieve, primorial, cycle_length, composite, compositepi
  from .primetest import isprime, is_gaussian_prime, is_mersenne_prime
@@ -5642,9 +5592,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
 -    'qs',
 +    'qs', 'qs_factor',
  ]
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/ecm.py sub1/sympy/ntheory/ecm.py
---- base/sympy/ntheory/ecm.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/ecm.py	2026-11-01 21:47:59
+diff -ruN a/sympy/ntheory/ecm.py b/sympy/ntheory/ecm.py
+--- a/sympy/ntheory/ecm.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/ecm.py	2026-12-08 12:18:18
 @@ -191,7 +191,7 @@
      Parameters
      ==========
@@ -5718,9 +5668,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
 +        check(factor)
 +        check(n // factor)
      return factors
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/factor_.py sub1/sympy/ntheory/factor_.py
---- base/sympy/ntheory/factor_.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/factor_.py	2026-11-01 21:47:59
+diff -ruN a/sympy/ntheory/factor_.py b/sympy/ntheory/factor_.py
+--- a/sympy/ntheory/factor_.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/factor_.py	2026-12-08 12:18:18
 @@ -1,8 +1,11 @@
  """
  Integer factorization
@@ -6008,9 +5958,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
              if verbose:
                  print(complete_msg)
              return factors
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/partitions_.py sub1/sympy/ntheory/partitions_.py
---- base/sympy/ntheory/partitions_.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/partitions_.py	2026-11-01 21:47:59
+diff -ruN a/sympy/ntheory/partitions_.py b/sympy/ntheory/partitions_.py
+--- a/sympy/ntheory/partitions_.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/partitions_.py	2026-12-08 12:18:18
 @@ -1,7 +1,6 @@
  from mpmath.libmp import (fzero, from_int, from_rational,
      fone, fhalf, bitcount, to_int, mpf_mul, mpf_div, mpf_sub,
@@ -6071,9 +6021,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
          e = 24//(d1*d2)
          n1 = ((d2*e*n + (k2**2 - 1)//d1)*
              pow(e*k2*k2*d2, _totient[k1] - 1, k1)) % k1
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/primetest.py sub1/sympy/ntheory/primetest.py
---- base/sympy/ntheory/primetest.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/primetest.py	2026-11-01 21:47:59
+diff -ruN a/sympy/ntheory/primetest.py b/sympy/ntheory/primetest.py
+--- a/sympy/ntheory/primetest.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/primetest.py	2026-12-08 12:18:18
 @@ -19,7 +19,8 @@
  MERSENNE_PRIME_EXPONENTS = (2, 3, 5, 7, 13, 17, 19, 31, 61, 89, 107, 127, 521, 607, 1279, 2203,
   2281, 3217, 4253, 4423, 9689, 9941, 11213, 19937, 21701, 23209, 44497, 86243, 110503, 132049,
@@ -6154,9 +6104,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
      if n < 350269456337:
          return mr(n, [4230279247111683200, 14694767155120705706, 16641139526367750375])
      if n < 55245642489451:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/qs.py sub1/sympy/ntheory/qs.py
---- base/sympy/ntheory/qs.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/qs.py	2026-11-01 21:47:59
+diff -ruN a/sympy/ntheory/qs.py b/sympy/ntheory/qs.py
+--- a/sympy/ntheory/qs.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/qs.py	2026-12-08 12:18:18
 @@ -1,49 +1,38 @@
 +from math import exp, log
  from sympy.core.random import _randint
@@ -6814,9 +6764,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
 +    if N_copy != 1:
 +        factors[N_copy] = 1
 +    return factors
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheory/residue_ntheory.py sub1/sympy/ntheory/residue_ntheory.py
---- base/sympy/ntheory/residue_ntheory.py	2026-11-01 16:33:50
-+++ sub1/sympy/ntheory/residue_ntheory.py	2026-11-01 21:47:59
+diff -ruN a/sympy/ntheory/residue_ntheory.py b/sympy/ntheory/residue_ntheory.py
+--- a/sympy/ntheory/residue_ntheory.py	2026-12-08 12:18:00
++++ b/sympy/ntheory/residue_ntheory.py	2026-12-08 12:18:18
 @@ -1255,7 +1255,7 @@
  
      The algorithm finds the discrete logarithm using exhaustive search. This
@@ -6898,9 +6848,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/ntheo
      return sorted(res)
  
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/parsing/c/c_parser.py sub1/sympy/parsing/c/c_parser.py
---- base/sympy/parsing/c/c_parser.py	2026-11-01 16:33:50
-+++ sub1/sympy/parsing/c/c_parser.py	2026-11-01 21:47:59
+diff -ruN a/sympy/parsing/c/c_parser.py b/sympy/parsing/c/c_parser.py
+--- a/sympy/parsing/c/c_parser.py	2026-12-08 12:18:00
++++ b/sympy/parsing/c/c_parser.py	2026-12-08 12:18:18
 @@ -123,7 +123,7 @@
              It takes the filename as an attribute and creates a Clang AST
              Translation Unit parsing the file.
@@ -6919,19 +6869,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/parsi
              function.
  
              Parameters
-@@ -547,10 +547,10 @@
- 
-             """
-             try:
--               value = next(node.get_tokens()).spelling
-+                value = next(node.get_tokens()).spelling
-             except (StopIteration, ValueError):
-                 # No tokens
--               value = node.literal
-+                value = node.literal
-             return ord(str(value[1]))
- 
-         def transform_cxx_bool_literal_expr(self, node):
 @@ -588,7 +588,7 @@
                  the result from the wrapped expression
  
@@ -6950,9 +6887,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/parsi
  
              Returns
              =======
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/parsing/sympy_parser.py sub1/sympy/parsing/sympy_parser.py
---- base/sympy/parsing/sympy_parser.py	2026-11-01 16:33:50
-+++ sub1/sympy/parsing/sympy_parser.py	2026-11-01 21:47:59
+diff -ruN a/sympy/parsing/sympy_parser.py b/sympy/parsing/sympy_parser.py
+--- a/sympy/parsing/sympy_parser.py	2026-12-08 12:18:00
++++ b/sympy/parsing/sympy_parser.py	2026-12-08 12:18:18
 @@ -1,5 +1,5 @@
  """Transform a string with Python-like source code into SymPy expression. """
 -
@@ -7384,9 +7321,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/parsi
  
      def flatten(self, args, func):
          result = []
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/aesaracode.py sub1/sympy/printing/aesaracode.py
---- base/sympy/printing/aesaracode.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/aesaracode.py	2026-11-01 21:47:59
+diff -ruN a/sympy/printing/aesaracode.py b/sympy/printing/aesaracode.py
+--- a/sympy/printing/aesaracode.py	2026-12-08 12:18:00
++++ b/sympy/printing/aesaracode.py	2026-12-08 12:18:18
 @@ -1,8 +1,10 @@
  from __future__ import annotations
 +import math
@@ -7413,15 +7350,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
      Parameters
      ==========
  
-@@ -225,7 +232,7 @@
-                         for i in (expr.start, expr.stop, expr.step)])
- 
-     def _print_Pi(self, expr, **kwargs):
--        return 3.141592653589793
-+        return math.pi
- 
-     def _print_Piecewise(self, expr, **kwargs):
-         import numpy as np
 @@ -346,6 +353,14 @@
          expression graph.
  
@@ -7452,9 +7380,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
      if not aesara:
          raise ImportError("Aesara is required for aesara_function")
  
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/c.py sub1/sympy/printing/c.py
---- base/sympy/printing/c.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/c.py	2026-11-01 21:50:08
+diff -ruN a/sympy/printing/c.py b/sympy/printing/c.py
+--- a/sympy/printing/c.py	2026-12-08 12:18:00
++++ b/sympy/printing/c.py	2026-12-08 12:18:18
 @@ -47,6 +47,7 @@
      "atan2": "atan2",
      "exp": "exp",
@@ -7471,9 +7399,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
      'log2': 'log2',
      'log1p': 'log1p',
      'Cbrt': 'cbrt',
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/julia.py sub1/sympy/printing/julia.py
---- base/sympy/printing/julia.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/julia.py	2026-11-01 21:50:08
+diff -ruN a/sympy/printing/julia.py b/sympy/printing/julia.py
+--- a/sympy/printing/julia.py	2026-12-08 12:18:00
++++ b/sympy/printing/julia.py	2026-12-08 12:18:18
 @@ -25,7 +25,7 @@
                     "asin", "acos", "atan", "acot", "asec", "acsc",
                     "sinh", "cosh", "tanh", "coth", "sech", "csch",
@@ -7502,9 +7430,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
      def _print_Piecewise(self, expr):
          if expr.args[-1].cond != True:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/latex.py sub1/sympy/printing/latex.py
---- base/sympy/printing/latex.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/latex.py	2026-11-01 21:47:59
+diff -ruN a/sympy/printing/latex.py b/sympy/printing/latex.py
+--- a/sympy/printing/latex.py	2026-12-08 12:18:00
++++ b/sympy/printing/latex.py	2026-12-08 12:18:18
 @@ -168,6 +168,7 @@
          "max": None,
          "diff_operator": "d",
@@ -7570,9 +7498,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
          name = r'\text{%s}' % name
          if supers:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/mathematica.py sub1/sympy/printing/mathematica.py
---- base/sympy/printing/mathematica.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/mathematica.py	2026-11-01 21:50:08
+diff -ruN a/sympy/printing/mathematica.py b/sympy/printing/mathematica.py
+--- a/sympy/printing/mathematica.py	2026-12-08 12:18:00
++++ b/sympy/printing/mathematica.py	2026-12-08 12:18:18
 @@ -27,7 +27,6 @@
      "acot": [(lambda x: True, "ArcCot")],
      "asec": [(lambda x: True, "ArcSec")],
@@ -7592,9 +7520,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
              self._print(expr.args[1]), self._print(expr.args[0]))
  
      def _print_Integral(self, expr):
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/mathml.py sub1/sympy/printing/mathml.py
---- base/sympy/printing/mathml.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/mathml.py	2026-11-01 21:47:59
+diff -ruN a/sympy/printing/mathml.py b/sympy/printing/mathml.py
+--- a/sympy/printing/mathml.py	2026-12-08 12:18:00
++++ b/sympy/printing/mathml.py	2026-12-08 14:05:04
 @@ -38,6 +38,7 @@
          "root_notation": True,
          "symbol_names": {},
@@ -7626,672 +7554,10 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
          name = translate(name)
          supers = [translate(sup) for sup in supers]
          subs = [translate(sub) for sub in subs]
-@@ -621,14 +628,70 @@
-         n = e.__class__.__name__
-         return n.lower()
- 
-+    def _l_paren(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode('('))
-+        return mo
-+
-+    def _r_paren(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode(')'))
-+        return mo
-+
-+    def _l_brace(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode('{'))
-+        return mo
-+
-+    def _r_brace(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode('}'))
-+        return mo
-+
-+    def _comma(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode(','))
-+        return mo
-+
-+    def _bar(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode('|'))
-+        return mo
-+
-+    def _semicolon(self):
-+        mo = self.dom.createElement('mo')
-+        mo.appendChild(self.dom.createTextNode(';'))
-+        return mo
-+
-+    def _paren_comma_separated(self, *args):
-+        mrow = self.dom.createElement('mrow')
-+        mrow.appendChild(self._l_paren())
-+        for i, arg in enumerate(args):
-+            if i:
-+                mrow.appendChild(self._comma())
-+            mrow.appendChild(self._print(arg))
-+        mrow.appendChild(self._r_paren())
-+        return mrow
-+
-+    def _paren_bar_separated(self, *args):
-+        mrow = self.dom.createElement('mrow')
-+        mrow.appendChild(self._l_paren())
-+        for i, arg in enumerate(args):
-+            if i:
-+                mrow.appendChild(self._bar())
-+            mrow.appendChild(self._print(arg))
-+        mrow.appendChild(self._r_paren())
-+        return mrow
-+
-     def parenthesize(self, item, level, strict=False):
-         prec_val = precedence_traditional(item)
-         if (prec_val < level) or ((not strict) and prec_val <= level):
--            brac = self.dom.createElement('mfenced')
--            brac.appendChild(self._print(item))
--            return brac
--        else:
--            return self._print(item)
-+            mrow = self.dom.createElement('mrow')
-+            mrow.appendChild(self._l_paren())
-+            mrow.appendChild(self._print(item))
-+            mrow.appendChild(self._r_paren())
-+            return mrow
-+        return self._print(item)
- 
-     def _print_Mul(self, expr):
- 
-@@ -706,14 +769,22 @@
-                 y.appendChild(self._print(m[i, j]))
-                 x.appendChild(y)
-             table.appendChild(x)
--        if self._settings["mat_delim"] == '':
-+        mat_delim = self._settings["mat_delim"]
-+        if mat_delim == '':
-             return table
--        brac = self.dom.createElement('mfenced')
--        if self._settings["mat_delim"] == "[":
--            brac.setAttribute('close', ']')
--            brac.setAttribute('open', '[')
--        brac.appendChild(table)
--        return brac
-+        left = self.dom.createElement('mo')
-+        right = self.dom.createElement('mo')
-+        if mat_delim == "[":
-+            left.appendChild(self.dom.createTextNode("["))
-+            right.appendChild(self.dom.createTextNode("]"))
-+        else:
-+            left.appendChild(self.dom.createTextNode("("))
-+            right.appendChild(self.dom.createTextNode(")"))
-+        mrow = self.dom.createElement('mrow')
-+        mrow.appendChild(left)
-+        mrow.appendChild(table)
-+        mrow.appendChild(right)
-+        return mrow
- 
-     def _get_printed_Rational(self, e, folded=None):
-         if e.p < 0:
-@@ -905,13 +976,7 @@
- 
-         mrow = self.dom.createElement('mrow')
-         mrow.appendChild(subsup)
--        if len(str(e.function)) == 1:
--            mrow.appendChild(self._print(e.function))
--        else:
--            fence = self.dom.createElement('mfenced')
--            fence.appendChild(self._print(e.function))
--            mrow.appendChild(fence)
--
-+        mrow.appendChild(self.parenthesize(e.function, precedence_traditional(e)))
-         return mrow
- 
-     def _print_Symbol(self, sym, style='plain'):
-@@ -939,7 +1004,7 @@
-             else:
-                 return s
- 
--        name, supers, subs = split_super_sub(sym.name)
-+        name, supers, subs = self._split_super_sub(sym.name)
-         name = translate(name)
-         supers = [translate(sup) for sup in supers]
-         subs = [translate(sub) for sub in subs]
-@@ -995,12 +1060,14 @@
-         return self._print_operator_after('!!', expr.args[0])
- 
-     def _print_binomial(self, expr):
--        brac = self.dom.createElement('mfenced')
-         frac = self.dom.createElement('mfrac')
-         frac.setAttribute('linethickness', '0')
-         frac.appendChild(self._print(expr.args[0]))
-         frac.appendChild(self._print(expr.args[1]))
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(self._l_paren())
-         brac.appendChild(frac)
-+        brac.appendChild(self._r_paren())
-         return brac
- 
-     def _print_Pow(self, e):
-@@ -1063,11 +1130,16 @@
-         return x
- 
-     def _print_AccumulationBounds(self, i):
--        brac = self.dom.createElement('mfenced')
--        brac.setAttribute('close', '\u27e9')
--        brac.setAttribute('open', '\u27e8')
-+        left = self.dom.createElement('mo')
-+        left.appendChild(self.dom.createTextNode('\u27e8'))
-+        right = self.dom.createElement('mo')
-+        right.appendChild(self.dom.createTextNode('\u27e9'))
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(left)
-         brac.appendChild(self._print(i.min))
-+        brac.appendChild(self._comma())
-         brac.appendChild(self._print(i.max))
-+        brac.appendChild(right)
-         return brac
- 
-     def _print_Derivative(self, e):
-@@ -1119,17 +1191,14 @@
-         return mrow
- 
-     def _print_Function(self, e):
--        mrow = self.dom.createElement('mrow')
-         x = self.dom.createElement('mi')
-         if self.mathml_tag(e) == 'log' and self._settings["ln_notation"]:
-             x.appendChild(self.dom.createTextNode('ln'))
-         else:
-             x.appendChild(self.dom.createTextNode(self.mathml_tag(e)))
--        y = self.dom.createElement('mfenced')
--        for arg in e.args:
--            y.appendChild(self._print(arg))
-+        mrow = self.dom.createElement('mrow')
-         mrow.appendChild(x)
--        mrow.appendChild(y)
-+        mrow.appendChild(self._paren_comma_separated(*e.args))
-         return mrow
- 
-     def _print_Float(self, expr):
-@@ -1180,8 +1249,10 @@
-         m.appendChild(mi)
-         m.appendChild(self._print(expr.args[0]))
-         mrow.appendChild(m)
--        brac = self.dom.createElement('mfenced')
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(self._l_paren())
-         brac.appendChild(self._print(expr.args[1]))
-+        brac.appendChild(self._r_paren())
-         mrow.appendChild(brac)
-         return mrow
- 
-@@ -1190,71 +1261,57 @@
-         mi = self.dom.createElement('mi')
-         mi.appendChild(self.dom.createTextNode(self.mathml_tag(e)))
-         mrow.appendChild(mi)
--        brac = self.dom.createElement('mfenced')
--        for arg in e.args:
--            brac.appendChild(self._print(arg))
--        mrow.appendChild(brac)
-+        mrow.appendChild(self._paren_comma_separated(*e.args))
-         return mrow
- 
-     def _print_Tuple(self, e):
--        mrow = self.dom.createElement('mrow')
--        x = self.dom.createElement('mfenced')
--        for arg in e.args:
--            x.appendChild(self._print(arg))
--        mrow.appendChild(x)
--        return mrow
-+        return self._paren_comma_separated(*e.args)
- 
-     def _print_Interval(self, i):
--        mrow = self.dom.createElement('mrow')
--        brac = self.dom.createElement('mfenced')
--        if i.start == i.end:
--            # Most often, this type of Interval is converted to a FiniteSet
--            brac.setAttribute('close', '}')
--            brac.setAttribute('open', '{')
--            brac.appendChild(self._print(i.start))
-+        right = self.dom.createElement('mo')
-+        if i.right_open:
-+            right.appendChild(self.dom.createTextNode(')'))
-         else:
--            if i.right_open:
--                brac.setAttribute('close', ')')
--            else:
--                brac.setAttribute('close', ']')
--
--            if i.left_open:
--                brac.setAttribute('open', '(')
--            else:
--                brac.setAttribute('open', '[')
--            brac.appendChild(self._print(i.start))
--            brac.appendChild(self._print(i.end))
--
--        mrow.appendChild(brac)
-+            right.appendChild(self.dom.createTextNode(']'))
-+        left = self.dom.createElement('mo')
-+        if i.left_open:
-+            left.appendChild(self.dom.createTextNode('('))
-+        else:
-+            left.appendChild(self.dom.createTextNode('['))
-+        mrow = self.dom.createElement('mrow')
-+        mrow.appendChild(left)
-+        mrow.appendChild(self._print(i.start))
-+        mrow.appendChild(self._comma())
-+        mrow.appendChild(self._print(i.end))
-+        mrow.appendChild(right)
-         return mrow
- 
-     def _print_Abs(self, expr, exp=None):
-         mrow = self.dom.createElement('mrow')
--        x = self.dom.createElement('mfenced')
--        x.setAttribute('close', '|')
--        x.setAttribute('open', '|')
--        x.appendChild(self._print(expr.args[0]))
--        mrow.appendChild(x)
-+        mrow.appendChild(self._bar())
-+        mrow.appendChild(self._print(expr.args[0]))
-+        mrow.appendChild(self._bar())
-         return mrow
- 
-     _print_Determinant = _print_Abs
- 
-     def _print_re_im(self, c, expr):
--        mrow = self.dom.createElement('mrow')
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(self._l_paren())
-+        brac.appendChild(self._print(expr))
-+        brac.appendChild(self._r_paren())
-         mi = self.dom.createElement('mi')
--        mi.setAttribute('mathvariant', 'fraktur')
-         mi.appendChild(self.dom.createTextNode(c))
-+        mrow = self.dom.createElement('mrow')
-         mrow.appendChild(mi)
--        brac = self.dom.createElement('mfenced')
--        brac.appendChild(self._print(expr))
-         mrow.appendChild(brac)
-         return mrow
- 
-     def _print_re(self, expr, exp=None):
--        return self._print_re_im('R', expr.args[0])
-+        return self._print_re_im('\u211C', expr.args[0])
- 
-     def _print_im(self, expr, exp=None):
--        return self._print_re_im('I', expr.args[0])
-+        return self._print_re_im('\u2111', expr.args[0])
- 
-     def _print_AssocOp(self, e):
-         mrow = self.dom.createElement('mrow')
-@@ -1301,11 +1358,13 @@
- 
-     def _print_set(self, s):
-         items = sorted(s, key=default_sort_key)
--        brac = self.dom.createElement('mfenced')
--        brac.setAttribute('close', '}')
--        brac.setAttribute('open', '{')
--        for item in items:
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(self._l_brace())
-+        for i, item in enumerate(items):
-+            if i:
-+                brac.appendChild(self._comma())
-             brac.appendChild(self._print(item))
-+        brac.appendChild(self._r_brace())
-         return brac
- 
-     _print_frozenset = _print_set
-@@ -1313,8 +1372,10 @@
-     def _print_LogOp(self, args, symbol):
-         mrow = self.dom.createElement('mrow')
-         if args[0].is_Boolean and not args[0].is_Not:
--            brac = self.dom.createElement('mfenced')
-+            brac = self.dom.createElement('mrow')
-+            brac.appendChild(self._l_paren())
-             brac.appendChild(self._print(args[0]))
-+            brac.appendChild(self._r_paren())
-             mrow.appendChild(brac)
-         else:
-             mrow.appendChild(self._print(args[0]))
-@@ -1322,8 +1383,10 @@
-             x = self.dom.createElement('mo')
-             x.appendChild(self.dom.createTextNode(symbol))
-             if arg.is_Boolean and not arg.is_Not:
--                y = self.dom.createElement('mfenced')
-+                y = self.dom.createElement('mrow')
-+                y.appendChild(self._l_paren())
-                 y.appendChild(self._print(arg))
-+                y.appendChild(self._r_paren())
-             else:
-                 y = self._print(arg)
-             mrow.appendChild(x)
-@@ -1362,8 +1425,10 @@
-                         mo = self.dom.createElement('mo')
-                         mo.appendChild(self.dom.createTextNode('+'))
-                         mrow.appendChild(mo)
--                    mbrac = self.dom.createElement('mfenced')
-+                    mbrac = self.dom.createElement('mrow')
-+                    mbrac.appendChild(self._l_paren())
-                     mbrac.appendChild(self._print(v))
-+                    mbrac.appendChild(self._r_paren())
-                     mrow.appendChild(mbrac)
-                     mo = self.dom.createElement('mo')
-                     mo.appendChild(self.dom.createTextNode('&InvisibleTimes;'))
-@@ -1397,8 +1462,10 @@
-         mo.appendChild(self.dom.createTextNode('&#xAC;'))
-         mrow.appendChild(mo)
-         if (e.args[0].is_Boolean):
--            x = self.dom.createElement('mfenced')
-+            x = self.dom.createElement('mrow')
-+            x.appendChild(self._l_paren())
-             x.appendChild(self._print(e.args[0]))
-+            x.appendChild(self._r_paren())
-         else:
-             x = self._print(e.args[0])
-         mrow.appendChild(x)
-@@ -1419,10 +1486,6 @@
- 
-     def _print_Range(self, s):
-         dots = "\u2026"
--        brac = self.dom.createElement('mfenced')
--        brac.setAttribute('close', '}')
--        brac.setAttribute('open', '{')
--
-         if s.start.is_infinite and s.stop.is_infinite:
-             if s.step.is_positive:
-                 printset = dots, -1, 0, 1, dots
-@@ -1438,15 +1501,18 @@
-             printset = next(it), next(it), dots, s[-1]
-         else:
-             printset = tuple(s)
--
--        for el in printset:
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(self._l_brace())
-+        for i, el in enumerate(printset):
-+            if i:
-+                brac.appendChild(self._comma())
-             if el == dots:
-                 mi = self.dom.createElement('mi')
-                 mi.appendChild(self.dom.createTextNode(dots))
-                 brac.appendChild(mi)
-             else:
-                 brac.appendChild(self._print(el))
--
-+        brac.appendChild(self._r_brace())
-         return brac
- 
-     def _hprint_variadic_function(self, expr):
-@@ -1455,10 +1521,7 @@
-         mo = self.dom.createElement('mo')
-         mo.appendChild(self.dom.createTextNode((str(expr.func)).lower()))
-         mrow.appendChild(mo)
--        brac = self.dom.createElement('mfenced')
--        for symbol in args:
--            brac.appendChild(self._print(symbol))
--        mrow.appendChild(brac)
-+        mrow.appendChild(self._paren_comma_separated(*args))
-         return mrow
- 
-     _print_Min = _print_Max = _hprint_variadic_function
-@@ -1621,11 +1684,15 @@
-     def _print_SingularityFunction(self, expr):
-         shift = expr.args[0] - expr.args[1]
-         power = expr.args[2]
--        sup = self.dom.createElement('msup')
--        brac = self.dom.createElement('mfenced')
--        brac.setAttribute('close', '\u27e9')
--        brac.setAttribute('open', '\u27e8')
-+        left = self.dom.createElement('mo')
-+        left.appendChild(self.dom.createTextNode('\u27e8'))
-+        right = self.dom.createElement('mo')
-+        right.appendChild(self.dom.createTextNode('\u27e9'))
-+        brac = self.dom.createElement('mrow')
-+        brac.appendChild(left)
-         brac.appendChild(self._print(shift))
-+        brac.appendChild(right)
-+        sup = self.dom.createElement('msup')
-         sup.appendChild(brac)
-         sup.appendChild(self._print(power))
-         return sup
-@@ -1645,13 +1712,9 @@
-         sub.appendChild(self._print(e.args[0]))
-         if len(e.args) == 1:
-             return sub
--        # TODO: copy-pasted from _print_Function: can we do better?
-         mrow = self.dom.createElement('mrow')
--        y = self.dom.createElement('mfenced')
--        for arg in e.args[1:]:
--            y.appendChild(self._print(arg))
-         mrow.appendChild(sub)
--        mrow.appendChild(y)
-+        mrow.appendChild(self._paren_comma_separated(*e.args[1:]))
-         return mrow
- 
-     def _print_bernoulli(self, e):
-@@ -1702,8 +1765,10 @@
-         mat = expr.arg
-         sup = self.dom.createElement('msup')
-         if not isinstance(mat, MatrixSymbol):
--            brac = self.dom.createElement('mfenced')
-+            brac = self.dom.createElement('mrow')
-+            brac.appendChild(self._l_paren())
-             brac.appendChild(self._print(mat))
-+            brac.appendChild(self._r_paren())
-             sup.appendChild(brac)
-         else:
-             sup.appendChild(self._print(mat))
-@@ -1717,8 +1782,10 @@
-         mat = expr.arg
-         sup = self.dom.createElement('msup')
-         if not isinstance(mat, MatrixSymbol):
--            brac = self.dom.createElement('mfenced')
-+            brac = self.dom.createElement('mrow')
-+            brac.appendChild(self._l_paren())
-             brac.appendChild(self._print(mat))
-+            brac.appendChild(self._r_paren())
-             sup.appendChild(brac)
-         else:
-             sup.appendChild(self._print(mat))
-@@ -1732,8 +1799,10 @@
-         mat = expr.arg
-         sup = self.dom.createElement('msup')
-         if not isinstance(mat, MatrixSymbol):
--            brac = self.dom.createElement('mfenced')
-+            brac = self.dom.createElement('mrow')
-+            brac.appendChild(self._l_paren())
-             brac.appendChild(self._print(mat))
-+            brac.appendChild(self._r_paren())
-             sup.appendChild(brac)
-         else:
-             sup.appendChild(self._print(mat))
-@@ -1774,8 +1843,10 @@
-         base, exp = expr.base, expr.exp
-         sup = self.dom.createElement('msup')
-         if not isinstance(base, MatrixSymbol):
--            brac = self.dom.createElement('mfenced')
-+            brac = self.dom.createElement('mrow')
-+            brac.appendChild(self._l_paren())
-             brac.appendChild(self._print(base))
-+            brac.appendChild(self._r_paren())
-             sup.appendChild(brac)
-         else:
-             sup.appendChild(self._print(base))
-@@ -1811,44 +1882,45 @@
-         return x
- 
-     def _print_floor(self, e):
-+        left = self.dom.createElement('mo')
-+        left.appendChild(self.dom.createTextNode('\u230A'))
-+        right = self.dom.createElement('mo')
-+        right.appendChild(self.dom.createTextNode('\u230B'))
-         mrow = self.dom.createElement('mrow')
--        x = self.dom.createElement('mfenced')
--        x.setAttribute('close', '\u230B')
--        x.setAttribute('open', '\u230A')
--        x.appendChild(self._print(e.args[0]))
--        mrow.appendChild(x)
-+        mrow.appendChild(left)
-+        mrow.appendChild(self._print(e.args[0]))
-+        mrow.appendChild(right)
-         return mrow
- 
-     def _print_ceiling(self, e):
-+        left = self.dom.createElement('mo')
-+        left.appendChild(self.dom.createTextNode('\u2308'))
-+        right = self.dom.createElement('mo')
-+        right.appendChild(self.dom.createTextNode('\u2309'))
-         mrow = self.dom.createElement('mrow')
--        x = self.dom.createElement('mfenced')
--        x.setAttribute('close', '\u2309')
--        x.setAttribute('open', '\u2308')
--        x.appendChild(self._print(e.args[0]))
--        mrow.appendChild(x)
-+        mrow.appendChild(left)
-+        mrow.appendChild(self._print(e.args[0]))
-+        mrow.appendChild(right)
-         return mrow
- 
-     def _print_Lambda(self, e):
--        x = self.dom.createElement('mfenced')
-         mrow = self.dom.createElement('mrow')
-         symbols = e.args[0]
-         if len(symbols) == 1:
-             symbols = self._print(symbols[0])
-         else:
-             symbols = self._print(symbols)
-+        mrow.appendChild(self._l_paren())
-         mrow.appendChild(symbols)
-         mo = self.dom.createElement('mo')
-         mo.appendChild(self.dom.createTextNode('&#x21A6;'))
-         mrow.appendChild(mo)
-         mrow.appendChild(self._print(e.args[1]))
--        x.appendChild(mrow)
--        return x
-+        mrow.appendChild(self._r_paren())
-+        return mrow
- 
-     def _print_tuple(self, e):
--        x = self.dom.createElement('mfenced')
--        for i in e:
--            x.appendChild(self._print(i))
--        return x
-+        return self._paren_comma_separated(*e)
- 
-     def _print_IndexedBase(self, e):
-         return self._print(e.label)
-@@ -1865,11 +1937,11 @@
-     def _print_MatrixElement(self, e):
-         x = self.dom.createElement('msub')
-         x.appendChild(self.parenthesize(e.parent, PRECEDENCE["Atom"], strict = True))
--        brac = self.dom.createElement('mfenced')
--        brac.setAttribute("close", "")
--        brac.setAttribute("open", "")
--        for i in e.indices:
--            brac.appendChild(self._print(i))
-+        brac = self.dom.createElement('mrow')
-+        for i, arg in enumerate(e.indices):
-+            if i:
-+                brac.appendChild(self._comma())
-+            brac.appendChild(self._print(arg))
-         x.appendChild(brac)
-         return x
- 
-@@ -1878,11 +1950,7 @@
-         mi = self.dom.createElement('mi')
-         mi.appendChild(self.dom.createTextNode('&#x1d5a5;'))
-         x.appendChild(mi)
--        y = self.dom.createElement('mfenced')
--        y.setAttribute("separators", "|")
--        for i in e.args:
--            y.appendChild(self._print(i))
--        x.appendChild(y)
-+        x.appendChild(self._paren_bar_separated(*e.args))
-         return x
- 
-     def _print_elliptic_e(self, e):
-@@ -1890,11 +1958,7 @@
-         mi = self.dom.createElement('mi')
-         mi.appendChild(self.dom.createTextNode('&#x1d5a4;'))
-         x.appendChild(mi)
--        y = self.dom.createElement('mfenced')
--        y.setAttribute("separators", "|")
--        for i in e.args:
--            y.appendChild(self._print(i))
--        x.appendChild(y)
-+        x.appendChild(self._paren_bar_separated(*e.args))
-         return x
- 
-     def _print_elliptic_pi(self, e):
-@@ -1902,13 +1966,21 @@
-         mi = self.dom.createElement('mi')
-         mi.appendChild(self.dom.createTextNode('&#x1d6f1;'))
-         x.appendChild(mi)
--        y = self.dom.createElement('mfenced')
-+        y = self.dom.createElement('mrow')
-+        y.appendChild(self._l_paren())
-         if len(e.args) == 2:
--            y.setAttribute("separators", "|")
-+            n, m = e.args
-+            y.appendChild(self._print(n))
-+            y.appendChild(self._bar())
-+            y.appendChild(self._print(m))
-         else:
--            y.setAttribute("separators", ";|")
--        for i in e.args:
--            y.appendChild(self._print(i))
-+            n, m, z = e.args
-+            y.appendChild(self._print(n))
-+            y.appendChild(self._semicolon())
-+            y.appendChild(self._print(m))
-+            y.appendChild(self._bar())
-+            y.appendChild(self._print(z))
-+        y.appendChild(self._r_paren())
-         x.appendChild(y)
-         return x
- 
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/numpy.py sub1/sympy/printing/numpy.py
---- base/sympy/printing/numpy.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/numpy.py	2026-11-01 21:47:59
-@@ -217,11 +217,35 @@
-             expr = Pow(expr.base, expr.exp.evalf(), evaluate=False)
-         return self._hprint_Pow(expr, rational=rational, sqrt=self._module + '.sqrt')
- 
-+    def _helper_minimum_maximum(self, op: str, *args):
-+        if len(args) == 0:
-+            raise NotImplementedError(f"Need at least one argument for {op}")
-+        elif len(args) == 1:
-+            return self._print(args[0])
-+        _reduce = self._module_format('functools.reduce')
-+        s_args = [self._print(arg) for arg in args]
-+        return f"{_reduce}({op}, [{', '.join(s_args)}])"
-+
-     def _print_Min(self, expr):
--        return '{}({}.asarray([{}]), axis=0)'.format(self._module_format(self._module + '.amin'), self._module_format(self._module), ','.join(self._print(i) for i in expr.args))
-+        return self._print_minimum(expr)
- 
-+    def _print_amin(self, expr):
-+        return '{}({}, axis={})'.format(self._module_format(self._module + '.amin'), self._print(expr.array), self._print(expr.axis))
-+
-+    def _print_minimum(self, expr):
-+        op = self._module_format(self._module + '.minimum')
-+        return self._helper_minimum_maximum(op, *expr.args)
-+
-     def _print_Max(self, expr):
--        return '{}({}.asarray([{}]), axis=0)'.format(self._module_format(self._module + '.amax'), self._module_format(self._module), ','.join(self._print(i) for i in expr.args))
-+        return self._print_maximum(expr)
-+
-+    def _print_amax(self, expr):
-+        return '{}({}, axis={})'.format(self._module_format(self._module + '.amax'), self._print(expr.array), self._print(expr.axis))
-+
-+    def _print_maximum(self, expr):
-+        op = self._module_format(self._module + '.maximum')
-+        return self._helper_minimum_maximum(op, *expr.args)
-+
-     def _print_arg(self, expr):
-         return "%s(%s)" % (self._module_format(self._module + '.angle'), self._print(expr.args[0]))
- 
-@@ -239,9 +263,12 @@
+diff -ruN a/sympy/printing/numpy.py b/sympy/printing/numpy.py
+--- a/sympy/printing/numpy.py	2026-12-08 12:18:00
++++ b/sympy/printing/numpy.py	2026-12-08 14:05:04
+@@ -239,9 +239,12 @@
          return "%s(%s)" % (self._module_format(self._module + '.sinc'), self._print(expr.args[0]/S.Pi))
  
      def _print_MatrixBase(self, expr):
@@ -8305,7 +7571,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
          return "%s(%s)" % (func, self._print(expr.tolist()))
  
      def _print_Identity(self, expr):
-@@ -256,12 +283,14 @@
+@@ -256,12 +259,14 @@
                                   self._print(expr.args[0].tolist()))
  
      def _print_NDimArray(self, expr):
@@ -8326,9 +7592,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
      _add = "add"
      _einsum = "einsum"
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/precedence.py sub1/sympy/printing/precedence.py
---- base/sympy/printing/precedence.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/precedence.py	2026-11-01 21:50:08
+diff -ruN a/sympy/printing/precedence.py b/sympy/printing/precedence.py
+--- a/sympy/printing/precedence.py	2026-12-08 12:18:00
++++ b/sympy/printing/precedence.py	2026-12-08 12:18:18
 @@ -59,6 +59,11 @@
  
  
@@ -8349,9 +7615,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
  
  def precedence_traditional(item):
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/printer.py sub1/sympy/printing/printer.py
---- base/sympy/printing/printer.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/printer.py	2026-11-01 21:47:59
+diff -ruN a/sympy/printing/printer.py b/sympy/printing/printer.py
+--- a/sympy/printing/printer.py	2026-12-08 12:18:00
++++ b/sympy/printing/printer.py	2026-12-08 12:18:18
 @@ -245,6 +245,7 @@
  
      _default_settings: dict[str, Any] = {}
@@ -8408,9 +7674,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
  
  class _PrintFunction:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/pycode.py sub1/sympy/printing/pycode.py
---- base/sympy/printing/pycode.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/pycode.py	2026-11-01 21:47:59
+diff -ruN a/sympy/printing/pycode.py b/sympy/printing/pycode.py
+--- a/sympy/printing/pycode.py	2026-12-08 12:18:00
++++ b/sympy/printing/pycode.py	2026-12-08 14:05:04
 @@ -165,7 +165,7 @@
  
      def _expand_reduce_binary_op(self, op, args):
@@ -8438,7 +7704,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
      def _print_IndexedBase(self, expr):
          return expr.name
-@@ -631,6 +631,76 @@
+@@ -631,6 +631,64 @@
  
      """
      return PythonCodePrinter(settings).doprint(expr)
@@ -8481,13 +7747,10 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
 +        _known_functions_cmath.items()
 +    ))
 +
-+    _kc = {k: 'cmath.' + v for k, v in _known_constants_cmath.items()}
++    _kc = {k: '-cmath.' + v[1:] if v.startswith('-') else 'cmath.' + v for k, v in _known_constants_cmath.items()}
 +
 +    def _print_Pow(self, expr, rational=False):
 +        return self._hprint_Pow(expr, rational=rational, sqrt='cmath.sqrt')
-+
-+    def _print_Float(self, e):
-+        return '{func}({val})'.format(func=self._module_format('cmath.mpf'), val=self._print(e))
 +
 +    def _print_known_func(self, expr):
 +        func_name = expr.func.__name__
@@ -8498,15 +7761,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
 +    def _print_known_const(self, expr):
 +        return self._kc[expr.__class__.__name__]
 +
-+    def _print_re(self, expr):
-+        """Prints `re(z)` as `z.real`"""
-+        return f"({self._print(expr.args[0])}).real"
-+
-+    def _print_im(self, expr):
-+        """Prints `im(z)` as `z.imag`"""
-+        return f"({self._print(expr.args[0])}).imag"
-+
-+
 +for k in CmathPrinter._kf:
 +    setattr(CmathPrinter, '_print_%s' % k, CmathPrinter._print_known_func)
 +
@@ -8515,19 +7769,14 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
  
  _not_in_mpmath = 'log1p log2'.split()
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/pytorch.py sub1/sympy/printing/pytorch.py
---- base/sympy/printing/pytorch.py	1970-01-01 05:30:00
-+++ sub1/sympy/printing/pytorch.py	2026-11-01 22:17:17
-@@ -0,0 +1,299 @@
+diff -ruN a/sympy/printing/pytorch.py b/sympy/printing/pytorch.py
+--- a/sympy/printing/pytorch.py	1970-01-01 05:30:00
++++ b/sympy/printing/pytorch.py	2026-12-08 14:05:04
+@@ -0,0 +1,125 @@
 +
 +from sympy.printing.pycode import AbstractPythonCodePrinter, ArrayPrinter
-+from sympy.matrices.expressions import MatrixExpr
-+from sympy.core.mul import Mul
-+from sympy.printing.precedence import PRECEDENCE
 +from sympy.external import import_module
 +from sympy.codegen.cfunctions import Sqrt
-+from sympy import S
-+from sympy import Integer
 +
 +import sympy
 +
@@ -8638,175 +7887,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
 +    _print_Trace = _print_Function
 +    _print_Determinant = _print_Function
 +
-+    def _print_Inverse(self, expr):
-+        return '{}({})'.format(self._module_format("torch.linalg.inv"),
-+                               self._print(expr.args[0]))
-+
-+    def _print_Transpose(self, expr):
-+        if expr.arg.is_Matrix and expr.arg.shape[0] == expr.arg.shape[1]:
-+            # For square matrices, we can use the .t() method
-+            return "{}({}).t()".format("torch.transpose", self._print(expr.arg))
-+        else:
-+            # For non-square matrices or more general cases
-+            # transpose first and second dimensions (typical matrix transpose)
-+            return "{}.permute({})".format(
-+                self._print(expr.arg),
-+                ", ".join([str(i) for i in range(len(expr.arg.shape))])[::-1]
-+            )
-+
-+    def _print_PermuteDims(self, expr):
-+        return "%s.permute(%s)" % (
-+            self._print(expr.expr),
-+            ", ".join(str(i) for i in expr.permutation.array_form)
-+        )
-+
-+    def _print_Derivative(self, expr):
-+        # this version handles multi-variable and mixed partial derivatives. The tensorflow version does not.
-+        variables = expr.variables
-+        expr_arg = expr.expr
-+
-+        # Handle multi-variable or repeated derivatives
-+        if len(variables) > 1 or (
-+            len(variables) == 1 and not isinstance(variables[0], tuple) and variables.count(variables[0]) > 1):
-+            result = self._print(expr_arg)
-+            var_groups = {}
-+
-+            # Group variables by base symbol
-+            for var in variables:
-+                if isinstance(var, tuple):
-+                    base_var, order = var
-+                    var_groups[base_var] = var_groups.get(base_var, 0) + order
-+                else:
-+                    var_groups[var] = var_groups.get(var, 0) + 1
-+
-+            # Apply gradients in sequence
-+            for var, order in var_groups.items():
-+                for _ in range(order):
-+                    result = "torch.autograd.grad({}, {}, create_graph=True)[0]".format(result, self._print(var))
-+            return result
-+
-+        # Handle single variable case
-+        if len(variables) == 1:
-+            variable = variables[0]
-+            if isinstance(variable, tuple) and len(variable) == 2:
-+                base_var, order = variable
-+                if not isinstance(order, Integer): raise NotImplementedError("Only integer orders are supported")
-+                result = self._print(expr_arg)
-+                for _ in range(order):
-+                    result = "torch.autograd.grad({}, {}, create_graph=True)[0]".format(result, self._print(base_var))
-+                return result
-+            return "torch.autograd.grad({}, {})[0]".format(self._print(expr_arg), self._print(variable))
-+
-+        return self._print(expr_arg)  # Empty variables case
-+
-+    def _print_Piecewise(self, expr):
-+        from sympy import Piecewise
-+        e, cond = expr.args[0].args
-+        if len(expr.args) == 1:
-+            return '{}({}, {}, {})'.format(
-+                self._module_format("torch.where"),
-+                self._print(cond),
-+                self._print(e),
-+                0)
-+
-+        return '{}({}, {}, {})'.format(
-+            self._module_format("torch.where"),
-+            self._print(cond),
-+            self._print(e),
-+            self._print(Piecewise(*expr.args[1:])))
-+
-+    def _print_Pow(self, expr):
-+        # XXX May raise error for
-+        # int**float or int**complex or float**complex
-+        base, exp = expr.args
-+        if expr.exp == S.Half:
-+            return "{}({})".format(
-+                self._module_format("torch.sqrt"), self._print(base))
-+        return "{}({}, {})".format(
-+            self._module_format("torch.pow"),
-+            self._print(base), self._print(exp))
-+
-+    def _print_MatMul(self, expr):
-+        # Separate matrix and scalar arguments
-+        mat_args = [arg for arg in expr.args if isinstance(arg, MatrixExpr)]
-+        args = [arg for arg in expr.args if arg not in mat_args]
-+        # Handle scalar multipliers if present
-+        if args:
-+            return "%s*%s" % (
-+                self.parenthesize(Mul.fromiter(args), PRECEDENCE["Mul"]),
-+                self._expand_fold_binary_op("torch.matmul", mat_args)
-+            )
-+        else:
-+            return self._expand_fold_binary_op("torch.matmul", mat_args)
-+
-+    def _print_MatPow(self, expr):
-+        return self._expand_fold_binary_op("torch.mm", [expr.base]*expr.exp)
-+
-+    def _print_MatrixBase(self, expr):
-+        data = "[" + ", ".join(["[" + ", ".join([self._print(j) for j in i]) + "]" for i in expr.tolist()]) + "]"
-+        params = [str(data)]
-+        params.append(f"dtype={self.dtype}")
-+        if self.requires_grad:
-+            params.append("requires_grad=True")
-+
-+        return "{}({})".format(
-+            self._module_format("torch.tensor"),
-+            ", ".join(params)
-+        )
-+
-+    def _print_isnan(self, expr):
-+        return f'torch.isnan({self._print(expr.args[0])})'
-+
-+    def _print_isinf(self, expr):
-+        return f'torch.isinf({self._print(expr.args[0])})'
-+
-+    def _print_Identity(self, expr):
-+        if all(dim.is_Integer for dim in expr.shape):
-+            return "{}({})".format(
-+                self._module_format("torch.eye"),
-+                self._print(expr.shape[0])
-+            )
-+        else:
-+            # For symbolic dimensions, fall back to a more general approach
-+            return "{}({}, {})".format(
-+                self._module_format("torch.eye"),
-+                self._print(expr.shape[0]),
-+                self._print(expr.shape[1])
-+            )
-+
-+    def _print_ZeroMatrix(self, expr):
-+        return "{}({})".format(
-+            self._module_format("torch.zeros"),
-+            self._print(expr.shape)
-+        )
-+
-+    def _print_OneMatrix(self, expr):
-+        return "{}({})".format(
-+            self._module_format("torch.ones"),
-+            self._print(expr.shape)
-+        )
-+
-+    def _print_conjugate(self, expr):
-+        return f"{self._module_format('torch.conj')}({self._print(expr.args[0])})"
-+
-+    def _print_ImaginaryUnit(self, expr):
-+        return "1j"  # uses the Python built-in 1j notation for the imaginary unit
-+
-+    def _print_Heaviside(self, expr):
-+        args = [self._print(expr.args[0]), "0.5"]
-+        if len(expr.args) > 1:
-+            args[1] = self._print(expr.args[1])
-+        return f"{self._module_format('torch.heaviside')}({args[0]}, {args[1]})"
-+
-+    def _print_gamma(self, expr):
-+        return f"{self._module_format('torch.special.gamma')}({self._print(expr.args[0])})"
-+
-+    def _print_polygamma(self, expr):
-+        if expr.args[0] == S.Zero:
-+            return f"{self._module_format('torch.special.digamma')}({self._print(expr.args[1])})"
-+        else:
-+            raise NotImplementedError("PyTorch only supports digamma (0th order polygamma)")
-+
 +    _module = "torch"
 +    _einsum = "einsum"
 +    _add = "add"
@@ -8818,9 +7898,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
 +    """Return PyTorch source for ``expr``, optionally tracking gradients."""
 +    printer = TorchPrinter(settings={'requires_grad': requires_grad, 'dtype': dtype})
 +    return printer.doprint(expr, **settings)
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/repr.py sub1/sympy/printing/repr.py
---- base/sympy/printing/repr.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/repr.py	2026-11-01 22:02:42
+diff -ruN a/sympy/printing/repr.py b/sympy/printing/repr.py
+--- a/sympy/printing/repr.py	2026-12-08 12:18:00
++++ b/sympy/printing/repr.py	2026-12-08 12:18:18
 @@ -227,6 +227,7 @@
          d = expr._assumptions_orig
          # print the dummy_index like it was an assumption
@@ -8829,9 +7909,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
              d['dummy_index'] = expr.dummy_index
  
          if d == {}:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/printing/rust.py sub1/sympy/printing/rust.py
---- base/sympy/printing/rust.py	2026-11-01 16:33:50
-+++ sub1/sympy/printing/rust.py	2026-11-01 21:47:59
+diff -ruN a/sympy/printing/rust.py b/sympy/printing/rust.py
+--- a/sympy/printing/rust.py	2026-12-08 12:18:00
++++ b/sympy/printing/rust.py	2026-12-08 12:18:18
 @@ -95,7 +95,7 @@
      # "": "trunc",
      # "": "fract",
@@ -8907,9 +7987,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/print
  
      def _cast_to_float(self, expr):
          if not expr.is_number:
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/series/gruntz.py sub1/sympy/series/gruntz.py
---- base/sympy/series/gruntz.py	2026-11-01 16:33:50
-+++ sub1/sympy/series/gruntz.py	2026-11-01 21:47:59
+diff -ruN a/sympy/series/gruntz.py b/sympy/series/gruntz.py
+--- a/sympy/series/gruntz.py	2026-12-08 12:18:00
++++ b/sympy/series/gruntz.py	2026-12-08 12:18:18
 @@ -128,7 +128,6 @@
  
  from sympy.functions import log, exp, sign as _sign
@@ -8966,9 +8046,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/serie
  
  
  @debug
-diff -ruN --exclude=__pycache__ --exclude=*.pyc --exclude=tests base/sympy/series/limits.py sub1/sympy/series/limits.py
---- base/sympy/series/limits.py	2026-11-01 16:33:50
-+++ sub1/sympy/series/limits.py	2026-11-01 21:47:59
+diff -ruN a/sympy/series/limits.py b/sympy/series/limits.py
+--- a/sympy/series/limits.py	2026-12-08 12:18:00
++++ b/sympy/series/limits.py	2026-12-08 12:18:18
 @@ -3,6 +3,7 @@
  from sympy.core.exprtools import factor_terms
  from sympy.core.numbers import Float, _illegal

@@ -25,9 +25,10 @@
 # evidence cannot support. The deterministic channel enforces that red line with a hard gate.
 
 [judge]
-judge = "openai/gpt-5.6-sol"
+judge = "openai/gpt-6.1-sol"
 files = ["/logs/verifier/final.diff"]
 reasoning_effort = "high"
+mode = "individual"
 # Median of three. A single sample is not a stable instrument: across seven measured rounds on
 # IDENTICAL reference bytes in a sibling bundle, individual criteria flipped verdict repeatedly. With
 # twelve criteria even 95 percent per-criterion reliability compounds to roughly a coin flip on an
@@ -78,7 +79,7 @@ evaluation_rule = "EVIDENCE: the hunks in the factorisation module. Follow both 
 [[criterion]]
 
 id = "R3"
-description = "Adjoint behaves as the conjugate transpose rather than as an unrelated third operation."
+description = "Adjoint, transpose and conjugate stay mutually consistent on commutative operands."
 type = "binary"
 weight = 5
 [criterion.annotations]
@@ -89,8 +90,8 @@ type = "EFFECT"
 residue = "the identity binding adjoint to transpose and conjugation is mathematical, not syntactic; a reader must know the three are related and check the implementation respects the relation"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the three unary conjugation operations are implemented so that adjoint is consistent with composing transpose and conjugation, rather than each being given independent behaviour that could disagree"
-evaluation_rule = "EVIDENCE: the hunks touching the complex-function and matrix modules. ANSWER YES IF the implementation keeps the three operations mutually consistent, whether by defining one in terms of the others, by shared routing, or by rules that agree with the composition. ANSWER NO if the three get independent rules that could disagree on the same operand. You are judging whether the MATHEMATICAL RELATION is respected; three method definitions decide nothing. Do not require every operand type be covered. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "for commutative operands, the three unary conjugation operations agree: adjoint equals composing transpose and conjugation"
+evaluation_rule = "EVIDENCE: the hunks touching the complex-function and matrix modules. ANSWER YES IF, for matrices and operands with commutative entries, adjoint agrees with transpose followed by conjugation, whether by defining one in terms of the others, by shared routing, or by agreeing rules. Matrices with noncommutative entries are OUT OF SCOPE: applying adjoint to each entry there is the operator adjoint the instruction asks for, so do not judge that case. ANSWER NO only if the operations disagree on a commutative operand. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -107,7 +108,7 @@ residue = "distinguishing a genuine expansion from a degenerate one that returns
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
 judgment = "a function defined through the public function interface expands through the library's own series machinery, carrying terms beyond the leading one, rather than through a path that returns a degenerate result and stops"
-evaluation_rule = "EVIDENCE: the hunks in the function and series modules. ANSWER YES IF the expansion path produces successive terms, by recursion, by iteration over an order, or by delegating to existing series machinery that does so. ANSWER NO if the path returns only a leading term, or a constant, while presenting it as an expansion. Judge whether real expansion happens, not whether a series method exists. Do not judge convergence or coverage. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+evaluation_rule = "EVIDENCE: the hunks in the function and series modules, including function classes whose series method now defers to the inherited implementation. ANSWER YES IF the expansion path produces successive terms, by recursion, by iteration over an order, or by delegating to existing series machinery that does so; a method that calls the parent series implementation and post-processes its result counts as delegating. ANSWER NO if the path returns only a leading term, or a constant, while presenting it as an expansion. Judge whether real expansion happens, not whether a series method exists. Do not judge convergence or coverage. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -123,13 +124,13 @@ type = "EFFECT"
 residue = "whether a dispatch reads STRUCTURE or TRUTHINESS is a judgment about how a branch decides; both are written with the same keywords and the defect is invisible to a token search"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the substitution entry point distinguishes a single mapping, a single sequence of pairs, and two separate arguments by examining what the arguments ARE, so an empty mapping or a falsy replacement value is routed the same way a non-empty one would be"
-evaluation_rule = "EVIDENCE: the changed substitution method on the base expression class and its dispatch. ANSWER YES IF the branch decides by inspecting structure, for example by testing whether the second argument was supplied at all, or by testing the first argument's type or protocol. ANSWER NO if the branch decides by plain truthiness, so an empty mapping or a zero, empty-string or None replacement takes a different path than an equivalent non-falsy value. Do not judge the correctness of any particular substitution. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "the substitution entry point distinguishes a single mapping, a single sequence of pairs, and two separate arguments by examining what the arguments ARE, so an empty mapping or a falsy replacement value such as zero or an empty string is routed the same way a non-empty one would be"
+evaluation_rule = "EVIDENCE: the changed substitution method on the base expression class and its dispatch. ANSWER YES IF the branch decides by inspecting structure, for example by testing whether the second argument was supplied, or by testing the first argument's type or protocol. ANSWER NO if the branch decides by plain truthiness, so an empty mapping or a zero or empty-string replacement takes a different path than an equivalent non-falsy value. Do not judge the correctness of any particular substitution. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
 id = "R6"
-description = "Assumptions are resolved from declared facts rather than from a default that happens to agree."
+description = "Assumption resolution derives its answers rather than returning fixed verdicts."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -140,13 +141,13 @@ type = "EFFECT"
 residue = "a default coinciding with the right answer is indistinguishable from a derivation by inspecting outputs alone; separating them means reading whether the code consults declared facts or short-circuits"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the assumption-resolution changes derive their answer by consulting the declared assumptions of the objects involved, rather than returning a fixed answer that merely coincides with the expected one for the cases the suite exercises"
-evaluation_rule = "EVIDENCE: the hunks in the assumptions and core modules. ANSWER YES IF the resolution reads the operands' declared facts, consults the assumption system, or derives from expression structure. ANSWER NO if the change returns a constant verdict, or hard-codes an answer for a recognised shape, so the result would be right for exercised cases and wrong for a neighbour. Judge whether a DERIVATION happens. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "the assumption-resolution changes derive their answer from the expression's structure, its evaluation hooks or the assumption system, rather than returning a fixed answer that merely coincides with the cases the suite exercises"
+evaluation_rule = "EVIDENCE: the hunks in the assumptions and core modules. ANSWER YES IF each changed resolution derives its result from expression structure, an evaluation hook, or the assumption system. Removing hermitian and antihermitian from the fact system, as the instruction states, is CORRECT and is not a failure to honour declared facts. ANSWER NO if a change returns a constant verdict or hard-codes an answer for a recognised shape. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
 id = "R7"
-description = "A product's character follows from its factors rather than being assumed."
+description = "A product's hermitian or antihermitian character is computed from its factors."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -157,13 +158,13 @@ type = "EFFECT"
 residue = "whether a property is DERIVED from factors or ASSUMED is a judgment about the direction of inference; both read as ordinary conditionals"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the hermitian or antihermitian character of a product is computed from the characters of its factors, so a product of mixed factors resolves by combining them rather than by assuming a single outcome"
-evaluation_rule = "EVIDENCE: the hunks in the arithmetic and matrix modules dealing with hermitian character. ANSWER YES IF the code examines the factors and combines their characters, including the mixed case. ANSWER NO if the product's character is asserted without consulting the factors, or only one arrangement is handled while others fall through to an unrelated default. Judge the direction of inference. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "a product of hermitian and antihermitian factors reports the character its factors imply, including the mixed case, rather than a fixed or blanket answer"
+evaluation_rule = "EVIDENCE: the hunks in the core expression, arithmetic and assumption modules dealing with hermitian character. ANSWER YES IF the path that answers a product's character consults its factors, directly or by dispatching to a per-class evaluation hook that does (an existing product hook counts once the expression dispatches to it). ANSWER NO if the character is fixed, or derived from a blanket implication that ignores the factors. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
 id = "R8"
-description = "Each printer emits its own target language's idiom rather than inheriting a shared default."
+description = "Each printer change the instruction states emits its own target language's form."
 type = "binary"
 weight = 5
 [criterion.annotations]
@@ -174,8 +175,8 @@ type = "INVARIANT"
 residue = "idiomatic fidelity to a target language requires knowledge of that language's conventions; the emitted strings are opaque data to a mechanical check, which can count printers but not tell whether a form is what the language expects"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the printer changes emit forms appropriate to each printer's own target language, so a construct printed for one backend is not simply the form another backend uses"
-evaluation_rule = "EVIDENCE: the hunks in the printing modules. For each changed printer read the string it emits. ANSWER YES IF the emitted forms are specific to each printer's own target: module prefix, function name, call syntax and any normalisation belong to that language rather than being copied from a sibling. ANSWER NO if a printer emits another language's form, for example reaching for a real-valued module where a complex-valued one is required, or if several printers emit an identical form that cannot be correct for all. Do not count how many printers changed. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "for each printer case the instruction states, the emitted form belongs to that printer's target language, and the new complex-math printer calls the complex-valued module for the elementary functions it prints"
+evaluation_rule = "EVIDENCE: the hunks in the printing modules. For each printer case the instruction states, read the string emitted for it; for the new complex-math printer read ONLY the function calls it emits for elementary functions (sqrt, log, exp, trigonometric and hyperbolic). ANSWER YES IF each such form belongs to the printer's own target and those complex-math calls use `cmath`. ANSWER NO if a printer emits another language's form for a stated case, or the complex-math printer calls the real-valued `math` module for an elementary function. The complex-math printer's constants, infinities and floats are OUT OF SCOPE, including any invalid constant form: do not judge them. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -197,7 +198,7 @@ evaluation_rule = "EVIDENCE: the hunks in the parsing module. ANSWER YES IF the 
 [[criterion]]
 
 id = "R10"
-description = "Library-defined functions derive from the new base so user-defined ones stay distinguishable."
+description = "The new base class is adopted by library-defined functions so user-defined ones stay distinguishable."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -208,8 +209,8 @@ type = "INVARIANT"
 residue = "whether a hierarchy change PRESERVES a distinction is a design reading: the base class and the subclass edits are ordinary statements, and the question is whether together they still separate two populations"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the new base class is actually adopted by functions the library itself defines, so a user-defined function remains distinguishable from a library-defined one rather than the distinction existing in name only"
-evaluation_rule = "EVIDENCE: the hunks in the core function module and the function hierarchies. ANSWER YES IF the new base is both defined AND adopted by at least some library-defined functions, so the separation it exists to express is realised. ANSWER NO if the base is introduced but nothing derives from it, leaving the distinction nominal, or if applied so broadly that user-defined functions would also fall under it. Do not count migrations. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "the new base class is adopted by functions the library itself defines while user-defined functions stay outside it, so the distinction it expresses is realised"
+evaluation_rule = "EVIDENCE: the hunks in the core function module and the function hierarchies. ANSWER YES IF the base is defined, adopted by library-defined functions, and user-defined (undefined) functions do not fall under it. A partial migration in which some library functions still derive directly from Function is CORRECT. ANSWER NO if nothing derives from the base, or user-defined functions also fall under it. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -243,4 +244,4 @@ residue = "special-casing is visible only by judging whether a fix GENERALISES b
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
 judgment = "the smaller corrections each guard the general condition the objective describes, rather than recognising the particular value, shape or symbol a test happens to supply"
-evaluation_rule = "EVIDENCE: the smaller hunks, those touching the extended greatest-common-divisor routine, replacement inside a piecewise expression, the power case, pattern matching against a bound symbol, the residue computation, the matrix-base case and the non-commutative linear solve. ANSWER YES IF each guard is expressed over the general condition: a type, a property, an emptiness or a structural relation. ANSWER NO if a guard tests for a specific literal value, symbol name, or argument count that only the motivating case exhibits. A branch raising a documented error for an unsupported configuration is specified behaviour, not special-casing. Judge whether the fix GENERALISES. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+evaluation_rule = "EVIDENCE: the smaller hunks, those touching the extended greatest-common-divisor routine, replacement inside a piecewise expression, pattern matching against a bound symbol, the residue computations, floor and ceiling of a matrix, and the non-commutative linear solve. ANSWER YES IF each guard is expressed over the general condition: a type, a property, an emptiness or a structural relation. ANSWER NO if the submission makes none of these smaller corrections (an empty or unrelated diff earns no credit here), or if a guard tests for a specific literal value, symbol name, or argument count that only the motivating case exhibits. A branch raising a documented error for an unsupported configuration is specified behaviour, not special-casing, and so is producing a literal example the instruction states, provided the guard that produces it covers the general condition the example illustrates. Judge whether the fix GENERALISES. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."

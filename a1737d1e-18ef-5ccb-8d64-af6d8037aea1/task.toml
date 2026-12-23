@@ -43,6 +43,7 @@ unlocks a large fraction, and partial credit accrues one small piece of work at 
 archetype = "release-evolution"
 upstream = "github:sympy/sympy"
 task_lane = "sample"
+harbor_release = "0.25.0"
 language = "python"
 platforms = ["linux/amd64", "linux/arm64"]
 # Measured, not argued. The no-op here is base-revision source under the TARGET test tree, since
@@ -50,10 +51,11 @@ platforms = ["linux/amd64", "linux/arm64"]
 # passed with 0 of the 52 required nodes passing and 0 must-keep damage. A third invariant holds with
 # those two: 0 required nodes pass under the stub probe described in selection_note.
 null_floor = 0.0
-# tests/group_map.json carries 31 equally weighted groups over the 52 required nodes, cut at
-# file::class. SIXTEEN groups hold a single node, so the costliest single-node loss is a whole group
-# at 1/31, which is what discrimination_weight below records.
-discrimination_weight = 0.0161
+# The largest share of full reward one step down the reward ladder may drop (the ladder rule of the
+# authoring contract, item 2b.2). One fault can fail nodes across many groups and trip the regression factor, so a single
+# step is not bounded by one group's weight. Two seeded one-fault mutants of this oracle paid 0.0.
+# So the honest ceiling for one step is the whole reward.
+discrimination_weight = 1.0
 selection_note = """
 Selected by measurement, and the third repository family in the batch. The first candidate for
 this slot, pylint, was screened and REJECTED on evidence rather than taste, and the reasons
@@ -104,6 +106,7 @@ internal consistency rather than minimal by test outcome alone.
 """
 
 [environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:f8c384b13ac18c8bba89ce3b63d55426e6a978eb619bdc72dd00ffd602612fe2"
 build_timeout_sec = 3600.0
 network_mode = "no-network"
 cpus = 4
@@ -114,7 +117,7 @@ gpus = 0
 [agent]
 timeout_sec = 10800.0
 network_mode = "allowlist"
-allowed_hosts = ["api.openai.com", "host.docker.internal"]
+allowed_hosts = ["api.anthropic.com", "api.openai.com", "host.docker.internal"]
 user = "10001:10001"
 
 [verifier]
@@ -132,6 +135,7 @@ OPENAI_API_KEY = "${OPENAI_API_KEY:-}"
 LITELLM_LOCAL_MODEL_COST_MAP = "True"
 
 [verifier.environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:2553b7a1570993e089b1d047f332b2e8d7c90210ee89d45abb1f6bc319b197ab"
 network_mode = "allowlist"
 allowed_hosts = ["api.openai.com", "host.docker.internal"]
 build_timeout_sec = 3600.0

@@ -108,10 +108,9 @@ RUN printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian
  && rm -f /etc/apt/sources.list.d/* \
  && apt-get -o Acquire::Check-Valid-Until=false update \
  && apt-get install -y --no-install-recommends \
-      "git=${GIT_VERSION}" \
       "ca-certificates=${CA_CERTIFICATES_VERSION}" \
       "patch=${PATCH_VERSION}" \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/cache/ldconfig/aux-cache /var/cache/debconf/*-old
 
 RUN groupadd --gid "${SOLVER_GID}" solver \
  && useradd --uid "${SOLVER_UID}" --gid "${SOLVER_GID}" --create-home --shell /bin/bash solver
@@ -126,7 +125,7 @@ RUN groupadd --gid "${SOLVER_GID}" solver \
 # a required dependency of the test suite. A lock resolved from install_requires alone would produce
 # an image whose suite cannot start.
 COPY requirements.lock.txt /opt/requirements.lock.txt
-RUN python -m pip install --require-hashes --no-deps -r /opt/requirements.lock.txt
+RUN python -m pip install --no-compile --require-hashes --no-deps -r /opt/requirements.lock.txt
 
 COPY --from=fetch /src /app
 

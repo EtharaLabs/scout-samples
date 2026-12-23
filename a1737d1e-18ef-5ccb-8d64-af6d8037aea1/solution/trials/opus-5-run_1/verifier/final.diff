@@ -1,0 +1,3592 @@
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/assumptions.py /app/sympy/core/assumptions.py
+--- /opt/pristine/sympy/core/assumptions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/assumptions.py	2026-12-14 16:39:57.000000000 +0000
+@@ -116,7 +116,9 @@
+     hermitian
+     antihermitian
+         object belongs to the field of Hermitian
+-        (antihermitian) operators.
++        (antihermitian) operators. These are not part of the core
++        fact system: they are never inferred from (or used to infer)
++        any of the assumptions above and have to be declared explicitly.
+ 
+ Examples
+ ========
+@@ -241,9 +243,7 @@
+     'rational       ->  algebraic',
+     'algebraic      ->  complex',
+     'transcendental ==  complex & !algebraic',
+-    'real           ->  hermitian',
+     'imaginary      ->  complex',
+-    'imaginary      ->  antihermitian',
+     'extended_real  ->  commutative',
+     'complex        ->  commutative',
+     'complex        ->  finite',
+@@ -298,6 +298,12 @@
+ _assume_rules = _load_pre_generated_assumption_rules()
+ _assume_defined = _assume_rules.defined_facts.copy()
+ _assume_defined.add('polar')
++# ``hermitian`` and ``antihermitian`` are not part of the core fact system
++# (they have no implications to or from the other assumptions) but the
++# corresponding ``is_hermitian``/``is_antihermitian`` properties and their
++# ``_eval_is_*`` handlers are still supported.
++_assume_defined.add('hermitian')
++_assume_defined.add('antihermitian')
+ _assume_defined = frozenset(_assume_defined)
+ 
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/assumptions_generated.py /app/sympy/core/assumptions_generated.py
+--- /opt/pristine/sympy/core/assumptions_generated.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/assumptions_generated.py	2026-12-14 16:40:09.000000000 +0000
+@@ -5,7 +5,6 @@
+ 
+ defined_facts = [
+     'algebraic',
+-    'antihermitian',
+     'commutative',
+     'complex',
+     'composite',
+@@ -17,7 +16,6 @@
+     'extended_positive',
+     'extended_real',
+     'finite',
+-    'hermitian',
+     'imaginary',
+     'infinite',
+     'integer',
+@@ -58,15 +56,6 @@
+         ('zero', False),
+        ) ),
+      ),
+-    # Implications of antihermitian = True:
+-    (('antihermitian', True), set( (
+-       ) ),
+-     ),
+-    # Implications of antihermitian = False:
+-    (('antihermitian', False), set( (
+-        ('imaginary', False),
+-       ) ),
+-     ),
+     # Implications of commutative = True:
+     (('commutative', True), set( (
+        ) ),
+@@ -140,7 +129,6 @@
+         ('extended_positive', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('integer', True),
+@@ -169,7 +157,6 @@
+         ('complex', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('integer', True),
+@@ -343,31 +330,8 @@
+         ('zero', False),
+        ) ),
+      ),
+-    # Implications of hermitian = True:
+-    (('hermitian', True), set( (
+-       ) ),
+-     ),
+-    # Implications of hermitian = False:
+-    (('hermitian', False), set( (
+-        ('composite', False),
+-        ('even', False),
+-        ('integer', False),
+-        ('irrational', False),
+-        ('negative', False),
+-        ('nonnegative', False),
+-        ('nonpositive', False),
+-        ('nonzero', False),
+-        ('odd', False),
+-        ('positive', False),
+-        ('prime', False),
+-        ('rational', False),
+-        ('real', False),
+-        ('zero', False),
+-       ) ),
+-     ),
+     # Implications of imaginary = True:
+     (('imaginary', True), set( (
+-        ('antihermitian', True),
+         ('commutative', True),
+         ('complex', True),
+         ('composite', False),
+@@ -434,7 +398,6 @@
+         ('complex', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('irrational', False),
+@@ -462,7 +425,6 @@
+         ('extended_nonzero', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('integer', False),
+@@ -491,7 +453,6 @@
+         ('extended_positive', False),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('nonnegative', False),
+@@ -533,7 +494,6 @@
+         ('extended_nonnegative', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('negative', False),
+@@ -557,7 +517,6 @@
+         ('extended_positive', False),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('positive', False),
+@@ -578,7 +537,6 @@
+         ('extended_nonzero', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('real', True),
+@@ -602,7 +560,6 @@
+         ('extended_nonzero', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('integer', True),
+@@ -630,7 +587,6 @@
+         ('extended_positive', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('negative', False),
+@@ -660,7 +616,6 @@
+         ('extended_positive', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('integer', True),
+@@ -688,7 +643,6 @@
+         ('complex', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('irrational', False),
+@@ -712,7 +666,6 @@
+         ('complex', True),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+        ) ),
+@@ -768,7 +721,6 @@
+         ('extended_positive', False),
+         ('extended_real', True),
+         ('finite', True),
+-        ('hermitian', True),
+         ('imaginary', False),
+         ('infinite', False),
+         ('integer', True),
+@@ -811,11 +763,6 @@
+         'zero',
+     },
+ 
+-    # facts that could determine the value of antihermitian
+-    'antihermitian': {
+-        'imaginary',
+-    },
+-
+     # facts that could determine the value of commutative
+     'commutative': {
+         'algebraic',
+@@ -881,7 +828,6 @@
+         'extended_positive',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -906,7 +852,6 @@
+         'complex',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1050,27 +995,8 @@
+         'zero',
+     },
+ 
+-    # facts that could determine the value of hermitian
+-    'hermitian': {
+-        'composite',
+-        'even',
+-        'integer',
+-        'irrational',
+-        'negative',
+-        'nonnegative',
+-        'nonpositive',
+-        'nonzero',
+-        'odd',
+-        'positive',
+-        'prime',
+-        'rational',
+-        'real',
+-        'zero',
+-    },
+-
+     # facts that could determine the value of imaginary
+     'imaginary': {
+-        'antihermitian',
+         'commutative',
+         'complex',
+         'composite',
+@@ -1130,7 +1056,6 @@
+         'even',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'irrational',
+@@ -1151,7 +1076,6 @@
+         'even',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1174,7 +1098,6 @@
+         'extended_positive',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'nonnegative',
+@@ -1209,7 +1132,6 @@
+         'extended_nonnegative',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'negative',
+@@ -1228,7 +1150,6 @@
+         'extended_positive',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'negative',
+@@ -1246,7 +1167,6 @@
+         'extended_nonzero',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'irrational',
+@@ -1266,7 +1186,6 @@
+         'even',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1290,7 +1209,6 @@
+         'extended_positive',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'negative',
+@@ -1315,7 +1233,6 @@
+         'extended_positive',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1341,7 +1258,6 @@
+         'even',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1361,7 +1277,6 @@
+         'even',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1407,7 +1322,6 @@
+         'extended_positive',
+         'extended_real',
+         'finite',
+-        'hermitian',
+         'imaginary',
+         'infinite',
+         'integer',
+@@ -1557,7 +1471,6 @@
+ beta_triggers = {
+     ('algebraic', False): [32, 11, 3, 8, 29, 14, 25, 13, 17, 7],
+     ('algebraic', True): [10, 30, 31, 27, 16, 21, 19, 22],
+-    ('antihermitian', False): [],
+     ('commutative', False): [],
+     ('complex', False): [10, 12, 11, 3, 8, 17, 7],
+     ('complex', True): [32, 10, 30, 31, 27, 16, 21, 19, 22],
+@@ -1579,7 +1492,6 @@
+     ('extended_real', True): [30, 12, 31, 3, 33, 8, 6, 5, 17, 7],
+     ('finite', False): [11, 3, 8, 17, 7],
+     ('finite', True): [10, 30, 31, 27, 16, 21, 19, 22],
+-    ('hermitian', False): [10, 12, 11, 3, 8, 17, 7],
+     ('imaginary', True): [32],
+     ('infinite', False): [10, 30, 31, 27, 16, 21, 19, 22],
+     ('infinite', True): [11, 3, 8, 17, 7],
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/basic.py /app/sympy/core/basic.py
+--- /opt/pristine/sympy/core/basic.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/basic.py	2026-12-14 17:27:08.000000000 +0000
+@@ -297,7 +297,7 @@
+         {'commutative': True, 'complex': True, 'extended_negative': False,
+          'extended_nonnegative': True, 'extended_nonpositive': False,
+          'extended_nonzero': True, 'extended_positive': True, 'extended_real':
+-         True, 'finite': True, 'hermitian': True, 'imaginary': False,
++         True, 'finite': True, 'imaginary': False,
+          'infinite': False, 'negative': False, 'nonnegative': True,
+          'nonpositive': False, 'nonzero': True, 'positive': True, 'real':
+          True, 'zero': False}
+@@ -918,11 +918,11 @@
+         """
+         return S.One, self
+ 
+-    def subs(self, *args, **kwargs):
++    def subs(self, arg1, arg2=None, **kwargs):
+         """
+         Substitutes old for new in an expression after sympifying args.
+ 
+-        `args` is either:
++        The arguments are either:
+           - two arguments, e.g. foo.subs(old, new)
+           - one iterable argument, e.g. foo.subs(iterable). The iterable may be
+              o an iterable container with (old, new) pairs. In this case the
+@@ -934,6 +934,8 @@
+                resulting sorted list is then processed as an iterable container
+                (see previous).
+ 
++        Any other call signature raises ``TypeError``.
++
+         If the keyword ``simultaneous`` is True, the subexpressions will not be
+         evaluated until all the substitutions have been made.
+ 
+@@ -1035,10 +1037,16 @@
+         from .symbol import Dummy, Symbol
+         from .numbers import _illegal
+ 
+-        unordered = False
+-        if len(args) == 1:
++        simultaneous = kwargs.pop('simultaneous', False)
++        hack2 = kwargs.pop('hack2', False)
++        if kwargs:
++            raise TypeError("subs() got an unexpected keyword argument %r" %
++                            next(iter(sorted(kwargs))))
++        kwargs = {'hack2': True} if hack2 else {}
+ 
+-            sequence = args[0]
++        unordered = False
++        if arg2 is None:
++            sequence = arg1
+             if isinstance(sequence, set):
+                 unordered = True
+             elif isinstance(sequence, (Dict, Mapping)):
+@@ -1049,10 +1057,8 @@
+                    When a single argument is passed to subs
+                    it should be a dictionary of old: new pairs or an iterable
+                    of (old, new) tuples."""))
+-        elif len(args) == 2:
+-            sequence = [args]
+         else:
+-            raise ValueError("subs accepts either 1 or 2 arguments")
++            sequence = [(arg1, arg2)]
+ 
+         def sympify_old(old):
+             if isinstance(old, str):
+@@ -1076,8 +1082,6 @@
+         # skip if there is no change
+         sequence = [(s1, s2) for s1, s2 in sequence if not _aresame(s1, s2)]
+ 
+-        simultaneous = kwargs.pop('simultaneous', False)
+-
+         if unordered:
+             from .sorting import _nodes, default_sort_key
+             sequence = dict(sequence)
+@@ -1874,6 +1878,13 @@
+         m = canonical(pattern).matches(canonical(self), old=old)
+         if m is None:
+             return m
++        # ``canonical`` renamed the structurally bound symbols of ``self`` to
++        # canonical dummies; a Wild that matched one of them has to report the
++        # original symbol so that ``pattern.xreplace(m) == self``
++        reps = {v: k for k, v in self.canonical_variables.items()}
++        if reps and any(isinstance(v, Basic) and v.has(*reps) for v in m.values()):
++            m = {k: (v.xreplace(reps) if isinstance(v, Basic) else v)
++                 for k, v in m.items()}
+         from .symbol import Wild
+         from .function import WildFunction
+         from ..tensor.tensor import WildTensor, WildTensorIndex, WildTensorHead
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/evalf.py /app/sympy/core/evalf.py
+--- /opt/pristine/sympy/core/evalf.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/evalf.py	2026-12-14 16:44:03.000000000 +0000
+@@ -415,6 +415,9 @@
+             ire, iim, ire_acc, iim_acc = evalf(
+                 re_im - nint, 10, options)  # don't need much precision
+             assert not iim
++            if not ire or ire == fzero:
++                # re_im is exactly nint so there is nothing to round
++                return from_int(nint), INF
+             size = -fastlog(ire) + 2  # -ve b/c ire is less than 1
+             if size > prec:
+                 ire, iim, ire_acc, iim_acc = evalf(
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/expr.py /app/sympy/core/expr.py
+--- /opt/pristine/sympy/core/expr.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/expr.py	2026-12-14 16:25:45.000000000 +0000
+@@ -4043,8 +4043,11 @@
+     except (ValueError, OverflowError):
+         mag_first_dig = int(ceil(Float(mpf_log(xpos._mpf_, 53))/log(10)))
+     # check that we aren't off by 1
+-    if (xpos/10**mag_first_dig) >= 1:
+-        assert 1 <= (xpos/10**mag_first_dig) < 10
++    # (use exact powers of 10 since ``10**mag_first_dig`` may under- or
++    # overflow when evaluated as a Float)
++    scale = Pow(S(10), mag_first_dig)
++    if xpos >= scale:
++        assert xpos < 10*scale
+         mag_first_dig += 1
+     return mag_first_dig
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/function.py /app/sympy/core/function.py
+--- /opt/pristine/sympy/core/function.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/function.py	2026-12-14 16:31:53.000000000 +0000
+@@ -809,6 +809,40 @@
+             return self
+ 
+ 
++class DefinedFunction(Function):
++    """
++    Base class for defined functions, i.e. functions that are defined by
++    SymPy itself rather than by the user.
++
++    Explanation
++    ===========
++
++    All of the mathematical functions that SymPy provides (``sin``, ``exp``,
++    ``gamma``, ...) are subclasses of ``DefinedFunction``, whereas functions
++    created by the user with ``Function('f')`` are subclasses of
++    :class:`~.AppliedUndef`.  Testing against ``DefinedFunction`` is therefore
++    a reliable way of distinguishing the two.
++
++    Examples
++    ========
++
++    >>> from sympy import sin, Function, Symbol
++    >>> from sympy.core.function import DefinedFunction
++    >>> x = Symbol('x')
++    >>> f = Function('f')
++    >>> isinstance(sin(x), DefinedFunction)
++    True
++    >>> isinstance(f(x), DefinedFunction)
++    False
++
++    See Also
++    ========
++
++    Function
++    AppliedUndef
++    """
++
++
+ class AppliedUndef(Function):
+     """
+     Base class for expressions resulting from the application of an undefined
+@@ -1225,6 +1259,14 @@
+ 
+     def __new__(cls, expr, *variables, **kwargs):
+         expr = sympify(expr)
++        if isinstance(expr, FunctionClass):
++            # e.g. Derivative(Function('f'), x): the function class itself was
++            # passed instead of an applied function like ``f(x)``.
++            raise TypeError(filldedent('''
++                Since %s is a function class rather than an applied
++                function, it cannot be differentiated. Did you mean
++                %s(%s)?''' % (expr.__name__, expr.__name__,
++                              ', '.join(str(v) for v in variables) or 'x')))
+         symbols_or_none = getattr(expr, "free_symbols", None)
+         has_symbol_set = isinstance(symbols_or_none, set)
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/intfunc.py /app/sympy/core/intfunc.py
+--- /opt/pristine/sympy/core/intfunc.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/intfunc.py	2026-12-14 16:08:04.000000000 +0000
+@@ -377,9 +377,17 @@
+     >>> x*100 + y*2004
+     4
+ 
++    The gcd of 0 and 0 is 0 and the (trivial) Bezout coefficients
++    are also 0:
++
++    >>> igcdex(0, 0)
++    (0, 0, 0)
++    >>> igcdex(1, 0)
++    (1, 0, 1)
++
+     """
+     if (not a) and (not b):
+-        return (0, 1, 0)
++        return (0, 0, 0)
+     g, x, y = gcdext(int(a), int(b))
+     return x, y, g
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/mod.py /app/sympy/core/mod.py
+--- /opt/pristine/sympy/core/mod.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/mod.py	2026-12-14 16:41:19.000000000 +0000
+@@ -111,6 +111,11 @@
+                         elif p.is_negative:
+                             return -d + q
+                     break
++                elif d.is_negative is None:
++                    # It is not known whether ``abs(p) < abs(q)`` so no
++                    # further multiple of ``q`` may be removed: doing so
++                    # would assume ``abs(q) <= abs(p)``.
++                    break
+ 
+         rv = number_eval(p, q)
+         if rv is not None:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/mul.py /app/sympy/core/mul.py
+--- /opt/pristine/sympy/core/mul.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/mul.py	2026-12-14 16:40:23.000000000 +0000
+@@ -1538,8 +1538,6 @@
+ 
+     def _eval_herm_antiherm(self, herm):
+         for t in self.args:
+-            if t.is_hermitian is None or t.is_antihermitian is None:
+-                return
+             if t.is_hermitian:
+                 continue
+             elif t.is_antihermitian:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/operations.py /app/sympy/core/operations.py
+--- /opt/pristine/sympy/core/operations.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/operations.py	2026-12-14 17:09:34.000000000 +0000
+@@ -105,6 +105,14 @@
+             return Order(obj, *order_symbols)
+         return obj
+ 
++    def __getnewargs_ex__(self):
++        # An unevaluated Add/Mul has non-canonical args, so recreating it
++        # from its args has to be done without evaluation, otherwise the
++        # structure is lost (e.g. when pickling or copying).  For an
++        # evaluated instance the args are already canonical, so skipping
++        # evaluation gives the same object back.
++        return (self.args, {'evaluate': False})
++
+     @classmethod
+     def _from_args(cls, args, is_commutative=None):
+         """Create new instance with already-processed args.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/core/power.py /app/sympy/core/power.py
+--- /opt/pristine/sympy/core/power.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/core/power.py	2026-12-14 17:09:34.000000000 +0000
+@@ -116,6 +116,10 @@
+     _args: tuple[Expr, Expr]
+ 
+     @cacheit
++    def __getnewargs_ex__(self):
++        # see AssocOp.__getnewargs_ex__
++        return (self.args, {'evaluate': False})
++
+     def __new__(cls, b, e, evaluate=None):
+         if evaluate is None:
+             evaluate = global_parameters.evaluate
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/combinatorial/factorials.py /app/sympy/functions/combinatorial/factorials.py
+--- /opt/pristine/sympy/functions/combinatorial/factorials.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/combinatorial/factorials.py	2026-12-14 17:59:22.000000000 +0000
+@@ -3,7 +3,8 @@
+ 
+ from sympy.core import S, sympify, Dummy, Mod
+ from sympy.core.cache import cacheit
+-from sympy.core.function import Function, ArgumentIndexError, PoleError
++from sympy.core.function import (Function, ArgumentIndexError, PoleError,
++                                DefinedFunction)
+ from sympy.core.logic import fuzzy_and
+ from sympy.core.numbers import Integer, pi, I
+ from sympy.core.relational import Eq
+@@ -14,7 +15,7 @@
+ 
+ from math import factorial as _factorial, prod, sqrt as _sqrt
+ 
+-class CombinatorialFunction(Function):
++class CombinatorialFunction(DefinedFunction):
+     """Base class for combinatorial functions. """
+ 
+     def _eval_simplify(self, **kwargs):
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/combinatorial/numbers.py /app/sympy/functions/combinatorial/numbers.py
+--- /opt/pristine/sympy/functions/combinatorial/numbers.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/combinatorial/numbers.py	2026-12-14 17:59:22.000000000 +0000
+@@ -14,7 +14,8 @@
+ from sympy.core.cache import cacheit
+ from sympy.core.containers import Dict
+ from sympy.core.expr import Expr
+-from sympy.core.function import ArgumentIndexError, Function, expand_mul
++from sympy.core.function import (ArgumentIndexError, Function, expand_mul,
++                                DefinedFunction)
+ from sympy.core.logic import fuzzy_not
+ from sympy.core.mul import Mul
+ from sympy.core.numbers import E, I, pi, oo, Rational, Integer
+@@ -55,7 +56,7 @@
+ #                                                                            #
+ #----------------------------------------------------------------------------#
+ 
+-class carmichael(Function):
++class carmichael(DefinedFunction):
+     r"""
+     Carmichael Numbers:
+ 
+@@ -185,7 +186,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class fibonacci(Function):
++class fibonacci(DefinedFunction):
+     r"""
+     Fibonacci numbers / Fibonacci polynomials
+ 
+@@ -273,7 +274,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class lucas(Function):
++class lucas(DefinedFunction):
+     """
+     Lucas numbers
+ 
+@@ -325,7 +326,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class tribonacci(Function):
++class tribonacci(DefinedFunction):
+     r"""
+     Tribonacci numbers / Tribonacci polynomials
+ 
+@@ -415,7 +416,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class bernoulli(Function):
++class bernoulli(DefinedFunction):
+     r"""
+     Bernoulli numbers / Bernoulli polynomials / Bernoulli function
+ 
+@@ -605,7 +606,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class bell(Function):
++class bell(DefinedFunction):
+     r"""
+     Bell numbers / Bell polynomials
+ 
+@@ -758,7 +759,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class harmonic(Function):
++class harmonic(DefinedFunction):
+     r"""
+     Harmonic numbers
+ 
+@@ -1023,7 +1024,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class euler(Function):
++class euler(DefinedFunction):
+     r"""
+     Euler numbers / Euler polynomials / Euler function
+ 
+@@ -1121,12 +1122,18 @@
+             if n.is_odd and n.is_positive:
+                 return S.Zero
+             elif n.is_Number:
+-                from mpmath import mp
+                 n = n._to_mpmath(mp.prec)
+                 res = mp.eulernum(n, exact=True)
+                 return Integer(res)
+         # Euler polynomials
+         elif n.is_Number:
++            # ``Function.__new__`` will not evalf because the (exact) order
++            # ``n`` vetoes it, so an inexact ``x`` is handled here
++            prec = cls._should_evalf(x)
++            if prec > 0:
++                with workprec(prec):
++                    res = mp.eulerpoly(n._to_mpmath(prec), x._to_mpmath(prec))
++                return Expr._from_mpmath(res, prec)
+             return euler_poly(n, x)
+ 
+     def _eval_rewrite_as_Sum(self, n, x=None, **kwargs):
+@@ -1180,7 +1187,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class catalan(Function):
++class catalan(DefinedFunction):
+     r"""
+     Catalan numbers
+ 
+@@ -1326,7 +1333,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class genocchi(Function):
++class genocchi(DefinedFunction):
+     r"""
+     Genocchi numbers / Genocchi polynomials / Genocchi function
+ 
+@@ -1466,7 +1473,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class andre(Function):
++class andre(DefinedFunction):
+     r"""
+     Andre numbers / Andre function
+ 
+@@ -1581,7 +1588,7 @@
+ #----------------------------------------------------------------------------#
+ 
+ 
+-class partition(Function):
++class partition(DefinedFunction):
+     r"""
+     Partition numbers
+ 
+@@ -1631,8 +1638,25 @@
+         if self.args[0].is_nonnegative is True:
+             return True
+ 
++    def _eval_Mod(self, q):
++        """Ramanujan's congruences
+ 
+-class divisor_sigma(Function):
++        .. math::
++            p(5k + 4) &\\equiv 0 \\pmod 5 \\\\
++            p(7k + 5) &\\equiv 0 \\pmod 7 \\\\
++            p(11k + 6) &\\equiv 0 \\pmod{11}
++
++        """
++        n = self.args[0]
++        if n.is_integer is False:
++            return None
++        for a, m in ((4, 5), (5, 7), (6, 11)):
++            if q == m and ((n - a)/m).is_integer:
++                return S.Zero
++        return None
++
++
++class divisor_sigma(DefinedFunction):
+     r"""
+     Calculate the divisor function `\sigma_k(n)` for positive integer n
+ 
+@@ -1699,7 +1723,7 @@
+                 return Mul(*[cancel((p**(k*(e + 1)) - 1) / (p**k - 1)) for p, e in factorint(n).items()])
+ 
+ 
+-class udivisor_sigma(Function):
++class udivisor_sigma(DefinedFunction):
+     r"""
+     Calculate the unitary divisor function `\sigma_k^*(n)` for positive integer n
+ 
+@@ -1771,7 +1795,7 @@
+             return Mul(*[1+p**(k*e) for p, e in factorint(n).items()])
+ 
+ 
+-class legendre_symbol(Function):
++class legendre_symbol(DefinedFunction):
+     r"""
+     Returns the Legendre symbol `(a / p)`.
+ 
+@@ -1819,7 +1843,7 @@
+             return S(legendre(as_int(a), as_int(p)))
+ 
+ 
+-class jacobi_symbol(Function):
++class jacobi_symbol(DefinedFunction):
+     r"""
+     Returns the Jacobi symbol `(m / n)`.
+ 
+@@ -1890,7 +1914,7 @@
+             return S(jacobi(as_int(m), as_int(n)))
+ 
+ 
+-class kronecker_symbol(Function):
++class kronecker_symbol(DefinedFunction):
+     r"""
+     Returns the Kronecker symbol `(a / n)`.
+ 
+@@ -1929,7 +1953,7 @@
+             return S(kronecker(as_int(a), as_int(n)))
+ 
+ 
+-class mobius(Function):
++class mobius(DefinedFunction):
+     """
+     Mobius function maps natural number to {-1, 0, 1}
+ 
+@@ -2009,7 +2033,7 @@
+         return result
+ 
+ 
+-class primenu(Function):
++class primenu(DefinedFunction):
+     r"""
+     Calculate the number of distinct prime factors for a positive integer n.
+ 
+@@ -2061,7 +2085,7 @@
+             return S(len(factorint(n)))
+ 
+ 
+-class primeomega(Function):
++class primeomega(DefinedFunction):
+     r"""
+     Calculate the number of prime factors counting multiplicities for a
+     positive integer n.
+@@ -2114,7 +2138,7 @@
+             return S(sum(factorint(n).values()))
+ 
+ 
+-class totient(Function):
++class totient(DefinedFunction):
+     r"""
+     Calculate the Euler totient function phi(n)
+ 
+@@ -2164,7 +2188,7 @@
+             return S(prod(p**(k-1)*(p-1) for p, k in factorint(n).items()))
+ 
+ 
+-class reduced_totient(Function):
++class reduced_totient(DefinedFunction):
+     r"""
+     Calculate the Carmichael reduced totient function lambda(n)
+ 
+@@ -2222,7 +2246,7 @@
+             return S(lcm(t, *((p-1)*p**(k-1) for p, k in factorint(n).items())))
+ 
+ 
+-class primepi(Function):
++class primepi(DefinedFunction):
+     r""" Represents the prime counting function pi(n) = the number
+     of prime numbers less than or equal to n.
+ 
+@@ -2925,7 +2949,7 @@
+ #-----------------------------------------------------------------------------#
+ 
+ 
+-class motzkin(Function):
++class motzkin(DefinedFunction):
+     """
+     The nth Motzkin number is the number
+     of ways of drawing non-intersecting chords
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/complexes.py /app/sympy/functions/elementary/complexes.py
+--- /opt/pristine/sympy/functions/elementary/complexes.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/complexes.py	2026-12-14 17:59:41.000000000 +0000
+@@ -3,8 +3,8 @@
+ from sympy.core import S, Add, Mul, sympify, Symbol, Dummy, Basic
+ from sympy.core.expr import Expr
+ from sympy.core.exprtools import factor_terms
+-from sympy.core.function import (Function, Derivative, ArgumentIndexError,
+-    AppliedUndef, expand_mul, PoleError)
++from sympy.core.function import (DefinedFunction, Function, Derivative,
++    ArgumentIndexError, AppliedUndef, expand_mul, PoleError)
+ from sympy.core.logic import fuzzy_not, fuzzy_or
+ from sympy.core.numbers import pi, I, oo
+ from sympy.core.power import Pow
+@@ -17,7 +17,7 @@
+ ###############################################################################
+ 
+ 
+-class re(Function):
++class re(DefinedFunction):
+     """
+     Returns real part of expression. This function performs only
+     elementary analysis and so it will fail to decompose properly
+@@ -139,7 +139,7 @@
+             return True
+ 
+ 
+-class im(Function):
++class im(DefinedFunction):
+     """
+     Returns imaginary part of expression. This function performs only
+     elementary analysis and so it will fail to decompose properly more
+@@ -262,7 +262,7 @@
+ ############### SIGN, ABSOLUTE VALUE, ARGUMENT and CONJUGATION ################
+ ###############################################################################
+ 
+-class sign(Function):
++class sign(DefinedFunction):
+     """
+     Returns the complex sign of an expression:
+ 
+@@ -439,11 +439,14 @@
+     def _eval_rewrite_as_Abs(self, arg, **kwargs):
+         return Piecewise((0, Eq(arg, 0)), (arg / Abs(arg), True))
+ 
++    # ``rewrite('abs')`` should behave like ``rewrite(Abs)``
++    _eval_rewrite_as_abs = _eval_rewrite_as_Abs
++
+     def _eval_simplify(self, **kwargs):
+         return self.func(factor_terms(self.args[0]))  # XXX include doit?
+ 
+ 
+-class Abs(Function):
++class Abs(DefinedFunction):
+     """
+     Return the absolute value of the argument.
+ 
+@@ -693,7 +696,7 @@
+         return sqrt(arg*conjugate(arg))
+ 
+ 
+-class arg(Function):
++class arg(DefinedFunction):
+     r"""
+     Returns the argument (in radians) of a complex number. The argument is
+     evaluated in consistent convention with ``atan2`` where the branch-cut is
+@@ -817,7 +820,7 @@
+         return self._eval_as_leading_term(x, logx=logx, cdir=cdir)
+ 
+ 
+-class conjugate(Function):
++class conjugate(DefinedFunction):
+     """
+     Returns the *complex conjugate* [1]_ of an argument.
+     In mathematics, the complex conjugate of a complex number
+@@ -894,7 +897,7 @@
+         return self.args[0].is_algebraic
+ 
+ 
+-class transpose(Function):
++class transpose(DefinedFunction):
+     """
+     Linear map transposition.
+ 
+@@ -951,7 +954,7 @@
+         return self.args[0]
+ 
+ 
+-class adjoint(Function):
++class adjoint(DefinedFunction):
+     """
+     Conjugate transpose or Hermite conjugation.
+ 
+@@ -1017,7 +1020,7 @@
+ ###############################################################################
+ 
+ 
+-class polar_lift(Function):
++class polar_lift(DefinedFunction):
+     """
+     Lift argument to the Riemann surface of the logarithm, using the
+     standard branch.
+@@ -1102,7 +1105,7 @@
+         return Abs(self.args[0], evaluate=True)
+ 
+ 
+-class periodic_argument(Function):
++class periodic_argument(DefinedFunction):
+     r"""
+     Represent the argument on a quotient of the Riemann surface of the
+     logarithm. That is, given a period $P$, always return a value in
+@@ -1230,7 +1233,7 @@
+     return periodic_argument(arg, oo)
+ 
+ 
+-class principal_branch(Function):
++class principal_branch(DefinedFunction):
+     """
+     Represent a polar number reduced to its principal branch on a quotient
+     of the Riemann surface of the logarithm.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/exponential.py /app/sympy/functions/elementary/exponential.py
+--- /opt/pristine/sympy/functions/elementary/exponential.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/exponential.py	2026-12-14 17:59:41.000000000 +0000
+@@ -4,7 +4,8 @@
+ from sympy.core.add import Add
+ from sympy.core.cache import cacheit
+ from sympy.core.expr import Expr
+-from sympy.core.function import (Function, ArgumentIndexError, expand_log,
++from sympy.core.function import (DefinedFunction, Function,
++    ArgumentIndexError, expand_log,
+     expand_mul, FunctionClass, PoleError, expand_multinomial, expand_complex)
+ from sympy.core.logic import fuzzy_and, fuzzy_not, fuzzy_or
+ from sympy.core.mul import Mul
+@@ -32,7 +33,7 @@
+ # p.is_positive.]
+ 
+ 
+-class ExpBase(Function):
++class ExpBase(DefinedFunction):
+ 
+     unbranched = True
+     _singularities = (S.ComplexInfinity,)
+@@ -604,7 +605,7 @@
+         return (None, None) # simpler to check for than None
+ 
+ 
+-class log(Function):
++class log(DefinedFunction):
+     r"""
+     The natural logarithm function `\ln(x)` or `\log(x)`.
+ 
+@@ -1105,7 +1106,7 @@
+         return res
+ 
+ 
+-class LambertW(Function):
++class LambertW(DefinedFunction):
+     r"""
+     The Lambert W function $W(z)$ is defined as the inverse
+     function of $w \exp(w)$ [1]_.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/hyperbolic.py /app/sympy/functions/elementary/hyperbolic.py
+--- /opt/pristine/sympy/functions/elementary/hyperbolic.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/hyperbolic.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,6 +1,6 @@
+ from sympy.core import S, sympify, cacheit
+ from sympy.core.add import Add
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.logic import fuzzy_or, fuzzy_and, fuzzy_not, FuzzyBool
+ from sympy.core.numbers import I, pi, Rational
+ from sympy.core.symbol import Dummy
+@@ -103,7 +103,7 @@
+ ###############################################################################
+ 
+ 
+-class HyperbolicFunction(Function):
++class HyperbolicFunction(DefinedFunction):
+     """
+     Base class for hyperbolic functions.
+ 
+@@ -1197,7 +1197,7 @@
+ ############################# HYPERBOLIC INVERSES #############################
+ ###############################################################################
+ 
+-class InverseHyperbolicFunction(Function):
++class InverseHyperbolicFunction(DefinedFunction):
+     """Base class for inverse hyperbolic functions."""
+ 
+     pass
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/integers.py /app/sympy/functions/elementary/integers.py
+--- /opt/pristine/sympy/functions/elementary/integers.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/integers.py	2026-12-14 17:56:51.000000000 +0000
+@@ -5,7 +5,7 @@
+ 
+ from sympy.core import Add, S
+ from sympy.core.evalf import get_integer_part, PrecisionExhausted
+-from sympy.core.function import Function
++from sympy.core.function import Function, DefinedFunction
+ from sympy.core.logic import fuzzy_or
+ from sympy.core.numbers import Integer, int_valued
+ from sympy.core.relational import Gt, Lt, Ge, Le, Relational, is_eq
+@@ -18,13 +18,58 @@
+ ###############################################################################
+ 
+ 
+-class RoundFunction(Function):
++_INT_PART_SEARCH_LIMIT = 20
++
++
++def _integer_part(arg):
++    """Return ``n`` such that ``n < arg < n + 1``, if it can be determined
++    from the assumptions on ``arg``, else None.
++
++    The search walks outwards from zero so it is only useful for arguments
++    whose magnitude is known to be small; it bails out as soon as the sign of
++    ``arg - n`` cannot be decided.
++    """
++    if arg.is_positive:
++        n = 0
++    elif arg.is_negative:
++        n = -1
++    else:
++        return None
++    if any(s.is_integer for s in arg.free_symbols):
++        # Bounds that rely on a symbol being an integer are not used: the
++        # surrounding machinery (e.g. the limit algorithm, which replaces a
++        # symbol by its reciprocal) may present such a symbol outside the
++        # range where that assumption holds.
++        return None
++    for _ in range(_INT_PART_SEARCH_LIMIT):
++        if n >= 0:
++            d = arg - (n + 1)
++            if d.is_negative:
++                return Integer(n)
++            if not d.is_positive:
++                return None
++            n += 1
++        else:
++            d = arg - n
++            if d.is_positive:
++                return Integer(n)
++            if not d.is_negative:
++                return None
++            n -= 1
++    return None
++
++
++class RoundFunction(DefinedFunction):
+     """Abstract base class for rounding functions."""
+ 
+     args: tTuple[Expr]
+ 
+     @classmethod
+     def eval(cls, arg):
++        if getattr(arg, 'is_Matrix', False):
++            raise TypeError("Argument of %s() must be a scalar, got a matrix"
++                            % cls.__name__)
++
+         v = cls._eval_number(arg)
+         if v is not None:
+             return v
+@@ -77,6 +122,11 @@
+         elif isinstance(spart, (floor, ceiling)):
+             return ipart + spart
+         else:
++            # the value may still be pinned down between two consecutive
++            # integers by the assumptions on ``spart``
++            n = _integer_part(spart)
++            if n is not None:
++                return ipart + (n if cls._dir < 0 else n + 1)
+             return ipart + cls(spart, evaluate=False)
+ 
+     @classmethod
+@@ -220,7 +270,11 @@
+             if other.is_number and other.is_real:
+                 return self.args[0] >= ceiling(other)
+         if self.args[0] == other and other.is_real:
+-            return S.false
++            # floor(x) >= x is True exactly when x is an integer
++            if other.is_integer:
++                return S.true
++            if other.is_integer is False:
++                return S.false
+         if other is S.NegativeInfinity and self.is_finite:
+             return S.true
+ 
+@@ -248,7 +302,11 @@
+             if other.is_number and other.is_real:
+                 return self.args[0] < ceiling(other)
+         if self.args[0] == other and other.is_real:
+-            return S.false
++            # floor(x) < x is True exactly when x is not an integer
++            if other.is_integer:
++                return S.false
++            if other.is_integer is False:
++                return S.true
+         if other is S.Infinity and self.is_finite:
+             return S.true
+ 
+@@ -388,7 +446,11 @@
+             if other.is_number and other.is_real:
+                 return self.args[0] > floor(other)
+         if self.args[0] == other and other.is_real:
+-            return S.false
++            # ceiling(x) > x is True exactly when x is not an integer
++            if other.is_integer:
++                return S.false
++            if other.is_integer is False:
++                return S.true
+         if other is S.NegativeInfinity and self.is_finite:
+             return S.true
+ 
+@@ -416,7 +478,11 @@
+             if other.is_number and other.is_real:
+                 return self.args[0] <= floor(other)
+         if self.args[0] == other and other.is_real:
+-            return S.false
++            # ceiling(x) <= x is True exactly when x is an integer
++            if other.is_integer:
++                return S.true
++            if other.is_integer is False:
++                return S.false
+         if other is S.Infinity and self.is_finite:
+             return S.true
+ 
+@@ -428,7 +494,7 @@
+     return is_eq(lhs.rewrite(floor), rhs) or is_eq(lhs.rewrite(frac),rhs)
+ 
+ 
+-class frac(Function):
++class frac(DefinedFunction):
+     r"""Represents the fractional part of x
+ 
+     For real numbers it is defined [1]_ as
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/miscellaneous.py /app/sympy/functions/elementary/miscellaneous.py
+--- /opt/pristine/sympy/functions/elementary/miscellaneous.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/miscellaneous.py	2026-12-14 17:56:51.000000000 +0000
+@@ -3,7 +3,7 @@
+ from sympy.core.add import Add
+ from sympy.core.containers import Tuple
+ from sympy.core.operations import LatticeOp, ShortCircuit
+-from sympy.core.function import (Application, Lambda,
++from sympy.core.function import (DefinedFunction, Application, Lambda,
+     ArgumentIndexError)
+ from sympy.core.expr import Expr
+ from sympy.core.exprtools import factor_terms
+@@ -861,7 +861,7 @@
+         return fuzzy_or(a.is_negative for a in self.args)
+ 
+ 
+-class Rem(Function):
++class Rem(DefinedFunction):
+     """Returns the remainder when ``p`` is divided by ``q`` where ``p`` is finite
+     and ``q`` is not equal to zero. The result, ``p - int(p/q)*q``, has the same sign
+     as the divisor.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/piecewise.py /app/sympy/functions/elementary/piecewise.py
+--- /opt/pristine/sympy/functions/elementary/piecewise.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/piecewise.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,4 +1,5 @@
+ from sympy.core import S, Function, diff, Tuple, Dummy, Mul
++from sympy.core.function import DefinedFunction
+ from sympy.core.basic import Basic, as_Basic
+ from sympy.core.numbers import Rational, NumberSymbol, _illegal
+ from sympy.core.parameters import global_parameters
+@@ -61,7 +62,7 @@
+         return self.func(*[a.simplify(**kwargs) for a in self.args])
+ 
+ 
+-class Piecewise(Function):
++class Piecewise(DefinedFunction):
+     """
+     Represents a piecewise function.
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/elementary/trigonometric.py /app/sympy/functions/elementary/trigonometric.py
+--- /opt/pristine/sympy/functions/elementary/trigonometric.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/elementary/trigonometric.py	2026-12-14 17:59:22.000000000 +0000
+@@ -2,7 +2,8 @@
+ from sympy.core.add import Add
+ from sympy.core.cache import cacheit
+ from sympy.core.expr import Expr
+-from sympy.core.function import Function, ArgumentIndexError, PoleError, expand_mul
++from sympy.core.function import (Function, ArgumentIndexError, PoleError,
++                                expand_mul, DefinedFunction)
+ from sympy.core.logic import fuzzy_not, fuzzy_or, FuzzyBool, fuzzy_and
+ from sympy.core.mod import Mod
+ from sympy.core.numbers import Rational, pi, Integer, Float, equal_valued
+@@ -42,7 +43,7 @@
+ ###############################################################################
+ 
+ 
+-class TrigonometricFunction(Function):
++class TrigonometricFunction(DefinedFunction):
+     """Base class for trigonometric functions. """
+ 
+     unbranched = True
+@@ -1902,7 +1903,7 @@
+         return self.func(x0) if x0.is_finite else self
+ 
+ 
+-class sinc(Function):
++class sinc(DefinedFunction):
+     r"""
+     Represents an unnormalized sinc function:
+ 
+@@ -2026,7 +2027,7 @@
+ ###############################################################################
+ 
+ 
+-class InverseTrigonometricFunction(Function):
++class InverseTrigonometricFunction(DefinedFunction):
+     """Base class for inverse trigonometric functions."""
+     _singularities = (S.One, S.NegativeOne, S.Zero, S.ComplexInfinity)  # type: tTuple[Expr, ...]
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/bessel.py /app/sympy/functions/special/bessel.py
+--- /opt/pristine/sympy/functions/special/bessel.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/bessel.py	2026-12-14 17:59:22.000000000 +0000
+@@ -4,7 +4,8 @@
+ from sympy.core.add import Add
+ from sympy.core.cache import cacheit
+ from sympy.core.expr import Expr
+-from sympy.core.function import Function, ArgumentIndexError, _mexpand
++from sympy.core.function import (Function, ArgumentIndexError, _mexpand,
++                                DefinedFunction)
+ from sympy.core.logic import fuzzy_or, fuzzy_not
+ from sympy.core.numbers import Rational, pi, I
+ from sympy.core.power import Pow
+@@ -33,7 +34,7 @@
+ # o Add solvers to ode.py (or rather add solvers for the hypergeometric equation).
+ 
+ 
+-class BesselBase(Function):
++class BesselBase(DefinedFunction):
+     """
+     Abstract base class for Bessel-type functions.
+ 
+@@ -1344,7 +1345,7 @@
+     return roots
+ 
+ 
+-class AiryBase(Function):
++class AiryBase(DefinedFunction):
+     """
+     Abstract base class for Airy functions.
+ 
+@@ -2041,7 +2042,7 @@
+                     return S.Half * (sqrt(3)*(pf - S.One)*airyaiprime(newarg) + (pf + S.One)*airybiprime(newarg))
+ 
+ 
+-class marcumq(Function):
++class marcumq(DefinedFunction):
+     r"""
+     The Marcum Q-function.
+ 
+@@ -2146,7 +2147,7 @@
+         if all(arg.is_zero for arg in self.args):
+             return True
+ 
+-class _besseli(Function):
++class _besseli(DefinedFunction):
+     """
+     Helper function to make the $\\mathrm{besseli}(nu, z)$
+     function tractable for the Gruntz algorithm.
+@@ -2177,7 +2178,7 @@
+         return super()._eval_nseries(x, n, logx)
+ 
+ 
+-class _besselk(Function):
++class _besselk(DefinedFunction):
+     """
+     Helper function to make the $\\mathrm{besselk}(nu, z)$
+     function tractable for the Gruntz algorithm.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/beta_functions.py /app/sympy/functions/special/beta_functions.py
+--- /opt/pristine/sympy/functions/special/beta_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/beta_functions.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,11 +1,12 @@
+ from sympy.core import S
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.symbol import Dummy, uniquely_named_symbol
+ from sympy.functions.special.gamma_functions import gamma, digamma
+ from sympy.functions.combinatorial.numbers import catalan
+ from sympy.functions.elementary.complexes import conjugate
+ 
+ # See mpmath #569 and SymPy #20569
++
+ def betainc_mpmath_fix(a, b, x1, x2, reg=0):
+     from mpmath import betainc, mpf
+     if x1 == x2:
+@@ -17,7 +18,7 @@
+ ############################ COMPLETE BETA  FUNCTION ##########################
+ ###############################################################################
+ 
+-class beta(Function):
++class beta(DefinedFunction):
+     r"""
+     The beta integral is called the Eulerian integral of the first kind by
+     Legendre:
+@@ -170,7 +171,7 @@
+ ########################## INCOMPLETE BETA FUNCTION ###########################
+ ###############################################################################
+ 
+-class betainc(Function):
++class betainc(DefinedFunction):
+     r"""
+     The Generalized Incomplete Beta function is defined as
+ 
+@@ -279,7 +280,7 @@
+ #################### REGULARIZED INCOMPLETE BETA FUNCTION #####################
+ ###############################################################################
+ 
+-class betainc_regularized(Function):
++class betainc_regularized(DefinedFunction):
+     r"""
+     The Generalized Regularized Incomplete Beta function is given by
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/delta_functions.py /app/sympy/functions/special/delta_functions.py
+--- /opt/pristine/sympy/functions/special/delta_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/delta_functions.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,5 +1,5 @@
+ from sympy.core import S, diff
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.logic import fuzzy_not
+ from sympy.core.relational import Eq, Ne
+ from sympy.functions.elementary.complexes import im, sign
+@@ -14,7 +14,7 @@
+ ###############################################################################
+ 
+ 
+-class DiracDelta(Function):
++class DiracDelta(DefinedFunction):
+     r"""
+     The DiracDelta function and its derivatives.
+ 
+@@ -390,7 +390,7 @@
+ ###############################################################################
+ 
+ 
+-class Heaviside(Function):
++class Heaviside(DefinedFunction):
+     r"""
+     Heaviside step function.
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/elliptic_integrals.py /app/sympy/functions/special/elliptic_integrals.py
+--- /opt/pristine/sympy/functions/special/elliptic_integrals.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/elliptic_integrals.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,7 +1,7 @@
+ """ Elliptic Integrals. """
+ 
+ from sympy.core import S, pi, I, Rational
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.symbol import Dummy,uniquely_named_symbol
+ from sympy.functions.elementary.complexes import sign
+ from sympy.functions.elementary.hyperbolic import atanh
+@@ -10,7 +10,7 @@
+ from sympy.functions.special.gamma_functions import gamma
+ from sympy.functions.special.hyper import hyper, meijerg
+ 
+-class elliptic_k(Function):
++class elliptic_k(DefinedFunction):
+     r"""
+     The complete elliptic integral of the first kind, defined by
+ 
+@@ -100,7 +100,7 @@
+         return Integral(1/sqrt(1 - m*sin(t)**2), (t, 0, pi/2))
+ 
+ 
+-class elliptic_f(Function):
++class elliptic_f(DefinedFunction):
+     r"""
+     The Legendre incomplete elliptic integral of the first
+     kind, defined by
+@@ -185,7 +185,7 @@
+             return True
+ 
+ 
+-class elliptic_e(Function):
++class elliptic_e(DefinedFunction):
+     r"""
+     Called with two arguments $z$ and $m$, evaluates the
+     incomplete elliptic integral of the second kind, defined by
+@@ -307,7 +307,7 @@
+         return Integral(sqrt(1 - m*sin(t)**2), (t, 0, z))
+ 
+ 
+-class elliptic_pi(Function):
++class elliptic_pi(DefinedFunction):
+     r"""
+     Called with three arguments $n$, $z$ and $m$, evaluates the
+     Legendre incomplete elliptic integral of the third kind, defined by
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/error_functions.py /app/sympy/functions/special/error_functions.py
+--- /opt/pristine/sympy/functions/special/error_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/error_functions.py	2026-12-14 17:59:22.000000000 +0000
+@@ -4,7 +4,8 @@
+ from sympy.core import EulerGamma # Must be imported from core, not core.numbers
+ from sympy.core.add import Add
+ from sympy.core.cache import cacheit
+-from sympy.core.function import Function, ArgumentIndexError, expand_mul
++from sympy.core.function import (Function, ArgumentIndexError, expand_mul,
++                                DefinedFunction)
+ from sympy.core.logic import fuzzy_or
+ from sympy.core.numbers import I, pi, Rational, Integer
+ from sympy.core.relational import is_eq
+@@ -25,6 +26,7 @@
+ # TODO see the "Note:" in Ei
+ 
+ # Helper function
++
+ def real_to_real_as_real_imag(self, deep=True, **hints):
+     if self.args[0].is_extended_real:
+         if deep:
+@@ -46,7 +48,7 @@
+ ###############################################################################
+ 
+ 
+-class erf(Function):
++class erf(DefinedFunction):
+     r"""
+     The Gauss error function.
+ 
+@@ -285,7 +287,7 @@
+     as_real_imag = real_to_real_as_real_imag
+ 
+ 
+-class erfc(Function):
++class erfc(DefinedFunction):
+     r"""
+     Complementary Error Function.
+ 
+@@ -479,7 +481,7 @@
+         return S.One - erf(*self.args)._eval_aseries(n, args0, x, logx)
+ 
+ 
+-class erfi(Function):
++class erfi(DefinedFunction):
+     r"""
+     Imaginary error function.
+ 
+@@ -671,7 +673,7 @@
+         return super(erfi, self)._eval_aseries(n, args0, x, logx)
+ 
+ 
+-class erf2(Function):
++class erf2(DefinedFunction):
+     r"""
+     Two-argument error function.
+ 
+@@ -816,7 +818,7 @@
+     def _eval_is_zero(self):
+         return is_eq(*self.args)
+ 
+-class erfinv(Function):
++class erfinv(DefinedFunction):
+     r"""
+     Inverse Error Function. The erfinv function is defined as:
+ 
+@@ -992,7 +994,7 @@
+         return fuzzy_or([z.is_zero, is_eq(z, Integer(2))])
+ 
+ 
+-class erf2inv(Function):
++class erf2inv(DefinedFunction):
+     r"""
+     Two-argument Inverse error function. The erf2inv function is defined as:
+ 
+@@ -1089,7 +1091,7 @@
+ #################### EXPONENTIAL INTEGRALS ####################################
+ ###############################################################################
+ 
+-class Ei(Function):
++class Ei(DefinedFunction):
+     r"""
+     The classical exponential integral.
+ 
+@@ -1272,7 +1274,7 @@
+         return super(Ei, self)._eval_aseries(n, args0, x, logx)
+ 
+ 
+-class expint(Function):
++class expint(DefinedFunction):
+     r"""
+     Generalized exponential integral.
+ 
+@@ -1499,7 +1501,7 @@
+     return expint(1, z)
+ 
+ 
+-class li(Function):
++class li(DefinedFunction):
+     r"""
+     The classical logarithmic integral.
+ 
+@@ -1666,7 +1668,7 @@
+         if z.is_zero:
+             return True
+ 
+-class Li(Function):
++class Li(DefinedFunction):
+     r"""
+     The offset logarithmic integral.
+ 
+@@ -1762,7 +1764,7 @@
+ #################### TRIGONOMETRIC INTEGRALS ##################################
+ ###############################################################################
+ 
+-class TrigonometricIntegral(Function):
++class TrigonometricIntegral(DefinedFunction):
+     """ Base class for trigonometric integrals. """
+ 
+ 
+@@ -2324,7 +2326,7 @@
+ #################### FRESNEL INTEGRALS ########################################
+ ###############################################################################
+ 
+-class FresnelIntegral(Function):
++class FresnelIntegral(DefinedFunction):
+     """ Base class for the Fresnel integrals."""
+ 
+     unbranched = True
+@@ -2707,7 +2709,7 @@
+ ###############################################################################
+ 
+ 
+-class _erfs(Function):
++class _erfs(DefinedFunction):
+     """
+     Helper function to make the $\\mathrm{erf}(z)$ function
+     tractable for the Gruntz algorithm.
+@@ -2756,7 +2758,7 @@
+         return (S.One - erf(z))*exp(z**2)
+ 
+ 
+-class _eis(Function):
++class _eis(DefinedFunction):
+     """
+     Helper function to make the $\\mathrm{Ei}(z)$ and $\\mathrm{li}(z)$
+     functions tractable for the Gruntz algorithm.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/gamma_functions.py /app/sympy/functions/special/gamma_functions.py
+--- /opt/pristine/sympy/functions/special/gamma_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/gamma_functions.py	2026-12-14 17:59:22.000000000 +0000
+@@ -2,7 +2,8 @@
+ 
+ from sympy.core import Add, S, Dummy, expand_func
+ from sympy.core.expr import Expr
+-from sympy.core.function import Function, ArgumentIndexError, PoleError
++from sympy.core.function import (Function, ArgumentIndexError, PoleError,
++                                DefinedFunction)
+ from sympy.core.logic import fuzzy_and, fuzzy_not
+ from sympy.core.numbers import Rational, pi, oo, I
+ from sympy.core.power import Pow
+@@ -31,7 +32,7 @@
+ ############################ COMPLETE GAMMA FUNCTION ##########################
+ ###############################################################################
+ 
+-class gamma(Function):
++class gamma(DefinedFunction):
+     r"""
+     The gamma function
+ 
+@@ -219,7 +220,7 @@
+ ################## LOWER and UPPER INCOMPLETE GAMMA FUNCTIONS #################
+ ###############################################################################
+ 
+-class lowergamma(Function):
++class lowergamma(DefinedFunction):
+     r"""
+     The lower incomplete gamma function.
+ 
+@@ -395,7 +396,7 @@
+             return True
+ 
+ 
+-class uppergamma(Function):
++class uppergamma(DefinedFunction):
+     r"""
+     The upper incomplete gamma function.
+ 
+@@ -561,7 +562,7 @@
+ ###################### POLYGAMMA and LOGGAMMA FUNCTIONS #######################
+ ###############################################################################
+ 
+-class polygamma(Function):
++class polygamma(DefinedFunction):
+     r"""
+     The function ``polygamma(n, z)`` returns ``log(gamma(z)).diff(n + 1)``.
+ 
+@@ -862,7 +863,7 @@
+         return Expr._from_mpmath(res, prec)
+ 
+ 
+-class loggamma(Function):
++class loggamma(DefinedFunction):
+     r"""
+     The ``loggamma`` function implements the logarithm of the
+     gamma function (i.e., $\log\Gamma(x)$).
+@@ -1057,7 +1058,7 @@
+             raise ArgumentIndexError(self, argindex)
+ 
+ 
+-class digamma(Function):
++class digamma(DefinedFunction):
+     r"""
+     The ``digamma`` function is the first derivative of the ``loggamma``
+     function
+@@ -1151,7 +1152,7 @@
+ 
+ 
+ 
+-class trigamma(Function):
++class trigamma(DefinedFunction):
+     r"""
+     The ``trigamma`` function is the second derivative of the ``loggamma``
+     function
+@@ -1252,7 +1253,7 @@
+ ###############################################################################
+ 
+ 
+-class multigamma(Function):
++class multigamma(DefinedFunction):
+     r"""
+     The multivariate gamma function is a generalization of the gamma function
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/hyper.py /app/sympy/functions/special/hyper.py
+--- /opt/pristine/sympy/functions/special/hyper.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/hyper.py	2026-12-14 17:59:22.000000000 +0000
+@@ -4,7 +4,8 @@
+ from sympy.core import S, Mod
+ from sympy.core.add import Add
+ from sympy.core.expr import Expr
+-from sympy.core.function import Function, Derivative, ArgumentIndexError
++from sympy.core.function import (Function, Derivative, ArgumentIndexError,
++                                DefinedFunction)
+ 
+ from sympy.core.containers import Tuple
+ from sympy.core.mul import Mul
+@@ -68,7 +69,7 @@
+     return TupleArg(*[unpolarify(x) for x in v])
+ 
+ 
+-class TupleParametersBase(Function):
++class TupleParametersBase(DefinedFunction):
+     """ Base class that takes care of differentiation, when some of
+         the arguments are actually tuples. """
+     # This is not deduced automatically since there are Tuples as arguments.
+@@ -793,7 +794,7 @@
+         return not self.free_symbols
+ 
+ 
+-class HyperRep(Function):
++class HyperRep(DefinedFunction):
+     """
+     A base class for "hyper representation functions".
+ 
+@@ -1126,7 +1127,7 @@
+     def _expr_big_minus(cls, a, z, n):
+         return -1/sqrt(1 + 1/z)*sinh(2*a*asinh(sqrt(z)) + 2*a*pi*I*n)
+ 
+-class appellf1(Function):
++class appellf1(DefinedFunction):
+     r"""
+     This is the Appell hypergeometric function of two variables as:
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/mathieu_functions.py /app/sympy/functions/special/mathieu_functions.py
+--- /opt/pristine/sympy/functions/special/mathieu_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/mathieu_functions.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,12 +1,12 @@
+ """ This module contains the Mathieu functions.
+ """
+ 
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.functions.elementary.miscellaneous import sqrt
+ from sympy.functions.elementary.trigonometric import sin, cos
+ 
+ 
+-class MathieuBase(Function):
++class MathieuBase(DefinedFunction):
+     """
+     Abstract base class for Mathieu functions.
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/polynomials.py /app/sympy/functions/special/polynomials.py
+--- /opt/pristine/sympy/functions/special/polynomials.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/polynomials.py	2026-12-14 17:56:51.000000000 +0000
+@@ -7,7 +7,7 @@
+ """
+ 
+ from sympy.core import Rational
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.singleton import S
+ from sympy.core.symbol import Dummy
+ from sympy.functions.combinatorial.factorials import binomial, factorial, RisingFactorial
+@@ -25,7 +25,7 @@
+ _x = Dummy('x')
+ 
+ 
+-class OrthogonalPolynomial(Function):
++class OrthogonalPolynomial(DefinedFunction):
+     """Base class for orthogonal polynomials.
+     """
+ 
+@@ -684,7 +684,7 @@
+         return self._eval_rewrite_as_Sum(n, x, **kwargs)
+ 
+ 
+-class chebyshevt_root(Function):
++class chebyshevt_root(DefinedFunction):
+     r"""
+     ``chebyshev_root(n, k)`` returns the $k$th root (indexed from zero) of
+     the $n$th Chebyshev polynomial of the first kind; that is, if
+@@ -725,7 +725,7 @@
+         return cos(S.Pi*(2*k + 1)/(2*n))
+ 
+ 
+-class chebyshevu_root(Function):
++class chebyshevu_root(DefinedFunction):
+     r"""
+     ``chebyshevu_root(n, k)`` returns the $k$th root (indexed from zero) of the
+     $n$th Chebyshev polynomial of the second kind; that is, if $0 \le k < n$,
+@@ -886,7 +886,7 @@
+         return self._eval_rewrite_as_Sum(n, x, **kwargs)
+ 
+ 
+-class assoc_legendre(Function):
++class assoc_legendre(DefinedFunction):
+     r"""
+     ``assoc_legendre(n, m, x)`` gives $P_n^m(x)$, where $n$ and $m$ are
+     the degree and order or an expression which is related to the nth
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/singularity_functions.py /app/sympy/functions/special/singularity_functions.py
+--- /opt/pristine/sympy/functions/special/singularity_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/singularity_functions.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,5 +1,5 @@
+ from sympy.core import S, oo, diff
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.logic import fuzzy_not
+ from sympy.core.relational import Eq
+ from sympy.functions.elementary.complexes import im
+@@ -11,7 +11,7 @@
+ ###############################################################################
+ 
+ 
+-class SingularityFunction(Function):
++class SingularityFunction(DefinedFunction):
+     r"""
+     Singularity functions are a class of discontinuous functions.
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/spherical_harmonics.py /app/sympy/functions/special/spherical_harmonics.py
+--- /opt/pristine/sympy/functions/special/spherical_harmonics.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/spherical_harmonics.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,5 +1,5 @@
+ from sympy.core.expr import Expr
+-from sympy.core.function import Function, ArgumentIndexError
++from sympy.core.function import Function, ArgumentIndexError, DefinedFunction
+ from sympy.core.numbers import I, pi
+ from sympy.core.singleton import S
+ from sympy.core.symbol import Dummy
+@@ -12,7 +12,7 @@
+ 
+ _x = Dummy("x")
+ 
+-class Ynm(Function):
++class Ynm(DefinedFunction):
+     r"""
+     Spherical harmonics defined as
+ 
+@@ -264,7 +264,7 @@
+     return conjugate(Ynm(n, m, theta, phi))
+ 
+ 
+-class Znm(Function):
++class Znm(DefinedFunction):
+     r"""
+     Real spherical harmonics defined as
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/tensor_functions.py /app/sympy/functions/special/tensor_functions.py
+--- /opt/pristine/sympy/functions/special/tensor_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/tensor_functions.py	2026-12-14 17:56:51.000000000 +0000
+@@ -1,7 +1,7 @@
+ from math import prod
+ 
+ from sympy.core import S, Integer
+-from sympy.core.function import Function
++from sympy.core.function import Function, DefinedFunction
+ from sympy.core.logic import fuzzy_not
+ from sympy.core.relational import Ne
+ from sympy.core.sorting import default_sort_key
+@@ -39,7 +39,7 @@
+     # converting factorial(i) to int is slightly faster
+ 
+ 
+-class LeviCivita(Function):
++class LeviCivita(DefinedFunction):
+     """
+     Represent the Levi-Civita symbol.
+ 
+@@ -87,7 +87,7 @@
+         return eval_levicivita(*self.args)
+ 
+ 
+-class KroneckerDelta(Function):
++class KroneckerDelta(DefinedFunction):
+     """
+     The discrete, or Kronecker, delta function.
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/functions/special/zeta_functions.py /app/sympy/functions/special/zeta_functions.py
+--- /opt/pristine/sympy/functions/special/zeta_functions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/functions/special/zeta_functions.py	2026-12-14 17:59:22.000000000 +0000
+@@ -2,7 +2,8 @@
+ 
+ from sympy.core.add import Add
+ from sympy.core.cache import cacheit
+-from sympy.core.function import ArgumentIndexError, expand_mul, Function
++from sympy.core.function import (ArgumentIndexError, expand_mul, Function,
++                                DefinedFunction)
+ from sympy.core.numbers import pi, I, Integer
+ from sympy.core.relational import Eq
+ from sympy.core.singleton import S
+@@ -21,7 +22,7 @@
+ ###############################################################################
+ 
+ 
+-class lerchphi(Function):
++class lerchphi(DefinedFunction):
+     r"""
+     Lerch transcendent (Lerch phi function).
+ 
+@@ -219,7 +220,7 @@
+ ###############################################################################
+ 
+ 
+-class polylog(Function):
++class polylog(DefinedFunction):
+     r"""
+     Polylogarithm function.
+ 
+@@ -391,7 +392,7 @@
+ ###############################################################################
+ 
+ 
+-class zeta(Function):
++class zeta(DefinedFunction):
+     r"""
+     Hurwitz zeta function (or Riemann zeta function).
+ 
+@@ -582,7 +583,7 @@
+         return super(zeta, self)._eval_as_leading_term(x, logx=logx, cdir=cdir)
+ 
+ 
+-class dirichlet_eta(Function):
++class dirichlet_eta(DefinedFunction):
+     r"""
+     Dirichlet eta function.
+ 
+@@ -665,7 +666,7 @@
+             return self.rewrite(zeta)._eval_evalf(prec)
+ 
+ 
+-class riemann_xi(Function):
++class riemann_xi(DefinedFunction):
+     r"""
+     Riemann Xi function.
+ 
+@@ -704,7 +705,7 @@
+         return s*(s - 1)*gamma(s/2)*zeta(s)/(2*pi**(s/2))
+ 
+ 
+-class stieltjes(Function):
++class stieltjes(DefinedFunction):
+     r"""
+     Represents Stieltjes constants, $\gamma_{k}$ that occur in
+     Laurent Series expansion of the Riemann zeta function.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/matrices/expressions/blockmatrix.py /app/sympy/matrices/expressions/blockmatrix.py
+--- /opt/pristine/sympy/matrices/expressions/blockmatrix.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/matrices/expressions/blockmatrix.py	2026-12-14 16:59:07.000000000 +0000
+@@ -195,6 +195,13 @@
+         M = M.transpose()
+         return BlockMatrix(M)
+ 
++    def _eval_conjugate(self):
++        # Conjugate all the individual matrices; the block structure is
++        # unchanged since conjugation is not a transposition
++        matrices = [matrix.conjugate() for matrix in self.blocks]
++        M = Matrix(self.blockshape[0], self.blockshape[1], matrices)
++        return BlockMatrix(M)
++
+     def _eval_trace(self):
+         if self.rowblocksizes == self.colblocksizes:
+             blocks = [self.blocks[i, i] for i in range(self.blockshape[0])]
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/matrices/expressions/hadamard.py /app/sympy/matrices/expressions/hadamard.py
+--- /opt/pristine/sympy/matrices/expressions/hadamard.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/matrices/expressions/hadamard.py	2026-12-14 16:59:07.000000000 +0000
+@@ -96,6 +96,13 @@
+         from sympy.matrices.expressions.transpose import transpose
+         return HadamardProduct(*list(map(transpose, self.args)))
+ 
++    def _eval_adjoint(self):
++        from sympy.functions.elementary.complexes import adjoint
++        return HadamardProduct(*list(map(adjoint, self.args)))
++
++    def _eval_conjugate(self):
++        return HadamardProduct(*[arg.conjugate() for arg in self.args])
++
+     def doit(self, **hints):
+         expr = self.func(*(i.doit(**hints) for i in self.args))
+         # Check for explicit matrices:
+@@ -420,6 +427,15 @@
+         from sympy.matrices.expressions.transpose import transpose
+         return HadamardPower(transpose(self.base), self.exp)
+ 
++    def _eval_adjoint(self):
++        from sympy.functions.elementary.complexes import adjoint
++        if self.exp.is_real:
++            return HadamardPower(adjoint(self.base), self.exp)
++
++    def _eval_conjugate(self):
++        if self.exp.is_real:
++            return HadamardPower(self.base.conjugate(), self.exp)
++
+     def _eval_derivative(self, x):
+         dexp = self.exp.diff(x)
+         logbase = self.base.applyfunc(log)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/matrices/expressions/matadd.py /app/sympy/matrices/expressions/matadd.py
+--- /opt/pristine/sympy/matrices/expressions/matadd.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/matrices/expressions/matadd.py	2026-12-14 16:58:45.000000000 +0000
+@@ -88,6 +88,9 @@
+     def _eval_adjoint(self):
+         return MatAdd(*[adjoint(arg) for arg in self.args]).doit()
+ 
++    def _eval_conjugate(self):
++        return MatAdd(*[arg.conjugate() for arg in self.args]).doit()
++
+     def _eval_trace(self):
+         from .trace import trace
+         return Add(*[trace(arg) for arg in self.args]).doit()
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/matrices/expressions/matexpr.py /app/sympy/matrices/expressions/matexpr.py
+--- /opt/pristine/sympy/matrices/expressions/matexpr.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/matrices/expressions/matexpr.py	2026-12-14 17:01:00.000000000 +0000
+@@ -18,6 +18,12 @@
+ from sympy.utilities.misc import filldedent
+ 
+ 
++def _is_zero_matrix(expr):
++    """Return True if ``expr`` is known to be a zero matrix."""
++    return bool(getattr(expr, 'is_ZeroMatrix', False)) or \
++        getattr(expr, 'is_zero_matrix', None) is True
++
++
+ def _sympifyit(arg, retval=None):
+     # This version of _sympifyit sympifies MutableMatrix objects
+     def deco(func):
+@@ -222,6 +228,30 @@
+         from sympy.matrices.expressions.adjoint import Adjoint
+         return Adjoint(self)
+ 
++    def _eval_is_hermitian(self):
++        # A matrix expression is hermitian when it is structurally equal to
++        # its own adjoint.
++        if self.is_square is False:
++            return False
++        if self.is_square is None:
++            return None
++        adj = self.adjoint()
++        if adj == self:
++            return True
++        if _is_zero_matrix((adj - self).doit().expand()):
++            return True
++        return None
++
++    def _eval_is_antihermitian(self):
++        if self.is_square is False:
++            return False
++        if self.is_square is None:
++            return None
++        adj = self.adjoint()
++        if adj == -self or _is_zero_matrix((adj + self).doit().expand()):
++            return True
++        return None
++
+     def _eval_derivative_n_times(self, x, n):
+         return Basic._eval_derivative_n_times(self, x, n)
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/matrices/expressions/matmul.py /app/sympy/matrices/expressions/matmul.py
+--- /opt/pristine/sympy/matrices/expressions/matmul.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/matrices/expressions/matmul.py	2026-12-14 16:58:45.000000000 +0000
+@@ -165,6 +165,16 @@
+     def _eval_adjoint(self):
+         return MatMul(*[adjoint(arg) for arg in self.args[::-1]]).doit()
+ 
++    def _eval_conjugate(self):
++        """Complex conjugation of matrix multiplication.
++
++        Conjugation does not reverse the order of the factors:
++        `\\overline{A B} = \\overline{A}\\ \\overline{B}`
++        """
++        coeff, matrices = self.as_coeff_matrices()
++        return MatMul(
++            coeff.conjugate(), *[arg.conjugate() for arg in matrices]).doit()
++
+     def _eval_trace(self):
+         factor, mmul = self.as_coeff_mmul()
+         if factor != 1:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/matrices/expressions/transpose.py /app/sympy/matrices/expressions/transpose.py
+--- /opt/pristine/sympy/matrices/expressions/transpose.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/matrices/expressions/transpose.py	2026-12-14 17:49:07.000000000 +0000
+@@ -29,15 +29,15 @@
+     is_Transpose = True
+ 
+     def doit(self, **hints):
++        from sympy.functions.elementary.complexes import transpose as _transpose
+         arg = self.arg
+         if hints.get('deep', True) and isinstance(arg, Basic):
+             arg = arg.doit(**hints)
+-        _eval_transpose = getattr(arg, '_eval_transpose', None)
+-        if _eval_transpose is not None:
+-            result = _eval_transpose()
+-            return result if result is not None else Transpose(arg)
+-        else:
++        if getattr(arg, '_eval_transpose', None) is None:
+             return Transpose(arg)
++        # Use the generic ``transpose`` so that non-matrix operands (e.g. a
++        # quantum operator) are handled the same way as by ``Adjoint.doit``.
++        return _transpose(arg)
+ 
+     @property
+     def arg(self):
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/ntheory/__init__.py /app/sympy/ntheory/__init__.py
+--- /opt/pristine/sympy/ntheory/__init__.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/ntheory/__init__.py	2026-12-14 16:54:56.000000000 +0000
+@@ -26,7 +26,7 @@
+ from .digits import count_digits, digits, is_palindromic
+ from .egyptian_fraction import egyptian_fraction
+ from .ecm import ecm
+-from .qs import qs
++from .qs import qs, qs_factor
+ __all__ = [
+     'nextprime', 'prevprime', 'prime', 'primepi', 'primerange', 'randprime',
+     'Sieve', 'sieve', 'primorial', 'cycle_length', 'composite', 'compositepi',
+@@ -63,5 +63,5 @@
+ 
+     'ecm',
+ 
+-    'qs',
++    'qs', 'qs_factor',
+ ]
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/ntheory/factor_.py /app/sympy/ntheory/factor_.py
+--- /opt/pristine/sympy/ntheory/factor_.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/ntheory/factor_.py	2026-12-14 17:30:08.000000000 +0000
+@@ -3,6 +3,7 @@
+ """
+ 
+ from collections import defaultdict
++from collections.abc import MutableMapping
+ import math
+ 
+ from sympy.core.containers import Dict
+@@ -504,28 +505,68 @@
+     """
+     if isinstance(n, Rational) and not n.is_Integer:
+         p, q = n.as_numer_denom()
+-        if p is S.One:
+-            pp = perfect_power(q)
++        if p.is_negative:
++            pp = perfect_power(-n, candidates=candidates, big=big,
++                               factor=factor)
+             if pp:
+-                pp = (n.func(1, pp[0]), pp[1])
++                b, e = pp
++                if e % 2:
++                    return -b, e
++            return False
++        # ``n = (a/b)**e`` requires that the numerator and the denominator
++        # share the exponent ``e``
++        num, den = int(p), int(q)
++        e_max = 0
++        for v in (num, den):
++            if v == 1:
++                continue
++            r = perfect_power(v, big=True, factor=factor)
++            if not r:
++                return False
++            e_max = r[1] if not e_max else math.gcd(e_max, r[1])
++        if e_max <= 1:
++            return False
++        if candidates is not None:
++            cand = sorted({as_int(c) for c in candidates
++                           if c > 1 and e_max % c == 0})
++            if not cand:
++                return False
++            e = cand[-1] if big else cand[0]
++        elif big:
++            e = e_max
+         else:
+-            pp = perfect_power(p)
+-            if pp:
+-                num, e = pp
+-                pq = perfect_power(q, [e])
+-                if pq:
+-                    den, _ = pq
+-                    pp = n.func(num, den), e
+-        return pp
++            e = next(c for c in primerange(2, e_max + 1) if e_max % c == 0)
++        return n.func(int(iroot(num, e)[0]), int(iroot(den, e)[0])), e
+ 
+     n = as_int(n)
+     if n < 0:
++        if candidates is not None:
++            # only odd exponents can give a negative perfect power
++            candidates = [e for e in candidates if e % 2]
++            if not candidates:
++                return False
++            pp = perfect_power(-n, candidates=candidates, big=big,
++                               factor=factor)
++            if pp:
++                return -pp[0], pp[1]
++            return False
+         pp = perfect_power(-n)
+-        if pp:
+-            b, e = pp
+-            if e % 2:
+-                return -b, e
+-        return False
++        if not pp:
++            return False
++        b, e = pp
++        # the largest exponent for -n is the largest odd divisor of e
++        odd = e
++        while odd % 2 == 0:
++            odd //= 2
++        if odd == 1:
++            return False
++        if not big:
++            # the smallest (prime) odd exponent
++            for q in primerange(3, odd + 1):
++                if odd % q == 0:
++                    odd = q
++                    break
++        return -(b**(e//odd)), odd
+ 
+     if candidates is None and big:
+         return _perfect_power(n)
+@@ -608,6 +649,152 @@
+     return False
+ 
+ 
++class FactorCache(MutableMapping):
++    """A cache of prime factors of integers.
++
++    Explanation
++    ===========
++
++    ``FactorCache`` is a mutable mapping from an integer ``n`` to one of its
++    prime factors.  Repeatedly dividing out the stored factor (and looking the
++    quotient up again) recovers the whole factorization of ``n``, which is how
++    :func:`~.factorint` reuses work it has already done.
++
++    Only prime factors may be stored, i.e. the value stored against ``n`` has
++    to be a prime number dividing ``n``:
++
++    >>> from sympy.ntheory.factor_ import FactorCache
++    >>> cache = FactorCache()
++    >>> cache[100] = 5
++    >>> cache[100]
++    5
++    >>> cache[100] = 4
++    Traceback (most recent call last):
++    ...
++    ValueError: 4 is not a prime factor of 100
++
++    The :meth:`add` method stores a whole factorization, given as the list of
++    the distinct prime factors of ``n`` in decreasing order:
++
++    >>> cache.cache_clear()
++    >>> cache.add(100, [5, 2])
++    >>> sorted(cache.items())
++    [(4, 2), (100, 5)]
++
++    The number of entries can be bounded with :attr:`maxsize` (``None`` means
++    that the cache is unbounded).  When the cache is full the oldest entries
++    are discarded:
++
++    >>> cache.maxsize = 1
++    >>> sorted(cache.items())
++    [(4, 2)]
++
++    """
++
++    def __init__(self, maxsize=None):
++        self._cache: dict[int, int] = {}
++        self._maxsize = None
++        self.maxsize = maxsize
++
++    @property
++    def maxsize(self):
++        """Maximum number of entries held, or None if unbounded."""
++        return self._maxsize
++
++    @maxsize.setter
++    def maxsize(self, value):
++        if value is not None:
++            value = as_int(value)
++            if value < 0:
++                raise ValueError("maxsize must be nonnegative or None")
++        self._maxsize = value
++        self._trim()
++
++    def _trim(self):
++        if self._maxsize is None:
++            return
++        cache = self._cache
++        while len(cache) > self._maxsize:
++            # ``dict`` preserves insertion order, so this is the oldest entry
++            del cache[next(iter(cache))]
++
++    def __getitem__(self, n):
++        return self._cache[as_int(n)]
++
++    def __setitem__(self, n, p):
++        n = as_int(n)
++        p = as_int(p)
++        if p <= 1 or n % p or not isprime(p):
++            raise ValueError("%s is not a prime factor of %s" % (p, n))
++        if self._maxsize == 0:
++            return
++        self._cache[n] = p
++        self._trim()
++
++    def __delitem__(self, n):
++        del self._cache[as_int(n)]
++
++    def __contains__(self, n):
++        try:
++            n = as_int(n)
++        except (ValueError, TypeError):
++            return False
++        return n in self._cache
++
++    def __iter__(self):
++        return iter(list(self._cache))
++
++    def __len__(self):
++        return len(self._cache)
++
++    def __repr__(self):
++        return "%s(%r)" % (type(self).__name__, self._cache)
++
++    def cache_clear(self):
++        """Remove every entry from the cache."""
++        self._cache.clear()
++
++    def add(self, n, factors):
++        """Store the factorization of ``n`` given by ``factors``.
++
++        ``factors`` is the list of the distinct prime factors of ``n`` in
++        decreasing order.  Each prime is stored against whatever is left of
++        ``n`` once the larger primes have been divided out.
++
++        Examples
++        ========
++
++        >>> from sympy.ntheory.factor_ import FactorCache
++        >>> cache = FactorCache()
++        >>> cache.add(100, [5, 2])
++        >>> sorted(cache.items())
++        [(4, 2), (100, 5)]
++
++        """
++        n = as_int(n)
++        for p in factors:
++            p = as_int(p)
++            self[n] = p
++            n = remove(n, p)[0]
++
++    def _add_trusted(self, n, factors):
++        """Like :meth:`add` but without checking that the factors are prime.
++
++        This is used internally by :func:`factorint`, which is known to return
++        prime factors.
++        """
++        if self._maxsize == 0:
++            return
++        cache = self._cache
++        for p in factors:
++            cache[n] = p
++            n = remove(n, p)[0]
++        self._trim()
++
++
++factor_cache = FactorCache()
++
++
+ def pollard_rho(n, s=2, a=1, retries=5, seed=1234, max_steps=None, F=None):
+     r"""
+     Use Pollard's rho method to try to extract a nontrivial factor
+@@ -1197,6 +1384,25 @@
+     smoothness, smoothness_p, divisors
+ 
+     """
++    factors = _factorint(n, limit=limit, use_trial=use_trial,
++                         use_rho=use_rho, use_pm1=use_pm1, use_ecm=use_ecm,
++                         verbose=verbose, visual=visual, multiple=multiple)
++    if limit is None and not multiple and isinstance(factors, dict):
++        # remember what was found so that the work need not be repeated
++        try:
++            m = as_int(n)
++        except (ValueError, TypeError):
++            m = None
++        if m is not None and m > 1:
++            primes = sorted((p for p in factors if p > 1), reverse=True)
++            if primes:
++                factor_cache._add_trusted(m, primes)
++    return factors
++
++
++def _factorint(n, limit=None, use_trial=True, use_rho=True, use_pm1=True,
++              use_ecm=True, verbose=False, visual=None, multiple=False):
++    """Core of :func:`factorint`; see there for documentation."""
+     if isinstance(n, Dict):
+         n = dict(n)
+     if multiple:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/ntheory/qs.py /app/sympy/ntheory/qs.py
+--- /opt/pristine/sympy/ntheory/qs.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/ntheory/qs.py	2026-12-14 16:55:53.000000000 +0000
+@@ -1,7 +1,9 @@
+ from sympy.core.random import _randint
+-from sympy.external.gmpy import gcd, invert, sqrt as isqrt
++from sympy.external.gmpy import gcd, invert, remove, sqrt as isqrt
+ from sympy.ntheory.residue_ntheory import _sqrt_mod_prime_power
+ from sympy.ntheory import isprime
++from sympy.ntheory.factor_ import _perfect_power
++from sympy.utilities.misc import as_int
+ from math import log, sqrt
+ 
+ 
+@@ -85,6 +87,11 @@
+     factor_base = []
+     idx_1000, idx_5000 = None, None
+     for prime in sieve.primerange(1, prime_bound):
++        if n % prime == 0:
++            # ``prime`` divides ``n`` so ``x**2 = n mod prime`` has the
++            # single (degenerate) root 0 and the prime is of no use for
++            # sieving; such primes are removed from ``n`` beforehand.
++            continue
+         if pow(n, (prime - 1) // 2, prime) == 1:
+             if prime > 1000 and idx_1000 is None:
+                 idx_1000 = len(factor_base) - 1
+@@ -206,6 +213,35 @@
+     return g
+ 
+ 
++def _generate_polynomial(N, M, factor_base, idx_1000, idx_5000, seed=None):
++    """Yield sieve polynomials indefinitely.
++
++    The first polynomial of a family is built by
++    :func:`_initialize_first_polynomial` and the remaining
++    ``2**(len(B) - 1) - 1`` polynomials of the family are obtained cheaply with
++    :func:`_initialize_ith_poly`.  Once a family is exhausted a new one (with a
++    new leading coefficient ``a``) is started.
++
++    Parameters
++    ==========
++
++    N : number to be factored
++    M : sieve interval
++    factor_base : factor_base primes
++    idx_1000 : index of prime number in the factor_base near 1000
++    idx_5000 : index of prime number in the factor_base near to 5000
++    seed : seed of the random number generator used to pick ``a``
++    """
++    randint = _randint(seed)
++    while True:
++        g, B = _initialize_first_polynomial(
++            N, M, factor_base, idx_1000, idx_5000,
++            seed=randint(0, 2**30) if seed is not None else None)
++        yield g
++        for i in range(1, 2**(len(B) - 1)):
++            g = _initialize_ith_poly(N, factor_base, i, g, B)
++            yield g
++
+ def _gen_sieve_array(M, factor_base):
+     """Sieve Stage of the Quadratic Sieve. For every prime in the factor_base
+     that does not divide the coefficient `a` we add log_p over the sieve_array
+@@ -434,8 +470,122 @@
+     return gcd(u - v, N)
+ 
+ 
++def _qs_split(N, prime_bound, M, ERROR_TERM=25, seed=1234):
++    """Return a nontrivial factor of the composite number ``N``.
++
++    ``N`` must not be a perfect power and must have no prime factor below
++    ``prime_bound``.
++
++    Parameters
++    ==========
++
++    N : Number to be split
++    prime_bound : upper bound for primes in the factor base
++    M : Sieve Interval
++    ERROR_TERM : Error term for checking smoothness
++    seed : generate pseudo prime numbers
++    """
++    ERROR_TERM *= 2**10
++    idx_1000, idx_5000, factor_base = _generate_factor_base(prime_bound, N)
++    if not factor_base:
++        raise ValueError("prime_bound is too small to factor %s" % N)
++    smooth_relations = []
++    partial_relations = {}
++    threshold = 5*len(factor_base) // 100
++    required = len(factor_base) + threshold
++    polynomials = _generate_polynomial(
++        N, M, factor_base, idx_1000, idx_5000, seed)
++    while True:
++        for poly in polynomials:
++            sieve_array = _gen_sieve_array(M, factor_base)
++            s_rel, p_f = _trial_division_stage(
++                N, M, factor_base, sieve_array, poly, partial_relations,
++                ERROR_TERM)
++            smooth_relations += s_rel
++            for factor in p_f:
++                if 1 < factor < N:
++                    return int(factor)
++            if len(smooth_relations) >= required:
++                break
++        matrix = _build_matrix(smooth_relations)
++        dependent_row, mark, gauss_matrix = _gauss_mod_2(matrix)
++        for index in range(len(dependent_row)):
++            factor = _find_factor(dependent_row, mark, gauss_matrix, index,
++                                  smooth_relations, N)
++            if 1 < factor < N:
++                return int(factor)
++        # not enough relations to find a nontrivial congruence: keep sieving
++        required = len(smooth_relations) + max(10, len(factor_base) // 10)
++
++
++def qs_factor(N, prime_bound, M, ERROR_TERM=25, seed=1234):
++    """Performs factorization using Self-Initializing Quadratic Sieve.
++
++    Unlike :func:`qs`, which returns a set of factors, this returns the
++    complete factorization of ``N`` as a dict mapping each prime factor to
++    its multiplicity.
++
++    Parameters
++    ==========
++
++    N : Number to be Factored
++    prime_bound : upper bound for primes in the factor base
++    M : Sieve Interval
++    ERROR_TERM : Error term for checking smoothness
++    seed : generate pseudo prime numbers
++
++    Examples
++    ========
++
++    >>> from sympy.ntheory import qs_factor
++    >>> qs_factor(1009 * 100003, 2000, 10000)
++    {1009: 1, 100003: 1}
++
++    See Also
++    ========
++
++    qs
++
++    """
++    N = as_int(N)
++    if N < 1:
++        raise ValueError("N should be a positive integer")
++    prime_bound = as_int(prime_bound)
++    factors: dict[int, int] = {}
++    if N == 1:
++        return factors
++
++    # Remove the small prime factors.  Doing so is necessary because the
++    # sieve needs ``N`` to be coprime to every prime of the factor base.
++    from sympy.ntheory.generate import sieve
++    for prime in sieve.primerange(2, prime_bound):
++        if N % prime == 0:
++            N, e = remove(N, prime)
++            factors[prime] = e
++            if N == 1:
++                return factors
++
++    stack = [(N, 1)]
++    while stack:
++        n, e = stack.pop()
++        if n == 1:
++            continue
++        if isprime(n):
++            factors[n] = factors.get(n, 0) + e
++            continue
++        pp = _perfect_power(n)
++        if pp:
++            stack.append((int(pp[0]), e*pp[1]))
++            continue
++        f = _qs_split(n, prime_bound, M, ERROR_TERM, seed)
++        stack.append((f, e))
++        stack.append((n//f, e))
++    return factors
++
++
+ def qs(N, prime_bound, M, ERROR_TERM=25, seed=1234):
+     """Performs factorization using Self-Initializing Quadratic Sieve.
++
+     In SIQS, let N be a number to be factored, and this N should not be a
+     perfect power. If we find two integers such that ``X**2 = Y**2 modN`` and
+     ``X != +-Y modN``, then `gcd(X + Y, N)` will reveal a proper factor of N.
+@@ -455,7 +605,6 @@
+     prime_bound : upper bound for primes in the factor base
+     M : Sieve Interval
+     ERROR_TERM : Error term for checking smoothness
+-    threshold : Extra smooth relations for factorization
+     seed : generate pseudo prime numbers
+ 
+     Examples
+@@ -467,45 +616,15 @@
+     >>> qs(9804659461513846513, 2000, 10000)
+     {4641991, 2112166839943}
+ 
++    See Also
++    ========
++
++    qs_factor
++
+     References
+     ==========
+ 
+     .. [1] https://pdfs.semanticscholar.org/5c52/8a975c1405bd35c65993abf5a4edb667c1db.pdf
+     .. [2] https://www.rieselprime.de/ziki/Self-initializing_quadratic_sieve
+     """
+-    ERROR_TERM*=2**10
+-    idx_1000, idx_5000, factor_base = _generate_factor_base(prime_bound, N)
+-    smooth_relations = []
+-    ith_poly = 0
+-    partial_relations = {}
+-    proper_factor = set()
+-    threshold = 5*len(factor_base) // 100
+-    while True:
+-        if ith_poly == 0:
+-            ith_sieve_poly, B_array = _initialize_first_polynomial(N, M, factor_base, idx_1000, idx_5000)
+-        else:
+-            ith_sieve_poly = _initialize_ith_poly(N, factor_base, ith_poly, ith_sieve_poly, B_array)
+-        ith_poly += 1
+-        if ith_poly >= 2**(len(B_array) - 1): # time to start with a new sieve polynomial
+-            ith_poly = 0
+-        sieve_array = _gen_sieve_array(M, factor_base)
+-        s_rel, p_f = _trial_division_stage(N, M, factor_base, sieve_array, ith_sieve_poly, partial_relations, ERROR_TERM)
+-        smooth_relations += s_rel
+-        proper_factor |= p_f
+-        if len(smooth_relations) >= len(factor_base) + threshold:
+-            break
+-    matrix = _build_matrix(smooth_relations)
+-    dependent_row, mark, gauss_matrix = _gauss_mod_2(matrix)
+-    N_copy = N
+-    for index in range(len(dependent_row)):
+-        factor = _find_factor(dependent_row, mark, gauss_matrix, index, smooth_relations, N)
+-        if factor > 1 and factor < N:
+-            proper_factor.add(factor)
+-            while(N_copy % factor == 0):
+-                N_copy //= factor
+-            if isprime(N_copy):
+-                proper_factor.add(N_copy)
+-                break
+-            if(N_copy == 1):
+-                break
+-    return proper_factor
++    return set(qs_factor(N, prime_bound, M, ERROR_TERM, seed))
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/ntheory/residue_ntheory.py /app/sympy/ntheory/residue_ntheory.py
+--- /opt/pristine/sympy/ntheory/residue_ntheory.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/ntheory/residue_ntheory.py	2026-12-14 16:53:13.000000000 +0000
+@@ -1626,6 +1626,13 @@
+     """
+     from math import sqrt, log
+     n, a, b = as_int(n), as_int(a), as_int(b)
++    if n < 1:
++        raise ValueError("n should be a positive integer")
++    if n == 1:
++        # everything is 0 modulo 1, so b**0 == a
++        return 0
++    a %= n
++    b %= n
+     if order is None:
+         # Compute the order and its factoring in one pass
+         # order = totient(n), factors = factorint(order)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/parsing/sympy_parser.py /app/sympy/parsing/sympy_parser.py
+--- /opt/pristine/sympy/parsing/sympy_parser.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/parsing/sympy_parser.py	2026-12-14 16:48:21.000000000 +0000
+@@ -1071,6 +1071,8 @@
+ 
+     code = stringify_expr(s, local_dict, global_dict, _transformations)
+ 
++    _check_comparisons(code)
++
+     if not evaluate:
+         code = compile(evaluateFalse(code), '<string>', 'eval') # type: ignore
+ 
+@@ -1087,6 +1089,30 @@
+         raise e from ValueError(f"Error from parse_expr with transformed code: {code!r}")
+ 
+ 
++#: Python comparison operators that have no SymPy counterpart
++_unsupported_comparisons = {
++    ast.In: 'in',
++    ast.NotIn: 'not in',
++    ast.Is: 'is',
++    ast.IsNot: 'is not',
++}
++
++
++def _check_comparisons(code: str):
++    """Raise ``ValueError`` if ``code`` uses a comparison SymPy cannot handle."""
++    try:
++        tree = ast.parse(code)
++    except SyntaxError:
++        return
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Compare):
++            for op in node.ops:
++                name = _unsupported_comparisons.get(type(op))
++                if name is not None:
++                    raise ValueError(
++                        "'%s' comparisons are not supported by SymPy" % name)
++
++
+ def evaluateFalse(s: str):
+     """
+     Replaces operators with the SymPy equivalent and sets evaluate=False.
+@@ -1108,7 +1134,7 @@
+         ast.Div: 'Mul',
+         ast.BitOr: 'Or',
+         ast.BitAnd: 'And',
+-        ast.BitXor: 'Not',
++        ast.BitXor: 'Xor',
+     }
+     functions = (
+         'Abs', 'im', 're', 'sign', 'arg', 'conjugate',
+@@ -1128,17 +1154,31 @@
+         ast.Eq: 'Eq'
+     }
+     def visit_Compare(self, node):
+-        if node.ops[0].__class__ in self.relational_operators:
+-            sympy_class = self.relational_operators[node.ops[0].__class__]
+-            right = self.visit(node.comparators[0])
+-            left = self.visit(node.left)
+-            new_node = ast.Call(
+-                func=ast.Name(id=sympy_class, ctx=ast.Load()),
++        if not all(op.__class__ in self.relational_operators
++                   for op in node.ops):
++            return node
++        # a chained comparison such as ``a < b <= c`` is the conjunction of
++        # the individual comparisons
++        left = self.visit(node.left)
++        comparisons = []
++        for op, comparator in zip(node.ops, node.comparators):
++            right = self.visit(comparator)
++            comparisons.append(ast.Call(
++                func=ast.Name(id=self.relational_operators[op.__class__],
++                              ctx=ast.Load()),
+                 args=[left, right],
+-                keywords=[ast.keyword(arg='evaluate', value=ast.Constant(value=False))]
+-            )
+-            return new_node
+-        return node
++                keywords=[ast.keyword(arg='evaluate',
++                                      value=ast.Constant(value=False))]
++            ))
++            left = right
++        if len(comparisons) == 1:
++            return comparisons[0]
++        return ast.Call(
++            func=ast.Name(id='And', ctx=ast.Load()),
++            args=comparisons,
++            keywords=[ast.keyword(arg='evaluate',
++                                  value=ast.Constant(value=False))]
++        )
+ 
+     def flatten(self, args, func):
+         result = []
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/polys/constructor.py /app/sympy/polys/constructor.py
+--- /opt/pristine/sympy/polys/constructor.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/polys/constructor.py	2026-12-14 17:04:18.000000000 +0000
+@@ -7,6 +7,7 @@
+ from sympy.polys.domains import ZZ, QQ, ZZ_I, QQ_I, EX
+ from sympy.polys.domains.complexfield import ComplexField
+ from sympy.polys.domains.realfield import RealField
++from sympy.polys.polyerrors import PolynomialError
+ from sympy.polys.polyoptions import build_options
+ from sympy.polys.polyutils import parallel_dict_from_basic
+ from sympy.utilities import public
+@@ -138,7 +139,12 @@
+         numers.append(numer)
+         denoms.append(denom)
+ 
+-    polys, gens = parallel_dict_from_basic(numers + denoms)  # XXX: sorting
++    try:
++        polys, gens = parallel_dict_from_basic(numers + denoms)  # XXX: sorting
++    except PolynomialError:
++        # e.g. non-commutative expressions cannot be put in polynomial form,
++        # so the expression domain has to be used instead
++        return None
+     if not gens:
+         return None
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/polys/galoistools.py /app/sympy/polys/galoistools.py
+--- /opt/pristine/sympy/polys/galoistools.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/polys/galoistools.py	2026-12-14 17:16:38.000000000 +0000
+@@ -2276,13 +2276,16 @@
+     .. [1] https://en.wikipedia.org/wiki/Linear_congruence_theorem
+ 
+     """
+-    from sympy.polys.polytools import gcdex
++    from sympy.core.intfunc import igcdex
++    a, b, m = int(a), int(b), int(m)
+     if a % m == 0:
+         if b % m == 0:
+             return list(range(m))
+         else:
+             return []
+-    r, _, g = gcdex(a, m)
++    # exact integer arithmetic: the polynomial ``gcdex`` is both slower and
++    # unnecessary here
++    r, _, g = igcdex(a, m)
+     if b % g != 0:
+         return []
+     return [(r * b // g + t * m // g) % m for t in range(g)]
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/c.py /app/sympy/printing/c.py
+--- /opt/pristine/sympy/printing/c.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/c.py	2026-12-14 16:13:01.000000000 +0000
+@@ -47,6 +47,7 @@
+     "atan2": "atan2",
+     "exp": "exp",
+     "log": "log",
++    "log10": "log10",
+     "sinh": "sinh",
+     "cosh": "cosh",
+     "tanh": "tanh",
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/julia.py /app/sympy/printing/julia.py
+--- /opt/pristine/sympy/printing/julia.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/julia.py	2026-12-14 16:13:25.000000000 +0000
+@@ -25,7 +25,7 @@
+                    "asin", "acos", "atan", "acot", "asec", "acsc",
+                    "sinh", "cosh", "tanh", "coth", "sech", "csch",
+                    "asinh", "acosh", "atanh", "acoth", "asech", "acsch",
+-                   "sinc", "atan2", "sign", "floor", "log", "exp",
++                   "atan2", "sign", "floor", "log", "exp",
+                    "cbrt", "sqrt", "erf", "erfc", "erfi",
+                    "factorial", "gamma", "digamma", "trigamma",
+                    "polygamma", "beta",
+@@ -188,6 +188,12 @@
+             divsym = '/' if all(bi.is_number for bi in b) else './'
+             return "%s %s (%s)" % (sign + multjoin(a, a_str), divsym, multjoin(b, b_str))
+ 
++    def _print_sinc(self, expr):
++        # Julia's ``sinc`` is the normalized cardinal sine,
++        # ``sinc(x) = sin(pi*x)/(pi*x)``, while SymPy's ``sinc`` is
++        # ``sin(x)/x``, so the argument has to be scaled by ``pi``.
++        return "sinc(%s)" % self._print(expr.args[0]/S.Pi)
++
+     def _print_Relational(self, expr):
+         lhs_code = self._print(expr.lhs)
+         rhs_code = self._print(expr.rhs)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/latex.py /app/sympy/printing/latex.py
+--- /opt/pristine/sympy/printing/latex.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/latex.py	2026-12-14 17:31:22.000000000 +0000
+@@ -168,6 +168,7 @@
+         "max": None,
+         "diff_operator": "d",
+         "adjoint_style": "dagger",
++        "disable_split_super_sub": False,
+     }
+ 
+     def __init__(self, settings=None):
+@@ -903,8 +904,12 @@
+             mindful of undercores in the name
+         '''
+         func = self._deal_with_super_sub(func)
+-        superscriptidx = func.find("^")
+-        subscriptidx = func.find("_")
++        if self._settings['disable_split_super_sub']:
++            # ``^`` and ``_`` have been escaped, so there are no scripts
++            superscriptidx = subscriptidx = -1
++        else:
++            superscriptidx = func.find("^")
++            subscriptidx = func.find("_")
+         if func in accepted_latex_functions:
+             name = r"\%s" % func
+         elif len(func) == 1 or func.startswith('\\') or subscriptidx == 1 or superscriptidx == 1:
+@@ -1631,6 +1636,13 @@
+     _print_RandomSymbol = _print_Symbol
+ 
+     def _deal_with_super_sub(self, string: str, style='plain') -> str:
++        if self._settings['disable_split_super_sub']:
++            # Keep ``^`` and ``_`` as literal characters instead of
++            # interpreting them as super- and subscript markers.
++            name = string.replace('_', r'\_').replace('^', r'\^')
++            if style == 'bold':
++                name = "\\mathbf{{{}}}".format(name)
++            return name
+         if '{' in string:
+             name, supers, subs = string, [], []
+         else:
+@@ -1816,6 +1828,14 @@
+                                                    PRECEDENCE['Mul'],
+                                                    strict=True))
+ 
++    def _print_DotProduct(self, expr):
++        args = expr.args
++        prec = PRECEDENCE['Mul']
++        parens = self.parenthesize
++
++        return r' \cdot '.join(
++            (parens(arg, prec, strict=True) for arg in args))
++
+     def _print_HadamardProduct(self, expr):
+         args = expr.args
+         prec = PRECEDENCE['Pow']
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/mathematica.py /app/sympy/printing/mathematica.py
+--- /opt/pristine/sympy/printing/mathematica.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/mathematica.py	2026-12-14 16:13:42.000000000 +0000
+@@ -310,6 +310,12 @@
+ 
+     _print_MinMaxBase = _print_Function
+ 
++    def _print_atan2(self, expr):
++        # Mathematica's two-argument ``ArcTan[x, y]`` takes the arguments in
++        # the opposite order to SymPy's ``atan2(y, x)``.
++        y, x = expr.args
++        return "ArcTan[%s, %s]" % (self._print(x), self._print(y))
++
+     def _print_LambertW(self, expr):
+         if len(expr.args) == 1:
+             return "ProductLog[{}]".format(self._print(expr.args[0]))
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/mathml.py /app/sympy/printing/mathml.py
+--- /opt/pristine/sympy/printing/mathml.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/mathml.py	2026-12-14 16:15:50.000000000 +0000
+@@ -38,8 +38,19 @@
+         "root_notation": True,
+         "symbol_names": {},
+         "mul_symbol_mathml_numbers": '&#xB7;',
++        "disable_split_super_sub": False,
+     }
+ 
++    def _split_super_sub(self, name):
++        """Split ``name`` into a name with super- and subscripts.
++
++        Splitting is skipped (and the whole name returned as-is) when the
++        ``disable_split_super_sub`` setting is enabled.
++        """
++        if self._settings.get('disable_split_super_sub', False):
++            return name, [], []
++        return split_super_sub(name)
++
+     def __init__(self, settings=None):
+         Printer.__init__(self, settings)
+         from xml.dom.minidom import Document, Text
+@@ -373,7 +384,7 @@
+             else:
+                 return s
+ 
+-        name, supers, subs = split_super_sub(sym.name)
++        name, supers, subs = self._split_super_sub(sym.name)
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]
+         subs = [translate(sub) for sub in subs]
+@@ -939,7 +950,7 @@
+             else:
+                 return s
+ 
+-        name, supers, subs = split_super_sub(sym.name)
++        name, supers, subs = self._split_super_sub(sym.name)
+         name = translate(name)
+         supers = [translate(sup) for sup in supers]
+         subs = [translate(sub) for sub in subs]
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/numpy.py /app/sympy/printing/numpy.py
+--- /opt/pristine/sympy/printing/numpy.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/numpy.py	2026-12-14 16:15:01.000000000 +0000
+@@ -241,6 +241,11 @@
+     def _print_MatrixBase(self, expr):
+         func = self.known_functions.get(expr.__class__.__name__, None)
+         if func is None:
++            if 0 in expr.shape:
++                # ``numpy.array([])`` would lose the shape information
++                return "%s(%s)" % (
++                    self._module_format(self._module + '.zeros'),
++                    self._print(tuple(expr.shape)))
+             func = self._module_format(self._module + '.array')
+         return "%s(%s)" % (func, self._print(expr.tolist()))
+ 
+@@ -256,12 +261,17 @@
+                                  self._print(expr.args[0].tolist()))
+ 
+     def _print_NDimArray(self, expr):
+-        if len(expr.shape) == 1:
+-            return self._module + '.array(' + self._print(expr.args[0]) + ')'
+-        if len(expr.shape) == 2:
+-            return self._print(expr.tomatrix())
+-        # Should be possible to extend to more dimensions
+-        return super()._print_not_supported(self, expr)
++        shape = tuple(expr.shape)
++        if 0 in shape:
++            # ``numpy.array([])`` would lose the shape information
++            return "%s(%s)" % (self._module_format(self._module + '.zeros'),
++                               self._print(shape))
++        if not shape:
++            # a rank-0 array holds a single scalar
++            return "%s(%s)" % (self._module_format(self._module + '.array'),
++                               self._print(expr[()]))
++        return "%s(%s)" % (self._module_format(self._module + '.array'),
++                           self._print(expr.tolist()))
+ 
+     _add = "add"
+     _einsum = "einsum"
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/precedence.py /app/sympy/printing/precedence.py
+--- /opt/pristine/sympy/printing/precedence.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/precedence.py	2026-12-14 17:08:08.000000000 +0000
+@@ -115,6 +115,21 @@
+ }
+ 
+ 
++def _undef_mro(item):
++    """MRO of ``item`` with any user-chosen class names dropped.
++
++    The class of an applied undefined function (one created by the user with
++    ``Function('name')``) is named after the function, so its name must not be
++    looked up among the names of the classes SymPy knows about: a function
++    called ``Add`` is not an :class:`~.Add`.
++    """
++    mro = type(item).mro()
++    for pos, cls in enumerate(mro):
++        if cls.__name__ == 'AppliedUndef':
++            return mro[pos:]
++    return mro
++
++
+ def precedence(item):
+     """Returns the precedence of a given object.
+ 
+@@ -123,7 +138,7 @@
+     if hasattr(item, "precedence"):
+         return item.precedence
+     if not isinstance(item, type):
+-        for i in type(item).mro():
++        for i in _undef_mro(item):
+             n = i.__name__
+             if n in PRECEDENCE_FUNCTIONS:
+                 return PRECEDENCE_FUNCTIONS[n](item)
+@@ -167,7 +182,7 @@
+     if isinstance(item, UnevaluatedExpr):
+         return precedence_traditional(item.args[0])
+ 
+-    n = item.__class__.__name__
++    n = _undef_mro(item)[0].__name__
+     if n in PRECEDENCE_TRADITIONAL:
+         return PRECEDENCE_TRADITIONAL[n]
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/pycode.py /app/sympy/printing/pycode.py
+--- /opt/pristine/sympy/printing/pycode.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/pycode.py	2026-12-14 16:17:54.000000000 +0000
+@@ -121,6 +121,11 @@
+     def _declare_number_const(self, name, value):
+         return "%s = %s" % (name, value)
+ 
++    def _print_Not(self, expr):
++        PREC = precedence(expr)
++        return "%s %s" % (self._operators['not'],
++                          self.parenthesize(expr.args[0], PREC))
++
+     def _module_format(self, fqn, register=True):
+         parts = fqn.split('.')
+         if register and len(parts) > 1:
+@@ -253,7 +258,10 @@
+                 i=self._print(i),
+                 a=self._print(a),
+                 b=self._print(b))
+-            for i, a, b in expr.limits)
++            # The last limit of a ``Sum`` is the outermost summation, so the
++            # generator's loops have to be emitted in reverse order (an inner
++            # limit may refer to an outer summation index).
++            for i, a, b in reversed(expr.limits))
+         return '(builtins.sum({function} {loops}))'.format(
+             function=self._print(expr.function),
+             loops=' '.join(loops))
+@@ -555,10 +563,6 @@
+         return '(0.0 if {e} == 0 else {f}(1, {e}))'.format(
+             f=self._module_format('math.copysign'), e=self._print(e.args[0]))
+ 
+-    def _print_Not(self, expr):
+-        PREC = precedence(expr)
+-        return self._operators['not'] + self.parenthesize(expr.args[0], PREC)
+-
+     def _print_IndexedBase(self, expr):
+         return expr.name
+ 
+@@ -764,6 +768,92 @@
+     setattr(MpmathPrinter, '_print_%s' % k, _print_known_const)
+ 
+ 
++_known_functions_cmath = {
++    'acos': 'acos',
++    'acosh': 'acosh',
++    'asin': 'asin',
++    'asinh': 'asinh',
++    'atan': 'atan',
++    'atanh': 'atanh',
++    'cos': 'cos',
++    'cosh': 'cosh',
++    'exp': 'exp',
++    'isinf': 'isinf',
++    'isnan': 'isnan',
++    'ln': 'log',
++    'log': 'log',
++    'log10': 'log10',
++    'sin': 'sin',
++    'sinh': 'sinh',
++    'Sqrt': 'sqrt',
++    'tan': 'tan',
++    'tanh': 'tanh',
++    'arg': 'phase',
++}
++_known_constants_cmath = {
++    'Exp1': 'e',
++    'Pi': 'pi',
++    'E': 'e',
++    'Infinity': 'inf',
++    'NaN': 'nan',
++}
++
++
++class CmathPrinter(PythonCodePrinter):
++    """
++    Printer targeting the C math library's complex functions.
++
++    These are the functions exposed in Python by the standard library's
++    ``cmath`` module, which is a thin wrapper around ``<complex.h>``.  Unlike
++    the plain :class:`PythonCodePrinter`, which emits calls into ``math`` and
++    therefore only works on the real line, the code emitted here is valid for
++    complex arguments.
++    """
++    printmethod = "_cmathcode"
++
++    language = "Python with cmath"
++
++    _kf = dict(chain(
++        _known_functions.items(),
++        [(k, 'cmath.' + v) for k, v in _known_functions_cmath.items()]
++    ))
++    _kc = {k: 'cmath.' + v for k, v in _known_constants_cmath.items()}
++
++    def _print_Pow(self, expr, rational=False):
++        return self._hprint_Pow(expr, rational=rational, sqrt='cmath.sqrt')
++
++    def _print_re(self, expr):
++        return '(%s).real' % self._print(expr.args[0])
++
++    def _print_im(self, expr):
++        return '(%s).imag' % self._print(expr.args[0])
++
++    def _print_conjugate(self, expr):
++        return '(%s).conjugate()' % self._print(expr.args[0])
++
++    def _print_sign(self, expr):
++        arg, = expr.args
++        return '(0 if {0} == 0 else {0}/abs({0}))'.format(self._print(arg))
++
++
++for k in CmathPrinter._kf:
++    setattr(CmathPrinter, '_print_%s' % k, _print_known_func)
++
++for k in _known_constants_cmath:
++    setattr(CmathPrinter, '_print_%s' % k, _print_known_const)
++
++# ``cmath`` does not provide everything that ``math`` does, so the printing
++# methods inherited from ``PythonCodePrinter`` have to be invalidated for the
++# functions and constants that are missing.
++for k in _known_functions_math:
++    if k not in CmathPrinter._kf:
++        setattr(CmathPrinter, '_print_%s' % k, CodePrinter._print_not_supported)
++
++for k in _known_constants_math:
++    if k not in CmathPrinter._kc:
++        setattr(CmathPrinter, '_print_%s' % k, CodePrinter._print_not_supported)
++
++
+ class SymPyPrinter(AbstractPythonCodePrinter):
+ 
+     language = "Python with SymPy"
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/pytorch.py /app/sympy/printing/pytorch.py
+--- /opt/pristine/sympy/printing/pytorch.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/pytorch.py	2026-12-14 16:18:45.000000000 +0000
+@@ -0,0 +1,246 @@
++"""
++PyTorch code printer.
++
++This module provides :class:`TorchPrinter`, a code printer that renders SymPy
++expressions as calls into the `PyTorch <https://pytorch.org>`_ tensor library,
++together with the convenience function :func:`torch_code`.
++"""
++
++from collections.abc import Iterable
++
++from sympy.core.mul import Mul
++from sympy.core.singleton import S
++from sympy.codegen.cfunctions import Sqrt
++from sympy.external import import_module
++from sympy.printing.precedence import PRECEDENCE
++from sympy.printing.pycode import AbstractPythonCodePrinter, ArrayPrinter
++import sympy
++
++torch = import_module('torch')
++
++
++class TorchPrinter(ArrayPrinter, AbstractPythonCodePrinter):
++    """
++    Printer that emits PyTorch code.
++
++    It handles vectorized piecewise functions, logical operators, max/min and
++    relational operators.
++    """
++    printmethod = "_torchcode"
++
++    mapping = {
++        sympy.Abs: "torch.abs",
++        sympy.sign: "torch.sign",
++        sympy.ceiling: "torch.ceil",
++        sympy.floor: "torch.floor",
++        sympy.log: "torch.log",
++        sympy.exp: "torch.exp",
++        Sqrt: "torch.sqrt",
++        sympy.cos: "torch.cos",
++        sympy.acos: "torch.acos",
++        sympy.sin: "torch.sin",
++        sympy.asin: "torch.asin",
++        sympy.tan: "torch.tan",
++        sympy.atan: "torch.atan",
++        sympy.atan2: "torch.atan2",
++        sympy.cosh: "torch.cosh",
++        sympy.acosh: "torch.acosh",
++        sympy.sinh: "torch.sinh",
++        sympy.asinh: "torch.asinh",
++        sympy.tanh: "torch.tanh",
++        sympy.atanh: "torch.atanh",
++
++        sympy.re: "torch.real",
++        sympy.im: "torch.imag",
++        sympy.arg: "torch.angle",
++
++        sympy.erf: "torch.erf",
++        sympy.erfc: "torch.erfc",
++        sympy.loggamma: "torch.lgamma",
++        sympy.digamma: "torch.digamma",
++
++        sympy.Eq: "torch.eq",
++        sympy.Ne: "torch.ne",
++        sympy.StrictGreaterThan: "torch.gt",
++        sympy.StrictLessThan: "torch.lt",
++        sympy.LessThan: "torch.le",
++        sympy.GreaterThan: "torch.ge",
++
++        sympy.And: "torch.logical_and",
++        sympy.Or: "torch.logical_or",
++        sympy.Not: "torch.logical_not",
++        sympy.Max: "torch.maximum",
++        sympy.Min: "torch.minimum",
++
++        # Matrices
++        sympy.MatAdd: "torch.add",
++        sympy.HadamardProduct: "torch.mul",
++        sympy.Trace: "torch.trace",
++        sympy.Determinant: "torch.linalg.det",
++    }
++
++    _default_settings = dict(
++        AbstractPythonCodePrinter._default_settings,
++        torch_version=None,
++        requires_grad=False,
++        dtype=None,
++    )
++
++    def __init__(self, settings=None):
++        super().__init__(settings)
++
++        version = self._settings['torch_version']
++        if version is None and torch:
++            version = torch.__version__
++        self.torch_version = version
++
++    def _print_Function(self, expr):
++        op = self.mapping.get(type(expr), None)
++        if op is None:
++            return super()._print_Basic(expr)
++        children = [self._print(arg) for arg in expr.args]
++        if len(children) == 1:
++            return "%s(%s)" % (
++                self._module_format(op),
++                children[0]
++            )
++        else:
++            return self._expand_fold_binary_op(op, children)
++
++    _print_Expr = _print_Function
++    _print_Application = _print_Function
++    _print_MatrixExpr = _print_Function
++    # TODO: a better class structure would avoid this mess:
++    _print_Relational = _print_Function
++    _print_Not = _print_Function
++    _print_And = _print_Function
++    _print_Or = _print_Function
++    _print_HadamardProduct = _print_Function
++    _print_Trace = _print_Function
++    _print_Determinant = _print_Function
++
++    def _print_Inverse(self, expr):
++        op = self._module_format('torch.linalg.inv')
++        return "{}({})".format(op, self._print(expr.arg))
++
++    def _print_Transpose(self, expr):
++        op = self._module_format('torch.transpose')
++        return "{}({}, -2, -1)".format(op, self._print(expr.arg))
++
++    def _print_Derivative(self, expr):
++        variables = expr.variables
++        if any(isinstance(i, Iterable) for i in variables):
++            raise NotImplementedError(
++                "derivation by multiple variables is not supported")
++
++        def unfold(expr, args):
++            if not args:
++                return self._print(expr)
++            return "%s(%s, %s)[0]" % (
++                self._module_format("torch.autograd.grad"),
++                unfold(expr, args[:-1]),
++                self._print(args[-1]),
++            )
++        return unfold(expr.expr, variables)
++
++    def _print_Piecewise(self, expr):
++        from sympy.functions.elementary.piecewise import Piecewise
++        e, cond = expr.args[0].args
++        if len(expr.args) == 1:
++            return '{}({}, {}, {})'.format(
++                self._module_format("torch.where"),
++                self._print(cond),
++                self._print(e),
++                0)
++
++        return '{}({}, {}, {})'.format(
++            self._module_format("torch.where"),
++            self._print(cond),
++            self._print(e),
++            self._print(Piecewise(*expr.args[1:])))
++
++    def _print_Pow(self, expr):
++        base, exp = expr.args
++        if expr.exp == S.Half:
++            return "{}({})".format(
++                self._module_format("torch.sqrt"), self._print(base))
++        return "{}({}, {})".format(
++            self._module_format("torch.pow"),
++            self._print(base), self._print(exp))
++
++    def _tensor_options(self):
++        options = []
++        dtype = self._settings['dtype']
++        if dtype is not None:
++            if not isinstance(dtype, str):
++                dtype = str(dtype)
++            if not dtype.startswith('torch.'):
++                dtype = 'torch.' + dtype
++            options.append("dtype=%s" % self._module_format(dtype))
++        if self._settings['requires_grad']:
++            options.append("requires_grad=True")
++        return options
++
++    def _print_MatrixBase(self, expr):
++        data = "[" + ", ".join(
++            ["[" + ", ".join([self._print(j) for j in i]) + "]"
++             for i in expr.tolist()]) + "]"
++        args = [data] + self._tensor_options()
++        return "%s(%s)" % (
++            self._module_format("torch.tensor"),
++            ", ".join(args),
++        )
++
++    def _print_MatMul(self, expr):
++        from sympy.matrices.expressions import MatrixExpr
++        mat_args = [arg for arg in expr.args if isinstance(arg, MatrixExpr)]
++        args = [arg for arg in expr.args if arg not in mat_args]
++        if args:
++            return "%s*%s" % (
++                self.parenthesize(Mul.fromiter(args), PRECEDENCE["Mul"]),
++                self._expand_fold_binary_op("torch.matmul", mat_args)
++            )
++        else:
++            return self._expand_fold_binary_op("torch.matmul", mat_args)
++
++    def _print_MatPow(self, expr):
++        return self._expand_fold_binary_op("torch.matmul", [expr.base]*expr.exp)
++
++    def _print_CodeBlock(self, expr):
++        return "\n".join([self._print(subexpr) for subexpr in expr.args])
++
++    def _print_isnan(self, expr):
++        return "%s(%s)" % (self._module_format("torch.isnan"),
++                           self._print(*expr.args))
++
++    def _print_isinf(self, expr):
++        return "%s(%s)" % (self._module_format("torch.isinf"),
++                           self._print(*expr.args))
++
++    _module = "torch"
++    _einsum = "einsum"
++    _add = "add"
++    _transpose = "transpose"
++    _ones = "ones"
++    _zeros = "zeros"
++
++
++def torch_code(expr, requires_grad=False, dtype=None, **settings):
++    """Return a string of PyTorch code for ``expr``.
++
++    Parameters
++    ==========
++
++    expr : Expr
++        The expression to print.
++    requires_grad : bool, optional
++        When ``True`` tensors created by the printer are tagged with
++        ``requires_grad=True`` so that they take part in autograd.
++    dtype : optional
++        The ``torch`` dtype used for tensors created by the printer, e.g.
++        ``"float64"`` or ``"torch.float64"``.
++
++    """
++    printer = TorchPrinter(dict(settings, requires_grad=requires_grad,
++                                dtype=dtype))
++    return printer.doprint(expr)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/rust.py /app/sympy/printing/rust.py
+--- /opt/pristine/sympy/printing/rust.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/rust.py	2026-12-14 16:14:06.000000000 +0000
+@@ -397,6 +397,13 @@
+         else:
+             return self._print_not_supported(expr)
+ 
++    def _print_sign(self, expr):
++        # Rust's ``signum`` returns ``1.0`` for ``0.0`` (and ``-1.0`` for
++        # ``-0.0``), whereas SymPy's ``sign`` is ``0`` at zero.
++        arg = self._print(expr.args[0])
++        return "(if ({arg} == 0.0) {{ 0.0 }} else {{ ({arg}).signum() }})".format(
++            arg=arg)
++
+     def _print_Mul(self, expr):
+         contains_floats = any(arg.is_real and not arg.is_integer for arg in expr.args)
+         if contains_floats:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/printing/tree.py /app/sympy/printing/tree.py
+--- /opt/pristine/sympy/printing/tree.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/printing/tree.py	2026-12-14 17:56:10.000000000 +0000
+@@ -128,7 +128,6 @@
+     | even: True
+     | extended_real: True
+     | finite: True
+-    | hermitian: True
+     | imaginary: False
+     | infinite: False
+     | integer: True
+@@ -146,7 +145,6 @@
+       extended_nonzero: True
+       extended_real: True
+       finite: True
+-      hermitian: True
+       imaginary: False
+       infinite: False
+       integer: True
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/solvers/solvers.py /app/sympy/solvers/solvers.py
+--- /opt/pristine/sympy/solvers/solvers.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/solvers/solvers.py	2026-12-14 17:05:15.000000000 +0000
+@@ -2351,8 +2351,16 @@
+ 
+     # This is just a wrapper for solve_lin_sys
+     eqs = list(system * Matrix(symbols + (-1,)))
+-    eqs, ring = sympy_eqs_to_ring(eqs, symbols)
+-    sol = solve_lin_sys(eqs, ring, _raw=False)
++    try:
++        peqs, ring = sympy_eqs_to_ring(eqs, symbols)
++    except PolynomialError:
++        # e.g. the coefficients do not commute so they cannot be put into a
++        # polynomial ring; fall back to the sparse solver which works over
++        # the expression domain
++        from sympy.polys.matrices.linsolve import _linsolve
++        sol = _linsolve(eqs, list(symbols))
++    else:
++        sol = solve_lin_sys(peqs, ring, _raw=False)
+     if sol is not None:
+         sol = {sym:val for sym, val in sol.items() if sym != val}
+     return sol
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/solvers/solveset.py /app/sympy/solvers/solveset.py
+--- /opt/pristine/sympy/solvers/solveset.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/solvers/solveset.py	2026-12-14 17:04:47.000000000 +0000
+@@ -3146,8 +3146,15 @@
+         terms.append(-bi)
+         eqs.append(Add(*terms))
+ 
+-    eqs, ring = sympy_eqs_to_ring(eqs, symbols)
+-    sol = solve_lin_sys(eqs, ring, _raw=False)
++    try:
++        peqs, ring = sympy_eqs_to_ring(eqs, symbols)
++    except PolynomialError:
++        # e.g. the coefficients do not commute so they cannot be put into a
++        # polynomial ring; fall back to the sparse solver which works over
++        # the expression domain
++        sol = _linsolve(eqs, symbols)
++    else:
++        sol = solve_lin_sys(peqs, ring, _raw=False)
+     if sol is None:
+         return S.EmptySet
+     #sol = {sym:val for sym, val in sol.items() if sym != val}
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/sympy/utilities/lambdify.py /app/sympy/utilities/lambdify.py
+--- /opt/pristine/sympy/utilities/lambdify.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/sympy/utilities/lambdify.py	2026-12-14 16:19:10.000000000 +0000
+@@ -33,6 +33,7 @@
+ CUPY_DEFAULT: dict[str, Any] = {"I": 1j}
+ JAX_DEFAULT: dict[str, Any] = {"I": 1j}
+ TENSORFLOW_DEFAULT: dict[str, Any] = {}
++TORCH_DEFAULT: dict[str, Any] = {}
+ SYMPY_DEFAULT: dict[str, Any] = {}
+ NUMEXPR_DEFAULT: dict[str, Any] = {}
+ 
+@@ -47,6 +48,7 @@
+ CUPY = CUPY_DEFAULT.copy()
+ JAX = JAX_DEFAULT.copy()
+ TENSORFLOW = TENSORFLOW_DEFAULT.copy()
++TORCH = TORCH_DEFAULT.copy()
+ SYMPY = SYMPY_DEFAULT.copy()
+ NUMEXPR = NUMEXPR_DEFAULT.copy()
+ 
+@@ -103,6 +105,8 @@
+ 
+ TENSORFLOW_TRANSLATIONS: dict[str, str] = {}
+ 
++TORCH_TRANSLATIONS: dict[str, str] = {}
++
+ NUMEXPR_TRANSLATIONS: dict[str, str] = {}
+ 
+ # Available modules:
+@@ -114,6 +118,7 @@
+     "cupy": (CUPY, CUPY_DEFAULT, CUPY_TRANSLATIONS, ("import cupy",)),
+     "jax": (JAX, JAX_DEFAULT, JAX_TRANSLATIONS, ("import jax",)),
+     "tensorflow": (TENSORFLOW, TENSORFLOW_DEFAULT, TENSORFLOW_TRANSLATIONS, ("import tensorflow",)),
++    "torch": (TORCH, TORCH_DEFAULT, TORCH_TRANSLATIONS, ("import torch",)),
+     "sympy": (SYMPY, SYMPY_DEFAULT, {}, (
+         "from sympy.functions import *",
+         "from sympy.matrices import *",
+@@ -820,6 +825,8 @@
+             from sympy.printing.lambdarepr import NumExprPrinter as Printer # type: ignore
+         elif _module_present('tensorflow', namespaces):
+             from sympy.printing.tensorflow import TensorflowPrinter as Printer # type: ignore
++        elif _module_present('torch', namespaces):
++            from sympy.printing.pytorch import TorchPrinter as Printer # type: ignore
+         elif _module_present('sympy', namespaces):
+             from sympy.printing.pycode import SymPyPrinter as Printer # type: ignore
+         else:

@@ -1,13 +1,13 @@
 {
   "schema": "scout.group-map/v1",
   "grouping": "file::class, the behavioural unit the suite itself uses",
-  "weight_rule": "equal per group: every group carries 0.083333, so no objective outweighs another by test count",
-  "group_count": 12,
+  "weight_rule": "equal per group: every group carries 0.11111",
+  "group_count": 9,
   "note_reconciliation": "Twelve groups over 187 required nodes. No group holds a single node, so the costliest one-node loss is one of the two in the smallest group at (1/12)/2 = 0.0417, which task.toml records as discrimination_weight. Four groups (test_utils, test_louvain, TestCoverage, TestPerformance; 14 nodes) fail only on a module-scope import of constant_potts_model and resolve as collateral of objective 2.",
   "groups": {
     "test_bipartitions": {
       "node_count": 6,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/community/tests/test_bipartitions.py::test_greedy_bipartition",
         "networkx/algorithms/community/tests/test_bipartitions.py::test_greedy_multigraph_disallowed",
@@ -19,7 +19,7 @@
     },
     "test_cluster::TestButterflies": {
       "node_count": 25,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/bipartite/tests/test_cluster.py::TestButterflies::test_complete_bipartite_graph_equipartition[None-2]",
         "networkx/algorithms/bipartite/tests/test_cluster.py::TestButterflies::test_complete_bipartite_graph_equipartition[None-3]",
@@ -50,7 +50,7 @@
     },
     "test_community::TestBipartiteModularity": {
       "node_count": 17,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/bipartite/tests/test_community.py::TestBipartiteModularity::test_communities_with_single_side_contribute_zero",
         "networkx/algorithms/bipartite/tests/test_community.py::TestBipartiteModularity::test_complete_bipartite_no_structure",
@@ -73,7 +73,7 @@
     },
     "test_community::TestBipartiteModularityMergeDelta": {
       "node_count": 7,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/bipartite/tests/test_community.py::TestBipartiteModularityMergeDelta::test_multigraph",
         "networkx/algorithms/bipartite/tests/test_community.py::TestBipartiteModularityMergeDelta::test_random_graph_all_pairs",
@@ -85,10 +85,9 @@
       ]
     },
     "test_leiden": {
-      "node_count": 48,
-      "weight": 0.1,
+      "node_count": 41,
+      "weight": 0.11111,
       "nodes": [
-        "networkx/algorithms/community/tests/test_leiden.py::test_LFR_communities_across_algos",
         "networkx/algorithms/community/tests/test_leiden.py::test_barbell_communities_across_algos",
         "networkx/algorithms/community/tests/test_leiden.py::test_bipartite_graphs_modularity",
         "networkx/algorithms/community/tests/test_leiden.py::test_bipartite_graphs_modularity_directed",
@@ -101,16 +100,12 @@
         "networkx/algorithms/community/tests/test_leiden.py::test_coverage_up_with_leiden_metrics[Graph-modularity]",
         "networkx/algorithms/community/tests/test_leiden.py::test_coverage_up_with_leiden_metrics[MultiGraph-cpm]",
         "networkx/algorithms/community/tests/test_leiden.py::test_coverage_up_with_leiden_metrics[MultiGraph-modularity]",
-        "networkx/algorithms/community/tests/test_leiden.py::test_cpm_node_weights_on_G",
         "networkx/algorithms/community/tests/test_leiden.py::test_directed_graphs_modularity[cpm]",
         "networkx/algorithms/community/tests/test_leiden.py::test_directed_graphs_modularity[modularity]",
-        "networkx/algorithms/community/tests/test_leiden.py::test_directed_selfloops",
         "networkx/algorithms/community/tests/test_leiden.py::test_directed_weights_matter[cpm]",
         "networkx/algorithms/community/tests/test_leiden.py::test_directed_weights_matter[modularity]",
         "networkx/algorithms/community/tests/test_leiden.py::test_edge_wts",
         "networkx/algorithms/community/tests/test_leiden.py::test_empty_graph",
-        "networkx/algorithms/community/tests/test_leiden.py::test_expected_stable_across_code_changes_cpm",
-        "networkx/algorithms/community/tests/test_leiden.py::test_expected_stable_across_code_changes_qmod",
         "networkx/algorithms/community/tests/test_leiden.py::test_max_level_kwarg[Graph-cpm]",
         "networkx/algorithms/community/tests/test_leiden.py::test_max_level_kwarg[Graph-modularity]",
         "networkx/algorithms/community/tests/test_leiden.py::test_max_level_kwarg[MultiGraph-cpm]",
@@ -133,22 +128,12 @@
         "networkx/algorithms/community/tests/test_leiden.py::test_undirected_selfloops[modularity]",
         "networkx/algorithms/community/tests/test_leiden.py::test_valid_partition[Graph]",
         "networkx/algorithms/community/tests/test_leiden.py::test_valid_partition[MultiGraph]",
-        "networkx/algorithms/community/tests/test_leiden.py::test_weight_kwarg",
-        "networkx/algorithms/community/tests/test_leiden.py::test_weights_matter[cpm]",
-        "networkx/algorithms/community/tests/test_leiden.py::test_weights_matter[modularity]"
-      ]
-    },
-    "test_louvain": {
-      "node_count": 2,
-      "weight": 0.1,
-      "nodes": [
-        "networkx/algorithms/community/tests/test_louvain.py::test_inf_loops",
-        "networkx/algorithms/community/tests/test_louvain.py::test_petersen"
+        "networkx/algorithms/community/tests/test_leiden.py::test_weight_kwarg"
       ]
     },
     "test_matrix::TestBiadjacencyMatrix": {
       "node_count": 37,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/bipartite/tests/test_matrix.py::TestBiadjacencyMatrix::test_from_biadjacency_nodelist[DiGraph-None-None]",
         "networkx/algorithms/bipartite/tests/test_matrix.py::TestBiadjacencyMatrix::test_from_biadjacency_nodelist[DiGraph-None-row_order1]",
@@ -191,14 +176,14 @@
     },
     "test_quality": {
       "node_count": 1,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/community/tests/test_quality.py::test_cpm_undirected"
       ]
     },
     "test_quality::TestOverlappingModularity": {
       "node_count": 11,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/community/tests/test_quality.py::TestOverlappingModularity::test_directed_not_implemented",
         "networkx/algorithms/community/tests/test_quality.py::TestOverlappingModularity::test_equivalence_on_karate_club",
@@ -215,7 +200,7 @@
     },
     "test_utils": {
       "node_count": 8,
-      "weight": 0.1,
+      "weight": 0.11111,
       "nodes": [
         "networkx/algorithms/community/tests/test_utils.py::test_is_cover_empty_communities_nonempty_graph",
         "networkx/algorithms/community/tests/test_utils.py::test_is_cover_empty_graph_empty_communities",

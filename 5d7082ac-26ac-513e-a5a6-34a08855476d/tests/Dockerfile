@@ -31,14 +31,14 @@ ARG GIT_VERSION=1:2.47.3-0+deb13u1
 ARG CA_CERTIFICATES_VERSION=20250419+deb13u1
 ARG BASE_COMMIT=088c39c0f78b23a9cdf8d1c9e265ea64d02cfd86
 ARG TARGET_COMMIT=cca11164860a1bee6ad8626c27a683b482f741eb
-ARG HARBOR_COMMIT=fdba28fc411e47e8765420a1a063b4918fce3def
+ARG HARBOR_COMMIT="fdba28fc411e47e8765420a1a063b4918fce3def"
 ARG VERIFIER_UID=10002
 ARG VERIFIER_GID=10002
 
 # ------------------------------------------------------------------------------------------------
 # Stage 1: fetch. Produces the base-revision tree and the target-revision test tree.
 # ------------------------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb AS fetch
+FROM python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb AS fetch
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -74,6 +74,8 @@ RUN git init -q . \
 # The target revision's t/ tree, and nothing else from that revision. Fetched into a throwaway
 # clone so no target-revision SOURCE file can reach the graded tree: the solver must write the
 # implementation, and a stray target-revision module would hand it over.
+# The fetch runs in a throwaway clone that this same RUN deletes, so a WORKDIR would leave it behind.
+# hadolint ignore=DL3003
 RUN mkdir -p /fetch-target \
  && cd /fetch-target \
  && git init -q . \
@@ -81,16 +83,16 @@ RUN mkdir -p /fetch-target \
  && git fetch -q --depth 1 origin "${TARGET_COMMIT}" \
  && git checkout -q FETCH_HEAD \
  && cp -R t /authoritative-t \
+ && git rev-parse HEAD > /authoritative-t/.fetched-commit \
  && cd / && rm -rf /fetch-target
 
 # Fails the build rather than the grade if the test tree is empty, lost its layout, or is actually
 # the base revision's. The first two anchors are modules the graded sets draw required nodes from;
-# the third is a name that exists ONLY in the target revision's tests, so its absence means the
-# fetch resolved the wrong commit and the grader would silently measure base tests against base
-# source and report a no-op as a pass.
+# the third is the fetched revision itself, so a fetch that resolved the wrong commit fails here
+# instead of silently measuring base tests against base source and reporting a no-op as a pass.
 RUN test -f /authoritative-t/unit/backends/test_base.py \
  && test -f /authoritative-t/unit/worker/test_native_delayed_delivery.py \
- && grep -rq '_create_chord_error_with_cause' /authoritative-t/unit/backends/test_base.py \
+ && test "$(cat /authoritative-t/.fetched-commit)" = "${TARGET_COMMIT}" \
  && printf 'authoritative_test_files=%s\n' "$(find /authoritative-t -name 'test_*.py' | wc -l)" > /authoritative-t/.tree-info
 
 RUN printf 'base_commit=%s\ntarget_commit=%s\nbuild_platform=%s\ntarget_platform=%s\ntarget_os=%s\ntarget_arch=%s\n' \

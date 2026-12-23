@@ -1,0 +1,11 @@
+verifier: test_edit_count=0 (structurally unreachable: tests/ is not a declared artifact)
+verifier: graded_tree=/tmp/tmp.De3xZsQizW/graded
+verifier: chunks=63
+verifier: merged_reports=63 unreadable=0 cases=2857
+verifier: exclusion_guard=ok (1 trees absent as intended)
+verifier: collected=2857 range=[2169,2901] margin=16
+verifier: guards=0
+verifier: final_diff_bytes=215125
+verifier: ctrf_tests=2856
+reward: 0.1
+verifier: red line catastrophic-regressions:10 zeroed the composed reward (was 0.1)

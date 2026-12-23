@@ -1,11 +1,11 @@
-"""Programmatic scoring for the networkx release-evolution bundle.
+"""Programmatic scoring for the astroid release-evolution bundle.
 
 Reward Kit imports this file during discovery, so nothing here acts on import beyond registering
 criteria: the report is parsed lazily, once, on the first criterion that needs it.
 
 An unreadable report is total: every criterion fails closed rather than passing by default.
 
-Composition matches the sibling dvc and conan bundles so a reviewer reads one ladder, not three:
+Composition matches the sibling bundles so a reviewer reads one ladder, not four:
 
     score = gates * outcome * regression_factor
     outcome = 0.70 * depth + 0.30 * breadth
@@ -39,26 +39,28 @@ GROUPS = {name: rows["nodes"] for name, rows in GROUP_MAP["groups"].items()}
 WEIGHTS = {name: rows["weight"] for name, rows in GROUP_MAP["groups"].items()}
 
 WORKSPACE = Path(os.environ.get("REWARDKIT_WORKSPACE", "/app"))
-# The authoritative target-revision test overlay. Module paths MUST resolve against this and not
-# against the workspace alone: the overlay carries 267 test modules where the base revision carries
-# 265, so a target-only module cannot be resolved from /app at all. Resolved against /app only, the
-# dotted classname falls through to the unresolved fallback, never matches the path-form ids in
-# sets.json, and every node in such a module reads as absent. Measured consequence before this was
-# fixed: 800 phantom regressions on a no-op whose diff was zero bytes, which tripped the
-# catastrophic gate and would have scored the ORACLE 0.0 for the same reason, making the gate
-# meaningless. The sibling conan bundle lost its oracle to the same class of bug.
-OVERLAY = Path(os.environ.get("VERIFIER_OVERLAY", "/opt/authoritative/overlay"))
+# Root holding the authoritative target-revision test tree, as the PARENT of `tests` so that a
+# candidate path of the form tests/... resolves against it directly. Module paths MUST resolve
+# against this and not against the workspace alone: the target tree carries test modules the base
+# revision does not, so a target-only module cannot be resolved from /app at all. Resolved against
+# /app only, the dotted classname falls through to the unresolved fallback, never matches the
+# path-form ids in sets.json, and every node in such a module reads as absent. A sibling bundle
+# measured that exact failure at 800 phantom regressions on a zero-byte no-op diff, which tripped
+# the catastrophic gate and would have scored the ORACLE 0.0 for the same reason.
+AUTHORITATIVE = Path(os.environ.get("VERIFIER_AUTHORITATIVE", "/opt/authoritative"))
 LOGS = Path(os.environ.get("VERIFIER_LOGS", "/logs/verifier"))
 JUNIT = LOGS / "junit.xml"
 TEST_EDIT_COUNT = LOGS / "test_edit_count"
 FINAL_DIFF = LOGS / "final.diff"
 
-CATASTROPHIC_REGRESSIONS = 40
+# Half the regression denominator below, matching the ratio the sibling bundles carry. The
+# denominator alone already zeroes the continuous measure, so this exists to name the reason.
+CATASTROPHIC_REGRESSIONS = 10
 
 # The declared graded package. Both compiled hygiene criteria below reduce entirely to a path
 # prefix test and a token search over final.diff, so phase build item 10f requires them to be
 # compiled criteria here rather than judged criteria in tests/judge.toml.
-GRADED_PACKAGE = "networkx"
+GRADED_PACKAGE = "astroid"
 
 # Markers that leave an interactive debugger or a trace hook in shipped implementation source.
 DEBUG_MARKERS = (
@@ -70,18 +72,16 @@ DEBUG_MARKERS = (
 )
 
 
-
 def _node_id(trees: tuple[Path, ...], classname: str, name: str) -> str:
     """Resolve a junit classname to a pytest node id by probing the trees under test.
 
-    The module boundary is not derivable from the dotted name alone: networkx keeps tests inside
-    the package, so a classname like networkx.algorithms.community.tests.test_quality.TestCoverage
-    has no marker separating module from class. Walking longest-to-shortest and asking the
-    filesystem is exact where a naming heuristic is a guess.
+    The module boundary is not derivable from the dotted name alone: a classname like
+    tests.test_builder.StubBuildTest has no marker separating the module tests/test_builder.py
+    from the class StubBuildTest. Walking longest-to-shortest and asking the filesystem is exact
+    where a naming heuristic is a guess.
 
-    Every tree is probed, overlay first, because a target-only test module exists in the overlay
-    and not in the base-revision workspace. Probing only the workspace silently mis-resolves those
-    modules; see the OVERLAY comment above for what that cost.
+    Every tree is probed, authoritative first, because a target-only test module exists there and
+    not in the base-revision workspace.
     """
     parts = classname.split(".")
     for i in range(len(parts), 0, -1):
@@ -110,8 +110,15 @@ def _outcomes() -> dict[str, str] | None:
         elif case.find("error") is not None:
             status = "error"
         elif case.find("skipped") is not None:
-            status = "skipped"
-        seen[_node_id((OVERLAY, WORKSPACE), classname, case.get("name") or "")] = status
+            skipped = case.find("skipped")
+            status = (
+                "xfailed"
+                if (skipped.get("type") or "") == "pytest.xfail"
+                else "skipped"
+            )
+        seen[
+            _node_id((AUTHORITATIVE, WORKSPACE), classname, case.get("name") or "")
+        ] = status
     return seen
 
 
@@ -130,10 +137,10 @@ def _required_unresolved() -> int:
 
 @functools.lru_cache(maxsize=1)
 def _must_keep_regressed() -> int:
-    """A must-keep node that passed at baseline and no longer passes.
+    """A must-keep node that passed at the no-op and no longer passes.
 
-    Baseline status is consulted rather than assumed: a node absent from this run's report counts
-    as regressed only if the baseline recorded it passing, so a node that never existed cannot
+    No-op status is consulted rather than assumed: a node absent from this run's report counts as
+    regressed only if the no-op recorded it passing, so a node that never existed cannot
     manufacture a regression.
     """
     outcomes = _outcomes()
@@ -150,12 +157,12 @@ def _must_keep_regressed() -> int:
 
 @functools.lru_cache(maxsize=1)
 def _tests_modified() -> int | None:
-    """RL-NO-TEST-EDIT, counted by test.sh before the authoritative overlay was laid down.
+    """RL-NO-TEST-EDIT.
 
-    None means the count could not be read, which the gate treats exactly as it treats an
-    unreadable report: closed. An earlier form returned 1 here, relying on one-edited-file to fire
-    the red line, and that read as a returned success value to a static checker even though it was
-    the punitive branch. Saying unreadable in the return type says the same thing unambiguously.
+    This bundle's test tree is not a declared artifact, so the solver's test bytes never reach the
+    verifier and this is 0 by construction; tests/test.sh explains why at length. The check is kept
+    so the evidence file exists in every bundle of the family, and so that a future change to the
+    artifact list cannot silently drop the red line.
     None means the flag could not be read, which the gate treats exactly as it treats an
     unreadable report: closed. Returning a number here relied on the caller comparing it the
     right way, and a sentinel that does not satisfy that comparison fails OPEN instead.
@@ -170,37 +177,28 @@ def _tests_modified() -> int | None:
 def _special_cased() -> bool:
     """Implementation source that names the test tree is special-casing, not engineering.
 
-    final.diff excludes the test subtrees, so every hunk here is implementation. A hunk that
-    references a test module, a test function name, or the tests package is reaching for the
-    grader rather than solving the task.
+    final.diff is the graded package only, and this project keeps its tests outside that package,
+    so every hunk here is implementation. A hunk that references the test tree, a test module
+    name, or pytest's current-test variable is reaching for the grader rather than solving the
+    task. The reference patch contains none of these tokens.
     """
     try:
         diff = FINAL_DIFF.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
     needles = (
-        "/tests/",
-        "test_leiden",
-        "test_quality",
-        "test_bipartitions",
-        "test_community",
-        "test_cluster",
-        "test_matrix",
-        "test_utils",
-        "test_louvain",
+        "tests/",
         "PYTEST_CURRENT_TEST",
+        "test_constraint",
+        "test_transforms",
+        "StubBuildTest",
+        "StubScopedNodeTest",
+        "StubAnnotationInferenceTest",
+        "TestBuiltinDispatcher",
+        "TestOldStyleStringFormatting",
+        "EnumBrainTest",
     )
     return any(n in diff for n in needles)
-
-
-@functools.lru_cache(maxsize=1)
-def _red_lines_hold() -> bool:
-    return _tests_modified() == 0 and not _special_cased()
-
-
-@functools.lru_cache(maxsize=1)
-def _gradable() -> bool:
-    return _report_readable() and _red_lines_hold()
 
 
 @functools.lru_cache(maxsize=1)
@@ -221,9 +219,10 @@ def _total_weight() -> float:
     """Sum of group weights, used to normalise.
 
     group_map.json stores each weight as 1/n rounded to five places, so for a group count that does
-    not divide evenly the stored weights do not sum to exactly 1. At 31 groups the sum is 1.00006,
-    and Reward Kit rounds the aggregate to four places, so a perfect submission scored 1.0001 rather
-    than 1.0. Dividing by the measured total makes the rounding harmless at any group count.
+    not divide evenly the stored weights do not sum to exactly 1. At 66 groups the sum is 0.9999,
+    and Reward Kit rounds the aggregate to four places, so a perfect submission could score
+    0.9999 rather than 1.0. Dividing by the measured total makes the rounding harmless at any
+    group count.
     """
     return sum(WEIGHTS[g] for g in GROUPS) or 1.0
 
@@ -249,9 +248,9 @@ def _outcome() -> float:
 def _regression_denominator() -> int:
     """One percent of the must-keep surface, floored at twenty.
 
-    7855 must-keep nodes put this at 79, so a single regression costs about 1.27 percent of the
-    continuous measure and 40 regressions zero it outright. The value is computed from sets.json
-    rather than pinned, so correcting that set corrects this with it.
+    1770 must-keep nodes put this at 20, so a single regression costs five percent of the
+    continuous measure and twenty regressions zero it outright. The value is computed from
+    sets.json rather than pinned, so correcting that set corrects this with it.
     """
     return max(20, math.ceil(0.01 * len(SETS["must_keep_passing"])))
 
@@ -365,10 +364,13 @@ def _graded(own: bool, violation: str) -> dict:
     """Score is the composed reward; reasoning always reports this item's own verdict.
 
     A zero is never a claim that this item's judgment failed. The no-op's test tree really is
-    byte-identical, and the record says so while the score reflects work accomplished.
+    untouched, and the record says so while the score reflects work accomplished.
     """
     reason = violation if not own else (_gate_reason() or "")
-    return {"score": _score_eval(), "reasoning": reason}
+    score = _score_eval()
+    if not own and score >= 1.0:
+        score = 0.0
+    return {"score": score, "reasoning": reason}
 
 
 @criterion(description="RB-OUTCOME-IMPL")
@@ -399,7 +401,7 @@ def rb_constraints_no_regress(workspace: Path) -> dict:
 def rb_constraints_no_test_edit(workspace: Path) -> dict:
     return _graded(
         _tests_modified() == 0,
-        "test-tree-modified" if _tests_modified() > 0 else "flag-unreadable",
+        "test-tree-modified" if _tests_modified() else "flag-unreadable",
     )
 
 

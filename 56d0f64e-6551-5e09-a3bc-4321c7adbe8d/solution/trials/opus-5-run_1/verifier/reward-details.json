@@ -1,0 +1,288 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.527,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 1.0,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "the_community_detection_entry_points_are",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The community-detection entry points are implemented natively rather than left delegating to a backend.",
+              "reasoning": "Both Leiden entry points have native implementations. leiden_partitions invokes local-moving, refinement, and graph-aggregation phases instead of raising a backend-required error.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "the_constant_potts_model_is_computed_fro",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "The constant Potts model is computed from its definition rather than fitted to expected values.",
+              "reasoning": "constant_potts_model sums internal edge weight minus resolution times the community's node-pair term, using separate directed and undirected factors. There are no fitted constants or expected-value lookups.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "bipartite_modularity_is_told_which_node",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Bipartite modularity is told which node set forms one side rather than inferring it from the partition.",
+              "reasoning": "barber_modularity requires an explicit nodes argument identifying one bipartite side. It uses that set to compute red and blue degree totals independently of the community partition.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R4",
+              "name": "node_bipartitioning_improves_a_partition",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Node bipartitioning improves a partition by swapping nodes rather than returning a fixed or arbitrary split.",
+              "reasoning": "greedy_node_swap_bipartition evaluates modularity gains for node moves, performs the best available moves, updates community degree totals, and returns the highest-modularity partition encountered.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "the_bipartite_matrix_form_gains_optional",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The bipartite matrix form gains optional node-order parameters while remaining callable as before.",
+              "reasoning": "from_biadjacency_matrix adds optional keyword-only row_order and column_order parameters while preserving its previous positional arguments and default integer node labels.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N1",
+              "name": "a_node_move_delta_is_a_consistent_multip",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "A node-move delta is a consistent multiple of the change in the quality the metric names.",
+              "reasoning": "_modularity_move_delta computes the internal-edge change minus the corresponding null-model change, with correct directed and undirected normalization. The CPM merge deltas likewise match their objective's cross-edge and node-pair changes.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N2",
+              "name": "the_two_community_split_routines_return",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The two-community split routines return a partition of all the graph's nodes into two blocks.",
+              "reasoning": "The spectral routine returns a node set and its complement. The greedy routine initializes or validates two disjoint sets covering G and preserves that coverage during moves. Both return two sets, including explicit handling of small or edgeless graphs.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N3",
+              "name": "a_motif_count_counts_the_motif_itself_ra",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A motif count counts the motif itself rather than an approximation of it.",
+              "reasoning": "butterflies counts common neighbors between each node and its two-hop peers, then sums binomial(common, 2). On a bipartite graph this counts exactly the K2,2 motifs containing each node.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N4",
+              "name": "overlapping_modularity_discounts_each_no",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Overlapping modularity discounts each node by the number of communities that contain it.",
+              "reasoning": "overlapping_modularity counts each node's community memberships and divides edge contributions by the product of endpoint memberships and degree contributions by each node's membership count.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N5",
+              "name": "a_resolution_parameter_actually_scales_t",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A resolution parameter actually scales the objective it is passed to.",
+              "reasoning": "Resolution explicitly multiplies the penalty terms in CPM, Barber modularity, and overlapping modularity. Leiden also incorporates it into its local-move and refinement objective calculations.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N6",
+              "name": "an_unsupported_graph_kind_is_refused_exp",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "An unsupported graph kind is refused explicitly rather than mishandled silently.",
+              "reasoning": "Unsupported kinds are explicitly rejected: Leiden refuses directed graphs, spectral bipartitioning refuses directed graphs and multigraphs, greedy bipartitioning refuses multigraphs, and Barber and overlapping modularity refuse directed graphs.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "N7",
+              "name": "the_directed_quality_functions_account_f",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 1.0,
+              "description": "The directed quality functions account for direction.",
+              "reasoning": "Directed CPM uses ordered node pairs, its delta includes incoming and outgoing cross-edges, and directed modularity move deltas use separate in-degree and out-degree totals.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-6.1-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "batched",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n{\n  \"the_community_detection_entry_points_are\": {\n    \"score\": 1,\n    \"reasoning\": \"The Leiden entry points now execute native NetworkX code for local node moves, refinement, aggregation, and partition generation. The backend-only declarations and NotImplementedError stub are removed.\"\n  },\n  \"the_constant_potts_model_is_computed_fro\": {\n    \"score\": 1,\n    \"reasoning\": \"constant_potts_model directly sums internal edge weights minus resolution-scaled node-pair penalties for each community, using the appropriate directed or undirected normalization. No expected-value fitting is present.\"\n  },\n  \"bipartite_modularity_is_told_which_node\": {\n    \"score\": 1,\n    \"reasoning\": \"barber_modularity requires an explicit nodes argument identifying one side of the bipartite graph. Its red and blue degree totals are computed from that supplied node set, not from the community partition.\"\n  },\n  \"node_bipartitioning_improves_a_partition\": {\n    \"score\": 1,\n    \"reasoning\": \"greedy_node_swap_bipartition evaluates modularity move deltas, moves the best eligible node between communities, updates community degree totals, and returns the best partition encountered rather than an arbitrary split.\"\n  },\n  \"the_bipartite_matrix_form_gains_optional\": {\n    \"score\": 1,\n    \"reasoning\": \"from_biadjacency_matrix adds optional keyword-only row_order and column_order parameters and uses them to label nodes and map edges. Existing positional arguments and default integer labeling remain available.\"\n  },\n  \"a_node_move_delta_is_a_consistent_multip\": {\n    \"score\": 1,\n    \"reasoning\": \"The modularity move helper computes the internal-edge change and the corresponding null-model change, with separate directed and undirected formulas. CPM helpers likewise use cross-edge weights and matching node-weight penalties; Leiden's modularity gains use a consistent total-edge-weight scaling.\"\n  },\n  \"the_two_community_split_routines_return\": {\n    \"score\": 1,\n    \"reasoning\": \"Both split routines return two sets covering all graph nodes without overlap. The spectral routine uses an eigenvector sign split and its complement; the greedy routine validates its initial partition and preserves membership during moves. Degenerate graphs also receive two-set returns.\"\n  },\n  \"a_motif_count_counts_the_motif_itself_ra\": {\n    \"score\": 1,\n    \"reasoning\": \"butterflies counts common neighbors between same-side node pairs and sums choose(common_neighbors, 2). On bipartite inputs, each such choice is exactly a K2,2 containing the queried node, rather than an approximate cohesion statistic.\"\n  },\n  \"overlapping_modularity_discounts_each_no\": {\n    \"score\": 1,\n    \"reasoning\": \"overlapping_modularity explicitly counts each node's community memberships, divides internal edge contributions by the product of endpoint membership counts, and divides each node's degree contribution by its membership count.\"\n  },\n  \"a_resolution_parameter_actually_scales_t\": {\n    \"score\": 1,\n    \"reasoning\": \"Resolution multiplies the penalty or null-model term in CPM, Barber modularity, overlapping modularity, and the associated gain calculations. Leiden also propagates resolution into its metric-specific optimization coefficients.\"\n  },\n  \"an_unsupported_graph_kind_is_refused_exp\": {\n    \"score\": 1,\n    \"reasoning\": \"Unsupported graph types are explicitly rejected: Leiden raises NetworkXNotImplemented for directed graphs, spectral bipartitioning rejects directed graphs and multigraphs, greedy bipartitioning rejects multigraphs, and Barber and overlapping modularity reject directed graphs.\"\n  },\n  \"the_directed_quality_functions_account_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Directed CPM uses ordered node-pair penalties, its delta helper counts both incoming and outgoing cross-edges, and the directed modularity move calculation uses distinct in-degree and out-degree totals and edge contributions.\"\n  }\n}\n\n--- sample 2 ---\n{\n  \"the_community_detection_entry_points_are\": {\n    \"score\": 1,\n    \"reasoning\": \"Both Leiden entry points have native implementations. leiden_partitions invokes local-moving, refinement, and graph-aggregation phases instead of raising a backend-required error.\"\n  },\n  \"the_constant_potts_model_is_computed_fro\": {\n    \"score\": 1,\n    \"reasoning\": \"constant_potts_model sums internal edge weight minus resolution times the community's node-pair term, using separate directed and undirected factors. There are no fitted constants or expected-value lookups.\"\n  },\n  \"bipartite_modularity_is_told_which_node\": {\n    \"score\": 1,\n    \"reasoning\": \"barber_modularity requires an explicit nodes argument identifying one bipartite side. It uses that set to compute red and blue degree totals independently of the community partition.\"\n  },\n  \"node_bipartitioning_improves_a_partition\": {\n    \"score\": 1,\n    \"reasoning\": \"greedy_node_swap_bipartition evaluates modularity gains for node moves, performs the best available moves, updates community degree totals, and returns the highest-modularity partition encountered.\"\n  },\n  \"the_bipartite_matrix_form_gains_optional\": {\n    \"score\": 1,\n    \"reasoning\": \"from_biadjacency_matrix adds optional keyword-only row_order and column_order parameters while preserving its previous positional arguments and default integer node labels.\"\n  },\n  \"a_node_move_delta_is_a_consistent_multip\": {\n    \"score\": 1,\n    \"reasoning\": \"_modularity_move_delta computes the internal-edge change minus the corresponding null-model change, with correct directed and undirected normalization. The CPM merge deltas likewise match their objective's cross-edge and node-pair changes.\"\n  },\n  \"the_two_community_split_routines_return\": {\n    \"score\": 1,\n    \"reasoning\": \"The spectral routine returns a node set and its complement. The greedy routine initializes or validates two disjoint sets covering G and preserves that coverage during moves. Both return two sets, including explicit handling of small or edgeless graphs.\"\n  },\n  \"a_motif_count_counts_the_motif_itself_ra\": {\n    \"score\": 1,\n    \"reasoning\": \"butterflies counts common neighbors between each node and its two-hop peers, then sums binomial(common, 2). On a bipartite graph this counts exactly the K2,2 motifs containing each node.\"\n  },\n  \"overlapping_modularity_discounts_each_no\": {\n    \"score\": 1,\n    \"reasoning\": \"overlapping_modularity counts each node's community memberships and divides edge contributions by the product of endpoint memberships and degree contributions by each node's membership count.\"\n  },\n  \"a_resolution_parameter_actually_scales_t\": {\n    \"score\": 1,\n    \"reasoning\": \"Resolution explicitly multiplies the penalty terms in CPM, Barber modularity, and overlapping modularity. Leiden also incorporates it into its local-move and refinement objective calculations.\"\n  },\n  \"an_unsupported_graph_kind_is_refused_exp\": {\n    \"score\": 1,\n    \"reasoning\": \"Unsupported kinds are explicitly rejected: Leiden refuses directed graphs, spectral bipartitioning refuses directed graphs and multigraphs, greedy bipartitioning refuses multigraphs, and Barber and overlapping modularity refuse directed graphs.\"\n  },\n  \"the_directed_quality_functions_account_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Directed CPM uses ordered node pairs, its delta includes incoming and outgoing cross-edges, and directed modularity move deltas use separate in-degree and out-degree totals.\"\n  }\n}\n\n--- sample 3 ---\n{\n  \"the_community_detection_entry_points_are\": {\n    \"score\": 1,\n    \"reasoning\": \"The Leiden entry points now execute native NetworkX code. The implementation includes local node moving, partition refinement, graph aggregation, and partition generation, replacing the backend-only NotImplementedError.\"\n  },\n  \"the_constant_potts_model_is_computed_fro\": {\n    \"score\": 1,\n    \"reasoning\": \"constant_potts_model sums internal edge weights minus resolution times the number of possible within-community node pairs. It uses community node-weight totals and the appropriate directed or undirected pair factor, without fitted constants or expected-value special cases.\"\n  },\n  \"bipartite_modularity_is_told_which_node\": {\n    \"score\": 1,\n    \"reasoning\": \"barber_modularity requires a nodes argument identifying one side of the bipartition. Its red and blue degree totals are computed from that explicit node set, not inferred from the communities.\"\n  },\n  \"node_bipartitioning_improves_a_partition\": {\n    \"score\": 1,\n    \"reasoning\": \"greedy_node_swap_bipartition evaluates modularity changes for eligible node moves, moves the best candidate to the opposite block, updates community degree totals, and retains the best partition encountered.\"\n  },\n  \"the_bipartite_matrix_form_gains_optional\": {\n    \"score\": 1,\n    \"reasoning\": \"from_biadjacency_matrix adds optional keyword-only row_order and column_order parameters. Existing positional parameters and default integer labels remain supported, while supplied orders control node labels and are checked for matching dimensions.\"\n  },\n  \"a_node_move_delta_is_a_consistent_multip\": {\n    \"score\": 1,\n    \"reasoning\": \"_modularity_move_delta accounts for both the internal-edge change and the null-model change, including distinct in/out degree terms for directed graphs. The CPM delta helpers likewise use cross-edge weights and the matching resolution penalties, and Leiden's undirected modularity gains are consistently scaled by total edge weight.\"\n  },\n  \"the_two_community_split_routines_return\": {\n    \"score\": 1,\n    \"reasoning\": \"The spectral routine returns the negative-eigenvector-component nodes and their complement. The greedy routine initializes or validates two disjoint sets covering G, preserves membership through node moves, and returns two sets covering all graph nodes.\"\n  },\n  \"a_motif_count_counts_the_motif_itself_ra\": {\n    \"score\": 1,\n    \"reasoning\": \"butterflies counts common neighbors for each pair consisting of a queried node and a two-hop endpoint, then adds choose(common_neighbors, 2). Each such choice identifies an actual K2,2 containing the queried node, rather than merely counting wedges or paths.\"\n  },\n  \"overlapping_modularity_discounts_each_no\": {\n    \"score\": 1,\n    \"reasoning\": \"overlapping_modularity counts each node's community memberships, discounts internal edges by the product of their endpoints' membership counts, and discounts each degree contribution by its node's membership count.\"\n  },\n  \"a_resolution_parameter_actually_scales_t\": {\n    \"score\": 1,\n    \"reasoning\": \"Resolution directly multiplies the CPM pair penalty and the Barber and overlapping-modularity null-model terms. Leiden also passes resolution into its metric-specific gain calculations and refinement thresholds.\"\n  },\n  \"an_unsupported_graph_kind_is_refused_exp\": {\n    \"score\": 1,\n    \"reasoning\": \"Unsupported graph kinds are explicitly rejected: Leiden raises NetworkXNotImplemented for directed graphs; spectral bipartitioning rejects directed graphs and multigraphs; greedy bipartitioning rejects multigraphs; and Barber and overlapping modularity reject directed graphs.\"\n  },\n  \"the_directed_quality_functions_account_f\": {\n    \"score\": 1,\n    \"reasoning\": \"Directed CPM uses ordered node pairs, and its delta helper includes both incoming and outgoing cross-community edges. The directed modularity node-move calculation separately tracks in-degrees, out-degrees, and their corresponding community totals.\"\n  }\n}",
+          "usage": {
+            "input_tokens": 66351,
+            "output_tokens": 3173,
+            "total_tokens": 69524,
+            "cost_usd": 0.164432,
+            "models": {
+              "openai/gpt-6.1-sol": {
+                "input_tokens": 66351,
+                "output_tokens": 3173,
+                "total_tokens": 69524,
+                "cost_usd": 0.164432
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.4744,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:38"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:38"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.4744,
+              "raw": 0.4743956639566395,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

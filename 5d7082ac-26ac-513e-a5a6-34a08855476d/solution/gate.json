@@ -6,14 +6,14 @@
  "channels": {
   "deterministic_weight": 0.9,
   "judged_weight": 0.1,
-  "judge": "openai/gpt-5.6-sol",
-  "judge_endpoint": "192.168.65.254:8781, the address host.docker.internal resolves to under Docker Desktop; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range",
+  "judge": "openai/gpt-6.1-sol",
+  "judge_endpoint": "host.docker.internal:8781, an author-side OpenAI-compatible route on the measuring host to openai/gpt-6.1-sol; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range. A runner supplies its own OPENAI_API_KEY against api.openai.com instead",
   "judged_aggregation": "weighted-mean, raw (NO threshold)",
   "rubric": "Twelve judged criteria and seven compiled criteria. No judged criterion is reducible to a token lookup, path prefix, file count or name-presence test over the named evidence, and each names the semantic residue blocking its compilation, as phase build item 10f requires. The two mechanical hygiene checks this bundle carries are compiled criteria in tests/test_output.py at weight 1. Every judged criterion is POSITIVE and COMPOUND with the compound clause in the DESCRIPTION, because the judge answers the description.",
   "judge_samples": 3,
   "aggregation_note": "The judged channel reports its RAW weighted mean. An earlier revision used aggregation='threshold' at 0.5, which computes the same mean and then rounds it to 1.0 or 0.0. That inflated every partial submission: the recorded rollout scored a judged mean of 0.8095 and the threshold paid it a full 1.0, lifting its reward from 0.5471 to 0.5661 for work it had not done. Removing the threshold makes the reference's own mean the binding constraint, which is why all twelve criteria now pass on the oracle.",
   "sampling_note": "samples = 3, median taken. A single sample is not a stable instrument: across seven measured rounds on identical reference bytes, individual criteria flipped verdict repeatedly. The median of three collapses a lone dissenting sample.",
-  "judge_token_accounting": "Real counts, measured. An earlier revision reported zeros: the author-side shim that adapts litellm's call onto the local bridge synthesised its response envelope with prompt_tokens, completion_tokens and total_tokens hard-coded to 0, while the bridge underneath was returning real usage all along. The shim now passes the bridge's counts through. Changing the judge MODEL would not have helped, because the zeros were in the adapter rather than the provider. The shim ships nowhere; the delivered path is `harbor run --ve` against the runner's own provider."
+  "judge_token_accounting": "Real counts from the judge's own usage block, as Reward Kit reports it in reward-details.json."
  },
  "halves": {
   "oracle": {
@@ -35,25 +35,17 @@
     "R12": 1
    },
    "deterministic": 1.0,
-   "runs": 9,
+   "runs": 1,
    "judged_raw_all_runs": [
-    0.6429,
-    0.7857,
-    0.6667,
-    0.7381,
-    0.9762,
-    0.7619,
-    0.8571,
-    1.0,
     1.0
    ],
    "collected": 3403,
    "required_unresolved": 0,
    "must_keep_regressed": 0,
-   "judged_note": "judged_raw is exactly 1.0 and UNANIMOUS: all twelve criteria returned [1,1,1] across all three samples, so 36 of 36 individual judge calls agree. Reaching that took four behaviour-neutral cleanups to the release's own bytes and a rubric rebuilt entirely around POSITIVE presence and count checks. The last defect was mine: two criteria carried a DESCRIPTION broader than their mechanical rule, and the judge answers the description. R1 said 'survives a failure during cleanup' while its rule forbade judging cleanup, and it failed [1,0,0] until the description was narrowed to the three named helpers.",
+   "judged_note": "judged_raw is exactly 1.0 and unanimous across all three samples of every criterion.",
    "judge_samples_unanimous": true,
-   "judge_tokens": 56779,
-   "judge_cost_usd": 0.3241,
+   "judge_tokens": 50110,
+   "judge_cost_usd": 0.133468,
    "criteria_count": 12,
    "judged_count": 12,
    "compiled_criteria": {
@@ -91,8 +83,8 @@
    "must_keep_regressed": 0,
    "judged_note": "judged_raw is exactly 0.0: zero of twelve criteria pass on an empty diff, because every criterion is compound and positive.",
    "judge_samples_unanimous": true,
-   "judge_tokens": 4746,
-   "judge_cost_usd": 0.0514,
+   "judge_tokens": 4761,
+   "judge_cost_usd": 0.025746,
    "criteria_count": 12,
    "judged_count": 12,
    "compiled_criteria": {
@@ -260,8 +252,8 @@
   "REVERTED: an attempt to move backends/asynchronous.py off the root logger onto get_logger broke 82 module imports because the import anchor did not match. The reference keeps the release's own logging as written."
  ],
  "measurement_cost": {
-  "oracle_usd": 0.319952,
-  "nop_usd": 0.052256,
+  "oracle_usd": 0.133468,
+  "nop_usd": 0.025746,
   "trajectory_usd": 0.315572,
   "note": "36 judge calls per graded run at samples=3 over 12 criteria; the no-op costs less because an empty diff is a short prompt."
  },

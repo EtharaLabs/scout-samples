@@ -1,0 +1,293 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.1,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 1.0,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "values_are_narrowed_through_conditions_j",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Values are narrowed through conditions joined by and/or, and the narrowing composes the operands rather than taking one of them.",
+              "reasoning": "constraint.py introduces _CompoundConstraint, which matches the operands into child constraints and combines their satisfaction results using all or any. Negated compound conditions also flip the operator, so narrowing composes the operands rather than selecting just one.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "narrowing_continues_after_a_guard_statem",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Narrowing continues after a guard statement, and an assignment that can run between the guard and the use is excluded from it.",
+              "reasoning": "_guard_constraints collects constraints from preceding assertions and guard-style if statements. bases._infer_stmts uses constraint_applies to exclude assignments that can execute after the guard, preventing those newly assigned values from being narrowed by the earlier condition.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "a_negated_condition_narrows_and_the_neg",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A negated condition narrows, and the negation is threaded through the same matching path rather than handled as a separate case.",
+              "reasoning": "_match_constraint handles unary not by recursively matching its operand with the inversion flag toggled. This threads negation through the existing constraint-matching path, including compound conditions.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R4",
+              "name": "inference_refuses_to_build_an_oversized",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Inference refuses to build an oversized value, and the size is read out of the request rather than discovered by building it.",
+              "reasoning": "protocols.py adds preflight size checks for formatting, string repetition and concatenation, integer shifts, and sequence concatenation. These checks read requested widths, precisions, operand lengths, or shift counts before constructing the result and decline oversized inference.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R5",
+              "name": "a_stub_is_parsed_under_stub_rules_throug",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "A stub is parsed under stub rules through an explicit flag, and the flag is threaded to the nodes rather than re-derived where it is needed.",
+              "reasoning": "An explicit is_stub option is accepted by parse and AstroidBuilder and passed through _data_build and TreeRebuilder.visit_module into Module.is_stub. Inference reads this stored flag rather than repeatedly deciding stub status from the filename.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "a_stub_annotation_infers_an_instance_an",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A stub annotation infers an instance, and the typing wrappers are unwrapped before the annotation is resolved.",
+              "reasoning": "Stub annotation-only assignments and placeholder function returns use infer_instance_from_annotation, which instantiates the inferred class. That helper unwraps Annotated, ClassVar, and Final before resolving the annotation, with another unwrapping step after resolving a string forward reference.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R7",
+              "name": "an_extension_module_is_trusted_by_locati",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "An extension module is trusted by location as well as by name, and resolving a source file falls through a compiled module instead of returning it.",
+              "reasoning": "_can_load_extension now requires both a standard-library name and a standard-library location for its implicit trust decision, while preserving explicit loading overrides. get_source_file excludes compiled and extension suffixes from its existing-file shortcut, allowing source or stub lookup instead of returning the binary.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R8",
+              "name": "one_predicate_decides_which_calls_the_bu",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "One predicate decides which calls the builtin inference claims, and it refuses the call targets the statement names while ordinary builtin calls still resolve.",
+              "reasoning": "Builtin transforms are consolidated behind one registered _builtin_dispatch_predicate and a dispatch table. The predicate excludes the re.Pattern and re.Match type assignments, rejects unsupported call shapes, and continues to dispatch ordinary registered builtin calls.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R9",
+              "name": "the_simple_foreign_function_types_take_t",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The simple foreign-function types take the runtime default for their value argument, and the defaults differ by type rather than being one shared value.",
+              "reasoning": "brain_ctypes.py generates optional value parameters with type-specific runtime defaults: integer zero, floating-point zero, a zero byte, and a zero wide character. c_bool separately defaults to False and computes its value through bool(value).",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R10",
+              "name": "replacing_a_dataclass_instance_infers_th",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Replacing a dataclass instance infers the caller's own class, and the class is taken from the call rather than resolved through the library body.",
+              "reasoning": "infer_dataclass_replace verifies that the function resolves to dataclasses.replace or _replace, then infers the instance argument directly from the call. It returns an instance of that argument's proxied class without deriving the result through the library function body.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R11",
+              "name": "the_no_argument_parent_class_helper_reso",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "The no-argument parent-class helper resolves against the calling object's class, and the resolution reads the call context rather than the lexical class alone.",
+              "reasoning": "No-argument super inference now reads context.boundnode and uses the calling instance or class when it belongs to the lexical class's hierarchy. The lexical class remains the MRO pointer, while the bound calling object determines the resolution type.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R12",
+              "name": "a_malformed_enum_or_named_tuple_definiti",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A malformed enum or named tuple definition degrades to the default inference, and the degradation is scoped to the malformed definition rather than disabling the brain.",
+              "reasoning": "The named-tuple inference rejects malformed type names through UseInferenceDefault, and enum handling catches invalid MRO or hierarchy conditions locally. Additional target-shape checks avoid crashes on malformed assignments without unregistering or globally disabling the brain.",
+              "samples": [
+                1,
+                1,
+                1
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-6.1-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "batched",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n{\n  \"values_are_narrowed_through_conditions_j\": {\n    \"score\": 1,\n    \"reasoning\": \"constraint.py adds _CompoundConstraint, recursively matching boolean operands into child constraints and composing their results with all() for 'and' and any() for 'or'. Negated compounds flip the operator using De Morgan's laws rather than selecting a single operand.\"\n  },\n  \"narrowing_continues_after_a_guard_statem\": {\n    \"score\": 1,\n    \"reasoning\": \"get_constraints collects constraints from preceding assertions and if guards whose bodies block fall-through. bases._infer_stmts uses constraint_applies to exclude assignments contained in the guard or positioned where they can execute between the guard and the use.\"\n  },\n  \"a_negated_condition_narrows_and_the_neg\": {\n    \"score\": 1,\n    \"reasoning\": \"_match_constraint handles unary 'not' by recursively matching its operand with the invert flag toggled. Negation therefore follows the same constraint-matching path, including compound conditions.\"\n  },\n  \"inference_refuses_to_build_an_oversized\": {\n    \"score\": 1,\n    \"reasoning\": \"protocols.py introduces size ceilings and preflight checks for binary operations and string formatting. Widths, precisions, repetition counts, operand lengths, and shift counts are inspected before the corresponding result is constructed; oversized requests yield Uninferable.\"\n  },\n  \"a_stub_is_parsed_under_stub_rules_throug\": {\n    \"score\": 1,\n    \"reasoning\": \"parse and AstroidBuilder accept an explicit is_stub flag, which is passed through _data_build and TreeRebuilder.visit_module into Module.is_stub. Function and annotation inference consult this stored flag instead of independently checking filename suffixes.\"\n  },\n  \"a_stub_annotation_infers_an_instance_an\": {\n    \"score\": 1,\n    \"reasoning\": \"Stub annotated assignments and placeholder function returns call infer_instance_from_annotation. That helper unwraps supported typing wrappers before resolving the annotation and instantiates the resulting ClassDef.\"\n  },\n  \"an_extension_module_is_trusted_by_locati\": {\n    \"score\": 1,\n    \"reasoning\": \"_can_load_extension now requires both a standard-library module name and a standard-library location for implicit trust. get_source_file excludes bytecode and extension suffixes from its direct-return path, allowing source or stub lookup to continue instead of returning the compiled file.\"\n  },\n  \"one_predicate_decides_which_calls_the_bu\": {\n    \"score\": 1,\n    \"reasoning\": \"Builtin transforms are consolidated behind _builtin_dispatch_predicate and a single dispatcher registration. The predicate rejects the re.Pattern and re.Match type-assignment calls owned by another brain while continuing to claim registered ordinary builtin calls and dict.fromkeys.\"\n  },\n  \"the_simple_foreign_function_types_take_t\": {\n    \"score\": 1,\n    \"reasoning\": \"brain_ctypes generates optional value parameters with type-specific runtime defaults: integer zero, floating-point zero, a zero byte, a zero wide character, and False for c_bool.\"\n  },\n  \"replacing_a_dataclass_instance_infers_th\": {\n    \"score\": 1,\n    \"reasoning\": \"infer_dataclass_replace verifies the library function, infers the first argument directly from the call, and returns a new instance of that argument's proxied class. It does not infer the replacement's class through the dataclasses implementation body.\"\n  },\n  \"the_no_argument_parent_class_helper_reso\": {\n    \"score\": 1,\n    \"reasoning\": \"No-argument super inference reads context.boundnode and uses the calling instance or class when it belongs to the lexical class's hierarchy. The lexical class remains the MRO pointer, while the resolution type reflects the calling object's class.\"\n  },\n  \"a_malformed_enum_or_named_tuple_definiti\": {\n    \"score\": 1,\n    \"reasoning\": \"Enum inference catches malformed MRO failures and returns the original class, while subtype detection safely declines unresolved hierarchies. Named-tuple inference validates malformed names and fields and uses UseInferenceDefault where appropriate. These checks are local to individual definitions and leave the brain registered.\"\n  }\n}\n\n--- sample 2 ---\n{\n  \"values_are_narrowed_through_conditions_j\": {\n    \"score\": 1,\n    \"reasoning\": \"constraint.py introduces _CompoundConstraint, which matches the operands into child constraints and combines their satisfaction results using all or any. Negated compound conditions also flip the operator, so narrowing composes the operands rather than selecting just one.\"\n  },\n  \"narrowing_continues_after_a_guard_statem\": {\n    \"score\": 1,\n    \"reasoning\": \"_guard_constraints collects constraints from preceding assertions and guard-style if statements. bases._infer_stmts uses constraint_applies to exclude assignments that can execute after the guard, preventing those newly assigned values from being narrowed by the earlier condition.\"\n  },\n  \"a_negated_condition_narrows_and_the_neg\": {\n    \"score\": 1,\n    \"reasoning\": \"_match_constraint handles unary not by recursively matching its operand with the inversion flag toggled. This threads negation through the existing constraint-matching path, including compound conditions.\"\n  },\n  \"inference_refuses_to_build_an_oversized\": {\n    \"score\": 1,\n    \"reasoning\": \"protocols.py adds preflight size checks for formatting, string repetition and concatenation, integer shifts, and sequence concatenation. These checks read requested widths, precisions, operand lengths, or shift counts before constructing the result and decline oversized inference.\"\n  },\n  \"a_stub_is_parsed_under_stub_rules_throug\": {\n    \"score\": 1,\n    \"reasoning\": \"An explicit is_stub option is accepted by parse and AstroidBuilder and passed through _data_build and TreeRebuilder.visit_module into Module.is_stub. Inference reads this stored flag rather than repeatedly deciding stub status from the filename.\"\n  },\n  \"a_stub_annotation_infers_an_instance_an\": {\n    \"score\": 1,\n    \"reasoning\": \"Stub annotation-only assignments and placeholder function returns use infer_instance_from_annotation, which instantiates the inferred class. That helper unwraps Annotated, ClassVar, and Final before resolving the annotation, with another unwrapping step after resolving a string forward reference.\"\n  },\n  \"an_extension_module_is_trusted_by_locati\": {\n    \"score\": 1,\n    \"reasoning\": \"_can_load_extension now requires both a standard-library name and a standard-library location for its implicit trust decision, while preserving explicit loading overrides. get_source_file excludes compiled and extension suffixes from its existing-file shortcut, allowing source or stub lookup instead of returning the binary.\"\n  },\n  \"one_predicate_decides_which_calls_the_bu\": {\n    \"score\": 1,\n    \"reasoning\": \"Builtin transforms are consolidated behind one registered _builtin_dispatch_predicate and a dispatch table. The predicate excludes the re.Pattern and re.Match type assignments, rejects unsupported call shapes, and continues to dispatch ordinary registered builtin calls.\"\n  },\n  \"the_simple_foreign_function_types_take_t\": {\n    \"score\": 1,\n    \"reasoning\": \"brain_ctypes.py generates optional value parameters with type-specific runtime defaults: integer zero, floating-point zero, a zero byte, and a zero wide character. c_bool separately defaults to False and computes its value through bool(value).\"\n  },\n  \"replacing_a_dataclass_instance_infers_th\": {\n    \"score\": 1,\n    \"reasoning\": \"infer_dataclass_replace verifies that the function resolves to dataclasses.replace or _replace, then infers the instance argument directly from the call. It returns an instance of that argument's proxied class without deriving the result through the library function body.\"\n  },\n  \"the_no_argument_parent_class_helper_reso\": {\n    \"score\": 1,\n    \"reasoning\": \"No-argument super inference now reads context.boundnode and uses the calling instance or class when it belongs to the lexical class's hierarchy. The lexical class remains the MRO pointer, while the bound calling object determines the resolution type.\"\n  },\n  \"a_malformed_enum_or_named_tuple_definiti\": {\n    \"score\": 1,\n    \"reasoning\": \"The named-tuple inference rejects malformed type names through UseInferenceDefault, and enum handling catches invalid MRO or hierarchy conditions locally. Additional target-shape checks avoid crashes on malformed assignments without unregistering or globally disabling the brain.\"\n  }\n}\n\n--- sample 3 ---\n{\n  \"values_are_narrowed_through_conditions_j\": {\n    \"score\": 1,\n    \"reasoning\": \"constraint.py introduces _CompoundConstraint, which recursively matches boolean operands and combines their satisfaction results using all/any for and/or. It composes the operand constraints rather than selecting just one.\"\n  },\n  \"narrowing_continues_after_a_guard_statem\": {\n    \"score\": 1,\n    \"reasoning\": \"get_constraints collects constraints from preceding assertions and if guards through _guard_constraints. bases._infer_stmts uses constraint_applies to exclude assignments that can execute after the guard and before the use, including assignments in later loops.\"\n  },\n  \"a_negated_condition_narrows_and_the_neg\": {\n    \"score\": 1,\n    \"reasoning\": \"_match_constraint handles unary not by recursively matching its operand with the inversion flag toggled. This threads negation through the existing constraint matchers, and compound constraints apply De Morgan's laws when combining negated children.\"\n  },\n  \"inference_refuses_to_build_an_oversized\": {\n    \"score\": 1,\n    \"reasoning\": \"protocols.py adds preflight size checks for formatting, repetition, concatenation, shifts, and sequence concatenation. Widths, precisions, repetition counts, and operand lengths are inspected before the potentially oversized operation is performed, with inference declining when limits are exceeded.\"\n  },\n  \"a_stub_is_parsed_under_stub_rules_throug\": {\n    \"score\": 1,\n    \"reasoning\": \"parse and AstroidBuilder accept an explicit is_stub flag, which is passed through _data_build and TreeRebuilder.visit_module into Module.is_stub. Stub-sensitive inference reads that stored flag rather than independently checking the filename.\"\n  },\n  \"a_stub_annotation_infers_an_instance_an\": {\n    \"score\": 1,\n    \"reasoning\": \"Stub annotated assignments and placeholder function returns use infer_instance_from_annotation. That helper unwraps Annotated, ClassVar, and Final before resolving the annotation, then instantiates the inferred ClassDef.\"\n  },\n  \"an_extension_module_is_trusted_by_locati\": {\n    \"score\": 1,\n    \"reasoning\": \"AstroidManager._can_load_extension requires both a standard-library name and a standard-library location for implicit trust, while retaining explicit whitelist and always-load overrides. get_source_file excludes compiled and extension suffixes from its direct-return path, allowing source or stub discovery instead.\"\n  },\n  \"one_predicate_decides_which_calls_the_bu\": {\n    \"score\": 1,\n    \"reasoning\": \"A single _builtin_dispatch_predicate controls the registered builtin dispatcher. It rejects the re module's Pattern = type(...) and Match = type(...) assignments while continuing to claim registered ordinary builtin calls and dict.fromkeys.\"\n  },\n  \"the_simple_foreign_function_types_take_t\": {\n    \"score\": 1,\n    \"reasoning\": \"brain_ctypes.py supplies type-specific value defaults in the generated constructors: integer zero, floating-point zero, a zero byte, a zero wide character, and False for c_bool. The inferred value is derived from the constructor argument rather than one shared default.\"\n  },\n  \"replacing_a_dataclass_instance_infers_th\": {\n    \"score\": 1,\n    \"reasoning\": \"infer_dataclass_replace verifies that the target is dataclasses.replace or _replace, then infers the first call argument. For a single instance, it returns an instance of obj._proxied directly instead of inferring the replacement through the library function body.\"\n  },\n  \"the_no_argument_parent_class_helper_reso\": {\n    \"score\": 1,\n    \"reasoning\": \"The no-argument super inference reads context.boundnode and uses the calling instance or class when it belongs to the lexical class's hierarchy. The lexical class remains the MRO starting point, but resolution can proceed against the actual calling object's class.\"\n  },\n  \"a_malformed_enum_or_named_tuple_definiti\": {\n    \"score\": 1,\n    \"reasoning\": \"Malformed namedtuple names and invalid field definitions can raise UseInferenceDefault, while enum MRO failures return the original node or decline the subclass predicate. These fallbacks are local to the affected definition and do not unregister or globally disable the brain.\"\n  }\n}",
+          "usage": {
+            "input_tokens": 163080,
+            "output_tokens": 3415,
+            "total_tokens": 166495,
+            "cost_usd": 0.36030999999999996,
+            "models": {
+              "openai/gpt-6.1-sol": {
+                "input_tokens": 163080,
+                "output_tokens": 3415,
+                "total_tokens": 166495,
+                "cost_usd": 0.36030999999999996
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.0,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:60"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:60"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS",
+              "reasoning": "regressed:10"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT",
+              "reasoning": "catastrophic-regressions:10"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE",
+              "reasoning": "catastrophic-regressions:10"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS",
+              "reasoning": "catastrophic-regressions:10"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.0,
+              "raw": 0.0,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER",
+              "reasoning": "catastrophic-regressions:10"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+    "task": {
+        "path": "tasks-h/2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb"
+    },
+    "trial_name": "2f6f2341-d4af-5e1a-b2ed-f54d772e__f5f5mXZ",
+    "trials_dir": "jobs/H1-2f6f2341",
+    "agent": {
+        "name": "claude-code",
+        "model_name": "claude-opus-5",
+        "extra_allowed_hosts": [
+            "host.docker.internal"
+        ],
+        "kwargs": {
+            "version": "2.1.316"
+        },
+        "env": {
+            "ANTHROPIC_BASE_URL": "http://host.docker.internal:8790",
+            "ANTHROPIC_AUTH_TOKEN": "****"
+        }
+    },
+    "environment": {
+        "type": "docker",
+        "extra_allowed_hosts": [
+            "snapshot.debian.org",
+            "downloads.claude.ai"
+        ]
+    },
+    "verifier": {
+        "env": {
+            "OPENAI_BASE_URL": "http://host.docker.internal:8781/v1",
+            "OPENAI_API_KEY": "sk-c****tub"
+        }
+    },
+    "job_id": "c021665d-19bb-4ab9-a4b8-f414a6f4f289"
+}

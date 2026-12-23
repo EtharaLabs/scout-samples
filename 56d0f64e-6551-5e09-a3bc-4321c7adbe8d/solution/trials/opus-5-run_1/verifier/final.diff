@@ -1,0 +1,2048 @@
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/bipartite/__init__.py /app/networkx/algorithms/bipartite/__init__.py
+--- /opt/pristine/networkx/algorithms/bipartite/__init__.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/bipartite/__init__.py	2026-12-14 18:34:43.000000000 +0000
+@@ -76,6 +76,7 @@
+ from networkx.algorithms.bipartite.basic import *
+ from networkx.algorithms.bipartite.centrality import *
+ from networkx.algorithms.bipartite.cluster import *
++from networkx.algorithms.bipartite.community import *
+ from networkx.algorithms.bipartite.covering import *
+ from networkx.algorithms.bipartite.edgelist import *
+ from networkx.algorithms.bipartite.matching import *
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/bipartite/cluster.py /app/networkx/algorithms/bipartite/cluster.py
+--- /opt/pristine/networkx/algorithms/bipartite/cluster.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/bipartite/cluster.py	2026-12-14 18:35:24.000000000 +0000
+@@ -1,6 +1,7 @@
+ """Functions for computing clustering of pairs"""
+ 
+ import itertools
++from collections import Counter
+ 
+ import networkx as nx
+ 
+@@ -9,6 +10,7 @@
+     "average_clustering",
+     "latapy_clustering",
+     "robins_alexander_clustering",
++    "butterflies",
+ ]
+ 
+ 
+@@ -287,3 +289,77 @@
+     # Divide by two because we count each three path twice
+     # one for each possible starting point
+     return paths / 2
++
++
++@nx._dispatchable
++def butterflies(G, nodes=None):
++    r"""Compute the number of butterflies each node takes part in.
++
++    A *butterfly* (also known as a *rectangle* or *biclique* $K_{2,2}$) is a
++    complete bipartite subgraph on four nodes, i.e. two nodes of one node set
++    and two nodes of the other node set which are all connected to each other.
++    Butterflies are the smallest unit of cohesion in a bipartite graph, so they
++    play the role triangles play in one-mode networks [1]_.
++
++    Parameters
++    ----------
++    G : graph
++        A bipartite graph
++
++    nodes : list or iterable (optional)
++        Compute the number of butterflies for these nodes. The default is all
++        nodes in `G`. Nodes which are not in `G` are ignored.
++
++    Returns
++    -------
++    butterflies : dictionary
++        A dictionary keyed by node with the number of butterflies the node
++        takes part in as value.
++
++    Examples
++    --------
++    >>> from networkx.algorithms import bipartite
++    >>> G = nx.complete_bipartite_graph(2, 3)
++    >>> bipartite.butterflies(G)
++    {0: 3, 1: 3, 2: 2, 3: 2, 4: 2}
++    >>> bipartite.butterflies(G, [0, 2])
++    {0: 3, 2: 2}
++
++    Notes
++    -----
++    Every butterfly is counted once for each of its four nodes, so the sum of
++    the returned values is four times the number of butterflies of `G`.
++
++    Self-loops are ignored and no attempt is made to check that the input
++    graph is bipartite.
++
++    See Also
++    --------
++    robins_alexander_clustering
++    latapy_clustering
++    networkx.algorithms.cluster.square_clustering
++
++    References
++    ----------
++    .. [1] Sanei-Mehri, S.-V., Sariyuce, A. E. and Tirthapura, S. (2018).
++       Butterfly counting in bipartite networks.
++       Proceedings of the 24th ACM SIGKDD International Conference on
++       Knowledge Discovery & Data Mining, 2150--2159.
++       https://doi.org/10.1145/3219819.3220097
++    """
++    node_iter = G if nodes is None else G.nbunch_iter(nodes)
++
++    counts = {}
++    for v in node_iter:
++        # Number of paths of length two between `v` and each node which is at
++        # distance two from `v`, i.e. the number of their common neighbors
++        wedges = Counter()
++        for u in G[v]:
++            if u == v:
++                continue
++            for w in G[u]:
++                if w != v and w != u:
++                    wedges[w] += 1
++        # Any two of the common neighbors of `v` and `w` close a butterfly
++        counts[v] = sum(common * (common - 1) // 2 for common in wedges.values())
++    return counts
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/bipartite/community.py /app/networkx/algorithms/bipartite/community.py
+--- /opt/pristine/networkx/algorithms/bipartite/community.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/bipartite/community.py	2026-12-14 18:44:30.000000000 +0000
+@@ -0,0 +1,253 @@
++"""Functions for measuring the quality of a partition of a bipartite graph.
++
++The one-mode modularity of :func:`networkx.community.modularity` assumes that
++the nodes of a graph all belong to a single node set, which makes it unsuitable
++for bipartite graphs: edges only ever connect nodes of opposite node sets, so
++the degree of a node tells nothing about how likely it is to be connected to a
++node of its own node set. Barber's bipartite modularity [1]_ compares the
++number of edges inside the communities with the number of edges expected from
++a null model which respects the bipartite structure of the graph.
++
++References
++----------
++.. [1] Barber, M. J. "Modularity and community detection in bipartite
++   networks". Physical Review E 76, 066102 (2007).
++   https://doi.org/10.1103/PhysRevE.76.066102
++"""
++
++import networkx as nx
++from networkx.algorithms.community.community_utils import is_partition
++from networkx.utils import not_implemented_for
++
++__all__ = ["barber_modularity"]
++
++
++@not_implemented_for("directed")
++@nx._dispatchable(edge_attrs="weight")
++def barber_modularity(G, communities, nodes, weight="weight", resolution=1):
++    r"""Returns Barber's bipartite modularity of a partition of `G`.
++
++    Barber's bipartite modularity [1]_ of a partition of a bipartite graph
++    `G = (U, V, E)` is defined as
++
++    .. math::
++        Q_B = \sum_{c} \left( \frac{e_c}{m}
++              - \gamma \frac{k_c \, d_c}{m^2} \right)
++
++    where the sum iterates over all communities $c$, $m$ is the total weight of
++    the edges of `G`, $e_c$ is the total weight of the edges inside community
++    $c$, $k_c$ ($d_c$) is the sum of the degrees of the nodes of community $c$
++    which belong to `nodes` (which do not belong to `nodes`), and $\gamma$ is
++    the resolution parameter.
++
++    Because the two node sets of a bipartite graph play different roles in the
++    null model, the node set which forms one side of the bipartition has to be
++    given: it cannot be inferred from the partition.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        An undirected bipartite graph.
++
++    communities : list or iterable of set of nodes
++        These node sets must represent a partition of G's nodes. The nodes of
++        a community may come from both node sets of `G`.
++
++    nodes : list or container of nodes
++        All the nodes of one of the two node sets ("red" nodes) of the
++        bipartite graph `G`. The other node set ("blue" nodes) is the set of
++        the remaining nodes of `G`.
++
++    weight : string or None, optional (default="weight")
++        The edge attribute that holds the numerical value used
++        as a weight. If None or an edge does not have that attribute,
++        then that edge has weight 1.
++
++    resolution : float (default=1)
++        If resolution is less than 1, the modularity favors larger communities.
++        Greater than 1 favors smaller communities.
++
++    Returns
++    -------
++    Q : float
++        Barber's bipartite modularity of the partition.
++
++    Raises
++    ------
++    NetworkXError
++        If `communities` is not a partition of the nodes of `G`.
++
++    NetworkXNotImplemented
++        If `G` is directed.
++
++    Examples
++    --------
++    >>> from networkx.algorithms import bipartite
++    >>> G = nx.Graph([(1, "a"), (1, "b"), (2, "a"), (2, "b"), (3, "c"), (4, "c")])
++    >>> top = [1, 2, 3, 4]
++    >>> round(bipartite.barber_modularity(G, [{1, 2, "a", "b"}, {3, 4, "c"}], top), 4)
++    0.4444
++    >>> round(bipartite.barber_modularity(G, [set(G)], top), 4)
++    0.0
++
++    Notes
++    -----
++    No attempt is made to check that the input graph is bipartite or that
++    `nodes` is one of its node sets.
++
++    References
++    ----------
++    .. [1] Barber, M. J. "Modularity and community detection in bipartite
++       networks". Physical Review E 76, 066102 (2007).
++       https://doi.org/10.1103/PhysRevE.76.066102
++
++    See Also
++    --------
++    networkx.algorithms.community.quality.modularity
++    """
++    if not isinstance(communities, list):
++        communities = list(communities)
++    if not is_partition(G, communities):
++        msg = "`communities` is not a valid partition of the nodes of G"
++        raise nx.NetworkXError(msg)
++
++    red_degree, blue_degree = _red_blue_degrees(G, nodes, weight)
++    m = sum(red_degree.values())
++    if m == 0:
++        return 0.0
++
++    def community_contribution(community):
++        comm = set(community)
++        e_c = sum(wt for u, v, wt in G.edges(comm, data=weight, default=1) if v in comm)
++        red_c = sum(red_degree[u] for u in comm)
++        blue_c = sum(blue_degree[u] for u in comm)
++        return e_c / m - resolution * red_c * blue_c / m**2
++
++    return sum(map(community_contribution, communities))
++
++
++def _red_blue_degrees(G, nodes, weight="weight"):
++    """Returns the red and blue degrees of every node of `G`.
++
++    The red degree of a node of `nodes` is its (weighted) degree and its blue
++    degree is zero; for the remaining ("blue") nodes of `G` it is the other way
++    around.
++    """
++    red_nodes = set(nodes)
++    degrees = dict(G.degree(weight=weight))
++    red_degree = {u: (d if u in red_nodes else 0) for u, d in degrees.items()}
++    blue_degree = {u: (0 if u in red_nodes else d) for u, d in degrees.items()}
++    return red_degree, blue_degree
++
++
++def _bipartite_modularity_merge_delta(
++    G,
++    community_a,
++    community_b,
++    resolution,
++    weight="weight",
++    *,
++    red_degree_attr="red_degree",
++    blue_degree_attr="blue_degree",
++    m,
++):
++    r"""Returns the change in Barber's bipartite modularity when the two
++    communities `community_a` and `community_b` are merged.
++
++    Merging the two communities makes the edges between them internal edges of
++    the new community, so the change in modularity is
++
++    .. math::
++        \Delta Q_B = \frac{e_{ab}}{m}
++        - \gamma \frac{k_a d_b + k_b d_a}{m^2}
++
++    where $e_{ab}$ is the total weight of the edges between the two
++    communities, $k_a$ ($d_a$) is the total red (blue) degree of community $a$
++    and $\gamma$ is the resolution parameter.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        An undirected bipartite graph.
++    community_a, community_b : set of nodes
++        The two disjoint communities which are merged.
++    resolution : float
++        The resolution parameter.
++    weight : string or None, optional (default="weight")
++        The edge attribute that holds the numerical value used as a weight.
++        If None, then each edge has weight 1.
++    red_degree_attr : string, optional (default="red_degree")
++        The node attribute which holds the total degree of the red nodes a
++        node stands for. Nodes which have neither this attribute nor
++        `blue_degree_attr` are assumed to stand for themselves only, in which
++        case their red and blue degree follow from the node set they belong to.
++    blue_degree_attr : string, optional (default="blue_degree")
++        The node attribute which holds the total degree of the blue nodes a
++        node stands for.
++    m : number
++        The total weight of the edges of `G`. This argument is required: it is
++        usually computed once and then reused for every merge.
++
++    Returns
++    -------
++    float
++        The change in Barber's bipartite modularity.
++
++    See Also
++    --------
++    barber_modularity
++    """
++    nodes_a = set(community_a)
++    nodes_b = set(community_b)
++    edge_weight = sum(
++        wt for u, v, wt in G.edges(nodes_a, data=weight, default=1) if v in nodes_b
++    )
++
++    colors = {}
++    red_a, blue_a = _community_degrees(
++        G, nodes_a, weight, red_degree_attr, blue_degree_attr, colors
++    )
++    red_b, blue_b = _community_degrees(
++        G, nodes_b, weight, red_degree_attr, blue_degree_attr, colors
++    )
++
++    return edge_weight / m - resolution * (red_a * blue_b + red_b * blue_a) / m**2
++
++
++def _community_degrees(G, community, weight, red_degree_attr, blue_degree_attr, colors):
++    """Returns the total red and blue degree of the nodes of `community`.
++
++    Nodes which carry neither of the two degree attributes stand for a single
++    node of `G`, so their degree is used, counting as red or blue depending on
++    the node set the node belongs to. `colors` caches the node set of every
++    node, which is taken from the ``bipartite`` node attribute when `G` has it
++    and from a two-coloring of `G` otherwise.
++    """
++    red = 0
++    blue = 0
++    for u in community:
++        data = G.nodes[u]
++        if red_degree_attr in data or blue_degree_attr in data:
++            red += data.get(red_degree_attr, 0)
++            blue += data.get(blue_degree_attr, 0)
++            continue
++        if not colors:
++            colors.update(_node_sets(G))
++        if colors[u]:
++            blue += G.degree(u, weight=weight)
++        else:
++            red += G.degree(u, weight=weight)
++    return red, blue
++
++
++def _node_sets(G):
++    """Returns which of the two node sets of `G` every node belongs to.
++
++    The ``bipartite`` node attribute is used when every node of `G` has it,
++    following the convention of the bipartite package. Otherwise `G` is
++    two-colored, which requires `G` to be bipartite.
++    """
++    colors = nx.get_node_attributes(G, "bipartite")
++    if len(colors) == len(G):
++        return {u: int(bool(color)) for u, color in colors.items()}
++    return nx.algorithms.bipartite.color(G)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/bipartite/matrix.py /app/networkx/algorithms/bipartite/matrix.py
+--- /opt/pristine/networkx/algorithms/bipartite/matrix.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/bipartite/matrix.py	2026-12-14 18:37:07.000000000 +0000
+@@ -35,7 +35,9 @@
+ 
+     column_order : list, optional
+        The columns of the matrix are ordered according to the list of nodes.
+-       If column_order is None, then the ordering of columns is arbitrary.
++       If column_order is None, then the columns are ordered according to the
++       nodes of `G` which are not in `row_order`, in the order in which they
++       appear in `G`.
+ 
+     dtype : NumPy data-type, optional
+         A valid NumPy dtype used to initialize the array. If None, then the
+@@ -78,32 +80,40 @@
+     """
+     import scipy as sp
+ 
++    row_order = list(row_order)
+     nlen = len(row_order)
+     if nlen == 0:
+         raise nx.NetworkXError("row_order is empty list")
+-    if len(row_order) != len(set(row_order)):
++    if nlen != len(set(row_order)):
+         msg = "Ambiguous ordering: `row_order` contained duplicates."
+         raise nx.NetworkXError(msg)
+     if column_order is None:
+-        column_order = list(set(G) - set(row_order))
++        # Keep the order in which the remaining nodes appear in `G`
++        row_nodes = set(row_order)
++        column_order = [n for n in G if n not in row_nodes]
++    else:
++        column_order = list(column_order)
+     mlen = len(column_order)
+-    if len(column_order) != len(set(column_order)):
++    if mlen != len(set(column_order)):
+         msg = "Ambiguous ordering: `column_order` contained duplicates."
+         raise nx.NetworkXError(msg)
+ 
+     row_index = dict(zip(row_order, itertools.count()))
+     col_index = dict(zip(column_order, itertools.count()))
+ 
+-    if G.number_of_edges() == 0:
+-        row, col, data = [], [], []
+-    else:
+-        row, col, data = zip(
+-            *(
+-                (row_index[u], col_index[v], d.get(weight, 1))
+-                for u, v, d in G.edges(row_order, data=True)
+-                if u in row_index and v in col_index
+-            )
++    coefficients = zip(
++        *(
++            (row_index[u], col_index[v], wt)
++            for u, v, wt in G.edges(row_order, data=weight, default=1)
++            if u in row_index and v in col_index
+         )
++    )
++    try:
++        row, col, data = coefficients
++    except ValueError:
++        # No edge joins `row_order` and `column_order`
++        row, col, data = [], [], []
++
+     A = sp.sparse.coo_array((data, (row, col)), shape=(nlen, mlen), dtype=dtype)
+     try:
+         return A.asformat(format)
+@@ -112,7 +122,9 @@
+ 
+ 
+ @nx._dispatchable(graphs=None, returns_graph=True)
+-def from_biadjacency_matrix(A, create_using=None, edge_attribute="weight"):
++def from_biadjacency_matrix(
++    A, create_using=None, edge_attribute="weight", *, row_order=None, column_order=None
++):
+     r"""Creates a new bipartite graph from a biadjacency matrix given as a
+     SciPy sparse array.
+ 
+@@ -128,6 +140,41 @@
+        Name of edge attribute to store matrix numeric value. The data will
+        have the same type as the matrix entry (int, float, (real,imag)).
+ 
++    row_order : list, optional
++       The nodes of the rows of `A`, in the order of the rows of the matrix.
++       These nodes make up part 0 of the bipartite graph. If None, the rows of
++       `A` are labeled with the integers ``0, ..., n - 1``, where ``n`` is the
++       number of rows of `A`.
++
++    column_order : list, optional
++       The nodes of the columns of `A`, in the order of the columns of the
++       matrix. These nodes make up part 1 of the bipartite graph. If None, the
++       columns of `A` are labeled with the integers ``n, ..., n + m - 1``,
++       where ``m`` is the number of columns of `A`.
++
++    Raises
++    ------
++    ValueError
++       If the length of `row_order` (`column_order`) is not the number of rows
++       (columns) of `A`.
++
++    Examples
++    --------
++    >>> import scipy as sp
++    >>> from networkx.algorithms import bipartite
++    >>> A = sp.sparse.coo_array([[1, 1], [0, 1]])
++    >>> B = bipartite.from_biadjacency_matrix(A)
++    >>> sorted(B.edges())
++    [(0, 2), (0, 3), (1, 3)]
++
++    The nodes of the graph can be named with `row_order` and `column_order`:
++
++    >>> B = bipartite.from_biadjacency_matrix(
++    ...     A, row_order=["u", "v"], column_order=["x", "y"]
++    ... )
++    >>> sorted(B.edges())
++    [('u', 'x'), ('u', 'y'), ('v', 'y')]
++
+     Notes
+     -----
+     The nodes are labeled with the attribute `bipartite` set to an integer
+@@ -150,12 +197,32 @@
+     """
+     G = nx.empty_graph(0, create_using)
+     n, m = A.shape
++    if row_order is None:
++        row_order = list(range(n))
++    else:
++        row_order = list(row_order)
++        if len(row_order) != n:
++            raise ValueError(
++                f"row_order must have length {n}, the number of rows of A, "
++                f"not {len(row_order)}"
++            )
++    if column_order is None:
++        column_order = list(range(n, n + m))
++    else:
++        column_order = list(column_order)
++        if len(column_order) != m:
++            raise ValueError(
++                f"column_order must have length {m}, the number of columns of A, "
++                f"not {len(column_order)}"
++            )
+     # Make sure we get even the isolated nodes of the graph.
+-    G.add_nodes_from(range(n), bipartite=0)
+-    G.add_nodes_from(range(n, n + m), bipartite=1)
++    G.add_nodes_from(row_order, bipartite=0)
++    G.add_nodes_from(column_order, bipartite=1)
+     # Create an iterable over (u, v, w) triples and for each triple, add an
+     # edge from u to v with weight w.
+-    triples = ((u, n + v, d) for (u, v, d) in _generate_weighted_edges(A))
++    triples = (
++        (row_order[u], column_order[v], d) for (u, v, d) in _generate_weighted_edges(A)
++    )
+     # If the entries in the adjacency matrix are integers and the graph is a
+     # multigraph, then create parallel edges, each with weight 1, for each
+     # entry in the adjacency matrix. Otherwise, create one edge for each
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/community/__init__.py /app/networkx/algorithms/community/__init__.py
+--- /opt/pristine/networkx/algorithms/community/__init__.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/community/__init__.py	2026-12-14 18:33:20.000000000 +0000
+@@ -17,7 +17,7 @@
+ from networkx.algorithms.community.centrality import *
+ from networkx.algorithms.community.divisive import *
+ from networkx.algorithms.community.kclique import *
+-from networkx.algorithms.community.kernighan_lin import *
++from networkx.algorithms.community.bipartitions import *
+ from networkx.algorithms.community.label_propagation import *
+ from networkx.algorithms.community.lukes import *
+ from networkx.algorithms.community.modularity_max import *
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/community/bipartitions.py /app/networkx/algorithms/community/bipartitions.py
+--- /opt/pristine/networkx/algorithms/community/bipartitions.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/community/bipartitions.py	2026-12-14 18:45:03.000000000 +0000
+@@ -0,0 +1,269 @@
++"""Functions for partitioning the nodes of a graph into two communities."""
++
++import networkx as nx
++from networkx.algorithms.community.community_utils import is_partition
++from networkx.algorithms.community.quality import modularity
++from networkx.utils import not_implemented_for
++
++__all__ = ["spectral_modularity_bipartition", "greedy_node_swap_bipartition"]
++
++
++@not_implemented_for("directed")
++@not_implemented_for("multigraph")
++@nx._dispatchable
++def spectral_modularity_bipartition(G):
++    r"""Bipartition the nodes of `G` using the leading eigenvector of the
++    modularity matrix.
++
++    The modularity matrix of `G` is the matrix
++
++    .. math::
++        B_{ij} = A_{ij} - \frac{k_i k_j}{2m}
++
++    where $A$ is the adjacency matrix of `G`, $k_i$ is the degree of node $i$
++    and $m$ is the number of edges of `G`. The eigenvector which belongs to the
++    most positive (extreme) eigenvalue of $B$ indicates how the graph should be
++    split in two: the nodes whose component in that eigenvector is negative form
++    one community and the remaining nodes form the other one [1]_.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        An undirected graph.
++
++    Returns
++    -------
++    communities : tuple of two sets
++        A 2-tuple of sets of nodes, which together are a partition of the nodes
++        of `G`. The first set contains the nodes whose component in the leading
++        eigenvector of the modularity matrix is negative.
++
++    Raises
++    ------
++    NetworkXNotImplemented
++        If `G` is directed or a multigraph.
++
++    Examples
++    --------
++    >>> G = nx.barbell_graph(3, 0)
++    >>> a, b = nx.community.spectral_modularity_bipartition(G)
++    >>> sorted(map(sorted, (a, b)))
++    [[0, 1, 2], [3, 4, 5]]
++
++    Notes
++    -----
++    The result does not depend on any source of randomness, so for a given
++    graph this function always returns the same bipartition.
++
++    References
++    ----------
++    .. [1] M. E. J. Newman, "Modularity and community structure in networks",
++       Proc. Natl. Acad. Sci. USA 103, 8577-8582 (2006).
++       https://doi.org/10.1073/pnas.0601602103
++
++    See Also
++    --------
++    greedy_node_swap_bipartition
++    :any:`modularity_matrix`
++    """
++    import numpy as np
++
++    nodes = list(G)
++    if len(nodes) < 2:
++        return set(nodes), set()
++
++    if G.number_of_edges() == 0:
++        # The modularity matrix is not defined for a graph without edges
++        return set(nodes), set()
++
++    B = nx.modularity_matrix(G, nodelist=nodes)
++    # The modularity matrix is real and symmetric
++    eigenvalues, eigenvectors = np.linalg.eigh(np.asarray(B))
++    leading = eigenvectors[:, np.argmax(eigenvalues)]
++
++    negative = {u for u, value in zip(nodes, leading) if value < 0}
++    return negative, {u for u in nodes if u not in negative}
++
++
++@not_implemented_for("multigraph")
++@nx._dispatchable
++def greedy_node_swap_bipartition(G, *, init_split=None, max_iter=10):
++    """Bipartition the nodes of `G` by greedily maximizing modularity.
++
++    Starting from an initial bipartition of the nodes of `G`, the node whose
++    move to the other community yields the largest gain in modularity is moved,
++    even if that gain is negative. This is repeated `max_iter` times and the
++    best partition which was encountered along the way is returned.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++
++    init_split : iterable of two sets of nodes, optional (default=None)
++        The bipartition the algorithm starts from. It must be made up of
++        exactly two disjoint sets whose union is the set of nodes of `G`.
++        If None, the nodes of `G` are split in two halves, following the
++        order in which they appear in `G`.
++
++    max_iter : int, optional (default=10)
++        The maximum number of nodes which are moved. Every node is moved at
++        most once.
++
++    Returns
++    -------
++    communities : tuple of two sets
++        A 2-tuple of sets of nodes, which together are a partition of the nodes
++        of `G`.
++
++    Raises
++    ------
++    NetworkXError
++        If `init_split` is not a partition of the nodes of `G` into exactly
++        two sets.
++
++    NetworkXNotImplemented
++        If `G` is a multigraph.
++
++    Examples
++    --------
++    >>> G = nx.barbell_graph(3, 0)
++    >>> a, b = nx.community.greedy_node_swap_bipartition(G)
++    >>> sorted(map(sorted, (a, b)))
++    [[0, 1, 2], [3, 4, 5]]
++
++    See Also
++    --------
++    spectral_modularity_bipartition
++    :any:`modularity`
++    """
++    if init_split is None:
++        nodes = list(G)
++        half = len(nodes) // 2
++        communities = [set(nodes[:half]), set(nodes[half:])]
++    else:
++        communities = [set(community) for community in init_split]
++        if len(communities) != 2:
++            raise nx.NetworkXError(
++                "`init_split` must be made up of exactly two sets of nodes"
++            )
++        if not is_partition(G, communities):
++            raise nx.NetworkXError(
++                "`init_split` is not a valid partition of the nodes of G"
++            )
++
++    if len(G) < 2 or G.number_of_edges() == 0:
++        return tuple(communities)
++
++    is_directed = G.is_directed()
++    if is_directed:
++        out_degrees = dict(G.out_degree(weight="weight"))
++        in_degrees = dict(G.in_degree(weight="weight"))
++        m = sum(out_degrees.values())
++        degree_sums = [
++            [sum(out_degrees[u] for u in community) for community in communities],
++            [sum(in_degrees[u] for u in community) for community in communities],
++        ]
++    else:
++        degrees = dict(G.degree(weight="weight"))
++        deg_sum = sum(degrees.values())
++        m = deg_sum / 2
++        degree_sums = [
++            [sum(degrees[u] for u in community) for community in communities]
++        ]
++
++    node2com = {}
++    for i, community in enumerate(communities):
++        for u in community:
++            node2com[u] = i
++
++    best_communities = [set(community) for community in communities]
++    best_modularity = modularity(G, best_communities)
++
++    # Nodes which have already been moved are not moved again, so that the
++    # search does not get stuck swapping a single node back and forth
++    moved = set()
++    for _ in range(max_iter):
++        best_node = None
++        best_delta = None
++        for u in G:
++            if u in moved:
++                continue
++            source = node2com[u]
++            target = 1 - source
++            if len(communities[source]) == 1:
++                # Both communities must stay non-empty
++                continue
++            delta = _modularity_move_delta(
++                G, u, source, target, degree_sums, node2com, m, is_directed
++            )
++            if best_delta is None or delta > best_delta:
++                best_delta = delta
++                best_node = u
++        if best_node is None:
++            break
++
++        # Move the best node to the other community
++        moved.add(best_node)
++        source = node2com[best_node]
++        target = 1 - source
++        communities[source].remove(best_node)
++        communities[target].add(best_node)
++        node2com[best_node] = target
++        if is_directed:
++            degree_sums[0][source] -= out_degrees[best_node]
++            degree_sums[0][target] += out_degrees[best_node]
++            degree_sums[1][source] -= in_degrees[best_node]
++            degree_sums[1][target] += in_degrees[best_node]
++        else:
++            degree_sums[0][source] -= degrees[best_node]
++            degree_sums[0][target] += degrees[best_node]
++
++        current_modularity = modularity(G, communities)
++        if current_modularity > best_modularity:
++            best_modularity = current_modularity
++            best_communities = [set(community) for community in communities]
++
++    return tuple(best_communities)
++
++
++def _modularity_move_delta(G, u, source, target, degree_sums, node2com, m, is_directed):
++    """Returns the change in modularity when `u` is moved to community `target`"""
++    if is_directed:
++        out_weights = [0.0, 0.0]
++        in_weights = [0.0, 0.0]
++        for _, v, wt in G.out_edges(u, data="weight", default=1):
++            if v != u:
++                out_weights[node2com[v]] += wt
++        for v, _, wt in G.in_edges(u, data="weight", default=1):
++            if v != u:
++                in_weights[node2com[v]] += wt
++        out_sums, in_sums = degree_sums
++        k_out = G.out_degree(u, weight="weight")
++        k_in = G.in_degree(u, weight="weight")
++        edge_delta = (
++            out_weights[target]
++            + in_weights[target]
++            - out_weights[source]
++            - in_weights[source]
++        ) / m
++        # Degree sums of both communities without `u`
++        src_out = out_sums[source] - k_out
++        src_in = in_sums[source] - k_in
++        tgt_out = out_sums[target]
++        tgt_in = in_sums[target]
++        null_delta = (
++            k_out * tgt_in + k_in * tgt_out - k_out * src_in - k_in * src_out
++        ) / m**2
++        return edge_delta - null_delta
++
++    weights = [0.0, 0.0]
++    for v, wt in G.adj[u].items():
++        if v != u:
++            weights[node2com[v]] += wt.get("weight", 1)
++    (degree_sum,) = degree_sums
++    k_u = G.degree(u, weight="weight")
++    edge_delta = (weights[target] - weights[source]) / m
++    null_delta = (k_u * degree_sum[target] - k_u * (degree_sum[source] - k_u)) / (
++        2 * m**2
++    )
++    return edge_delta - null_delta
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/community/community_utils.py /app/networkx/algorithms/community/community_utils.py
+--- /opt/pristine/networkx/algorithms/community/community_utils.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/community/community_utils.py	2026-12-14 18:20:45.000000000 +0000
+@@ -2,7 +2,7 @@
+ 
+ import networkx as nx
+ 
+-__all__ = ["is_partition"]
++__all__ = ["is_partition", "is_cover"]
+ 
+ 
+ @nx._dispatchable
+@@ -28,3 +28,45 @@
+     nodes = {n for c in communities for n in c if n in G}
+ 
+     return len(G) == len(nodes) == sum(len(c) for c in communities)
++
++
++@nx._dispatchable
++def is_cover(G, communities):
++    """Returns *True* if `communities` is a cover of the nodes of `G`.
++
++    A *cover* of a universe set is a family of sets whose union is the
++    entire universe set. Unlike a partition, the sets of a cover need not
++    be pairwise disjoint, so a node may belong to more than one of them.
++
++    Parameters
++    ----------
++    G : NetworkX graph.
++
++    communities : list or iterable of sets of nodes
++        If not a list, the iterable is converted internally to a list.
++        If it is an iterator it is exhausted.
++
++    Returns
++    -------
++    bool
++        *True* if every node of `G` is in at least one of the sets in
++        `communities`, *False* otherwise. Nodes which appear in
++        `communities` but are not nodes of `G` are ignored.
++
++    Examples
++    --------
++    >>> G = nx.path_graph(4)
++    >>> nx.community.is_cover(G, [{0, 1, 2}, {2, 3}])
++    True
++    >>> nx.community.is_cover(G, [{0, 1}, {1, 2}])
++    False
++
++    See Also
++    --------
++    is_partition
++    """
++    if not isinstance(communities, list):
++        communities = list(communities)
++    nodes = {n for c in communities for n in c if n in G}
++
++    return len(G) == len(nodes)
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/community/kernighan_lin.py /app/networkx/algorithms/community/kernighan_lin.py
+--- /opt/pristine/networkx/algorithms/community/kernighan_lin.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/community/kernighan_lin.py	1970-01-01 00:00:00.000000000 +0000
+@@ -1,139 +0,0 @@
+-"""Functions for computing the Kernighan–Lin bipartition algorithm."""
+-
+-from itertools import count
+-
+-import networkx as nx
+-from networkx.algorithms.community.community_utils import is_partition
+-from networkx.utils import BinaryHeap, not_implemented_for, py_random_state
+-
+-__all__ = ["kernighan_lin_bisection"]
+-
+-
+-def _kernighan_lin_sweep(edges, side):
+-    """
+-    This is a modified form of Kernighan-Lin, which moves single nodes at a
+-    time, alternating between sides to keep the bisection balanced.  We keep
+-    two min-heaps of swap costs to make optimal-next-move selection fast.
+-    """
+-    costs0, costs1 = costs = BinaryHeap(), BinaryHeap()
+-    for u, side_u, edges_u in zip(count(), side, edges):
+-        cost_u = sum(w if side[v] else -w for v, w in edges_u)
+-        costs[side_u].insert(u, cost_u if side_u else -cost_u)
+-
+-    def _update_costs(costs_x, x):
+-        for y, w in edges[x]:
+-            costs_y = costs[side[y]]
+-            cost_y = costs_y.get(y)
+-            if cost_y is not None:
+-                cost_y += 2 * (-w if costs_x is costs_y else w)
+-                costs_y.insert(y, cost_y, True)
+-
+-    i = 0
+-    totcost = 0
+-    while costs0 and costs1:
+-        u, cost_u = costs0.pop()
+-        _update_costs(costs0, u)
+-        v, cost_v = costs1.pop()
+-        _update_costs(costs1, v)
+-        totcost += cost_u + cost_v
+-        i += 1
+-        yield totcost, i, (u, v)
+-
+-
+-@not_implemented_for("directed")
+-@py_random_state(4)
+-@nx._dispatchable(edge_attrs="weight")
+-def kernighan_lin_bisection(G, partition=None, max_iter=10, weight="weight", seed=None):
+-    """Partition a graph into two blocks using the Kernighan–Lin
+-    algorithm.
+-
+-    This algorithm partitions a network into two sets by iteratively
+-    swapping pairs of nodes to reduce the edge cut between the two sets.  The
+-    pairs are chosen according to a modified form of Kernighan-Lin [1]_, which
+-    moves node individually, alternating between sides to keep the bisection
+-    balanced.
+-
+-    Parameters
+-    ----------
+-    G : NetworkX graph
+-        Graph must be undirected.
+-
+-    partition : tuple
+-        Pair of iterables containing an initial partition. If not
+-        specified, a random balanced partition is used.
+-
+-    max_iter : int
+-        Maximum number of times to attempt swaps to find an
+-        improvement before giving up.
+-
+-    weight : key
+-        Edge data key to use as weight. If None, the weights are all
+-        set to one.
+-
+-    seed : integer, random_state, or None (default)
+-        Indicator of random number generation state.
+-        See :ref:`Randomness<randomness>`.
+-        Only used if partition is None
+-
+-    Returns
+-    -------
+-    partition : tuple
+-        A pair of sets of nodes representing the bipartition.
+-
+-    Raises
+-    ------
+-    NetworkXError
+-        If partition is not a valid partition of the nodes of the graph.
+-
+-    References
+-    ----------
+-    .. [1] Kernighan, B. W.; Lin, Shen (1970).
+-       "An efficient heuristic procedure for partitioning graphs."
+-       *Bell Systems Technical Journal* 49: 291--307.
+-       Oxford University Press 2011.
+-
+-    """
+-    n = len(G)
+-    labels = list(G)
+-    seed.shuffle(labels)
+-    index = {v: i for i, v in enumerate(labels)}
+-
+-    if partition is None:
+-        side = [0] * (n // 2) + [1] * ((n + 1) // 2)
+-    else:
+-        try:
+-            A, B = partition
+-        except (TypeError, ValueError) as err:
+-            raise nx.NetworkXError("partition must be two sets") from err
+-        if not is_partition(G, (A, B)):
+-            raise nx.NetworkXError("partition invalid")
+-        side = [0] * n
+-        for a in A:
+-            side[index[a]] = 1
+-
+-    if G.is_multigraph():
+-        edges = [
+-            [
+-                (index[u], sum(e.get(weight, 1) for e in d.values()))
+-                for u, d in G[v].items()
+-            ]
+-            for v in labels
+-        ]
+-    else:
+-        edges = [
+-            [(index[u], e.get(weight, 1)) for u, e in G[v].items()] for v in labels
+-        ]
+-
+-    for i in range(max_iter):
+-        costs = list(_kernighan_lin_sweep(edges, side))
+-        min_cost, min_i, _ = min(costs)
+-        if min_cost >= 0:
+-            break
+-
+-        for _, _, (u, v) in costs[:min_i]:
+-            side[u] = 1
+-            side[v] = 0
+-
+-    A = {u for u, s in zip(labels, side) if s == 0}
+-    B = {u for u, s in zip(labels, side) if s == 1}
+-    return A, B
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/community/leiden.py /app/networkx/algorithms/community/leiden.py
+--- /opt/pristine/networkx/algorithms/community/leiden.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/community/leiden.py	2026-12-14 18:43:52.000000000 +0000
+@@ -1,57 +1,75 @@
+-"""Functions for detecting communities based on Leiden Community Detection
+-algorithm.
+-
+-These functions do not have NetworkX implementations.
+-They may only be run with an installable :doc:`backend </backends>`
+-that supports them.
+-"""
++"""Functions for detecting communities based on the Leiden Community Detection
++algorithm."""
+ 
+ import itertools
+-from collections import deque
++import math
++from collections import defaultdict, deque
+ 
+ import networkx as nx
+-from networkx.utils import not_implemented_for, py_random_state
++from networkx.algorithms.community.louvain import _convert_multigraph, _gen_graph
++from networkx.utils import py_random_state
+ 
+ __all__ = ["leiden_communities", "leiden_partitions"]
+ 
++# Quality metrics which can be optimized by the Leiden algorithm
++_SUPPORTED_METRICS = ("cpm", "modularity")
++# Quality metrics which are known but cannot be optimized by this implementation
++_UNSUPPORTED_METRICS = ("barber_modularity",)
++
++# Tolerance used when comparing quality gains. It guards against moving nodes
++# back and forth forever due to floating point round-off.
++_TOL = 1e-9
++
+ 
+-@not_implemented_for("directed")
+ @py_random_state("seed")
+-@nx._dispatchable(edge_attrs="weight", implemented_by_nx=False)
+-def leiden_communities(G, weight="weight", resolution=1, max_level=None, seed=None):
+-    r"""Find a best partition of `G` using Leiden Community Detection (backend required)
++@nx._dispatchable(edge_attrs="weight")
++def leiden_communities(
++    G,
++    *,
++    weight="weight",
++    resolution=1.0,
++    max_level=None,
++    seed=None,
++    metric="cpm",
++    theta=0.01,
++):
++    r"""Find a best partition of `G` using Leiden Community Detection
+ 
+     Leiden Community Detection is an algorithm to extract the community structure
+-    of a network based on modularity optimization. It is an improvement upon the
+-    Louvain Community Detection algorithm. See :any:`louvain_communities`.
++    of a network based on the optimization of a quality metric. It is an improvement
++    upon the Louvain Community Detection algorithm. See :any:`louvain_communities`.
+ 
+-    Unlike the Louvain algorithm, it guarantees that communities are well connected in addition
+-    to being faster and uncovering better partitions. [1]_
++    Unlike the Louvain algorithm, it guarantees that communities are well connected in
++    addition to being faster and uncovering better partitions. [1]_
+ 
+-    The algorithm works in 3 phases. On the first phase, it adds the nodes to a queue randomly
+-    and assigns every node to be in its own community. For each node it tries to find the
+-    maximum positive modularity gain by moving each node to all of its neighbor communities.
+-    If a node is moved from its community, it adds to the rear of the queue all neighbors of
+-    the node that do not belong to the node’s new community and that are not in the queue.
++    The algorithm works in 3 phases. On the first phase, it adds the nodes to a queue
++    randomly and assigns every node to be in its own community. For each node it tries
++    to find the maximum positive quality gain by moving each node to all of its neighbor
++    communities. If a node is moved from its community, it adds to the rear of the queue
++    all neighbors of the node that do not belong to the node's new community and that
++    are not in the queue.
+ 
+     The first phase continues until the queue is empty.
+ 
+-    The second phase consists in refining the partition $P$ obtained from the first phase. It starts
+-    with a singleton partition $P_{refined}$. Then it merges nodes locally in $P_{refined}$ within
+-    each community of the partition $P$. Nodes are merged with a community in $P_{refined}$ only if
+-    both are sufficiently well connected to their community in $P$. This means that after the
+-    refinement phase is concluded, communities in $P$ sometimes will have been split into multiple
+-    communities.
+-
+-    The third phase consists of aggregating the network by building a new network whose nodes are
+-    now the communities found in the second phase. However, the non-refined partition is used to create
+-    an initial partition for the aggregate network.
++    The second phase consists in refining the partition $P$ obtained from the first phase.
++    It starts with a singleton partition $P_{refined}$. Then it merges nodes locally in
++    $P_{refined}$ within each community of the partition $P$. Nodes are merged with a
++    community in $P_{refined}$ only if both are sufficiently well connected to their
++    community in $P$. The community a node is merged with is selected randomly, with
++    probability proportional to $\exp(\Delta H / \theta)$, where $\Delta H$ is the gain
++    in quality and $\theta$ is the `theta` parameter. This means that after the
++    refinement phase is concluded, communities in $P$ sometimes will have been split
++    into multiple communities.
++
++    The third phase consists of aggregating the network by building a new network whose
++    nodes are now the communities found in the second phase. However, the non-refined
++    partition is used to create an initial partition for the aggregate network.
+ 
+-    Once this phase is complete it is possible to reapply the first and second phases creating bigger
+-    communities with increased modularity.
++    Once this phase is complete it is possible to reapply the first and second phases
++    creating bigger communities with increased quality.
+ 
+-    The above three phases are executed until no modularity gain is achieved or `max_level` number
+-    of iterations have been performed.
++    The above three phases are executed until no quality gain is achieved or `max_level`
++    number of iterations have been performed.
+ 
+     Parameters
+     ----------
+@@ -59,7 +77,7 @@
+     weight : string or None, optional (default="weight")
+         The name of an edge attribute that holds the numerical value
+         used as a weight. If None then each edge has weight 1.
+-    resolution : float, optional (default=1)
++    resolution : float, optional (default=1.0)
+         If resolution is less than 1, the algorithm favors larger communities.
+         Greater than 1 favors smaller communities.
+     max_level : int or None, optional (default=None)
+@@ -69,6 +87,14 @@
+     seed : integer, random_state, or None (default)
+         Indicator of random number generation state.
+         See :ref:`Randomness<randomness>`.
++    metric : string, optional (default="cpm")
++        The quality metric which is optimized by the algorithm. One of
++        ``"cpm"`` (the constant Potts model, see
++        :any:`constant_potts_model`) or ``"modularity"`` (see
++        :any:`modularity`).
++    theta : float, optional (default=0.01)
++        Controls the randomness in the refinement phase. The closer to zero,
++        the more greedy the refinement phase is.
+ 
+     Returns
+     -------
+@@ -76,17 +102,27 @@
+         A list of disjoint sets (partition of `G`). Each set represents one community.
+         All communities together contain all the nodes in `G`.
+ 
++    Raises
++    ------
++    NetworkXError
++        If `metric` is not a supported quality metric.
++
++    NetworkXNotImplemented
++        If `G` is directed.
++
++    ValueError
++        If `max_level` is not a positive integer or None.
++
+     Examples
+     --------
+-    >>> import networkx as nx
+     >>> G = nx.petersen_graph()
+-    >>> nx.community.leiden_communities(G, backend="example_backend")  # doctest: +SKIP
+-    [{2, 3, 5, 7, 8}, {0, 1, 4, 6, 9}]
++    >>> nx.community.is_partition(G, nx.community.leiden_communities(G, seed=123))
++    True
+ 
+     Notes
+     -----
+-    The order in which the nodes are considered can affect the final output. In the algorithm
+-    the ordering happens using a random shuffle.
++    The order in which the nodes are considered can affect the final output. In the
++    algorithm the ordering happens using a random shuffle.
+ 
+     References
+     ----------
+@@ -98,29 +134,41 @@
+     leiden_partitions
+     :any:`louvain_communities`
+     """
+-    partitions = leiden_partitions(G, weight, resolution, seed)
+-    if max_level is not None:
+-        if max_level <= 0:
+-            raise ValueError("max_level argument must be a positive integer or None")
+-        partitions = itertools.islice(partitions, max_level)
++    partitions = leiden_partitions(
++        G,
++        weight=weight,
++        resolution=resolution,
++        max_level=max_level,
++        seed=seed,
++        metric=metric,
++        theta=theta,
++    )
+     final_partition = deque(partitions, maxlen=1)
+     return final_partition.pop()
+ 
+ 
+-@not_implemented_for("directed")
+ @py_random_state("seed")
+-@nx._dispatchable(edge_attrs="weight", implemented_by_nx=False)
+-def leiden_partitions(G, weight="weight", resolution=1, seed=None):
+-    """Yield partitions for each level of Leiden Community Detection (backend required)
++@nx._dispatchable(edge_attrs="weight")
++def leiden_partitions(
++    G,
++    *,
++    weight="weight",
++    resolution=1.0,
++    max_level=None,
++    seed=None,
++    metric="cpm",
++    theta=0.01,
++):
++    r"""Yield partitions for each level of the Leiden Community Detection algorithm
+ 
+     Leiden Community Detection is an algorithm to extract the community
+-    structure of a network based on modularity optimization.
++    structure of a network based on the optimization of a quality metric.
+ 
+     The partitions across levels (steps of the algorithm) form a dendrogram
+     of communities. A dendrogram is a diagram representing a tree and each
+     level represents a partition of the G graph. The top level contains the
+     smallest communities and as you traverse to the bottom of the tree the
+-    communities get bigger and the overall modularity increases making
++    communities get bigger and the overall quality increases making
+     the partition better.
+ 
+     Each level is generated by executing the three phases of the Leiden Community
+@@ -132,19 +180,51 @@
+     weight : string or None, optional (default="weight")
+         The name of an edge attribute that holds the numerical value
+         used as a weight. If None then each edge has weight 1.
+-    resolution : float, optional (default=1)
++    resolution : float, optional (default=1.0)
+         If resolution is less than 1, the algorithm favors larger communities.
+         Greater than 1 favors smaller communities.
++    max_level : int or None, optional (default=None)
++        The maximum number of levels (steps of the algorithm) to compute.
++        Must be a positive integer or None. If None, then there is no max
++        level and the algorithm will run until converged.
+     seed : integer, random_state, or None (default)
+         Indicator of random number generation state.
+         See :ref:`Randomness<randomness>`.
++    metric : string, optional (default="cpm")
++        The quality metric which is optimized by the algorithm. One of
++        ``"cpm"`` (the constant Potts model, see
++        :any:`constant_potts_model`) or ``"modularity"`` (see
++        :any:`modularity`).
++    theta : float, optional (default=0.01)
++        Controls the randomness in the refinement phase. The closer to zero,
++        the more greedy the refinement phase is.
+ 
+     Yields
+     ------
+     list
+         A list of disjoint sets (partition of `G`). Each set represents one community.
+         All communities together contain all the nodes in `G`. The yielded partitions
+-        increase modularity with each iteration.
++        increase the quality metric with each iteration.
++
++    Raises
++    ------
++    NetworkXError
++        If `metric` is not a supported quality metric.
++
++    NetworkXNotImplemented
++        If `G` is directed.
++
++    ValueError
++        If `max_level` is not a positive integer or None.
++
++    Examples
++    --------
++    >>> G = nx.petersen_graph()
++    >>> all(
++    ...     nx.community.is_partition(G, p)
++    ...     for p in nx.community.leiden_partitions(G, seed=123)
++    ... )
++    True
+ 
+     References
+     ----------
+@@ -156,7 +236,386 @@
+     leiden_communities
+     :any:`louvain_partitions`
+     """
+-    raise NotImplementedError(
+-        "'leiden_partitions' is not implemented by networkx. "
+-        "Please try a different backend."
+-    )
++    # Validate the arguments eagerly, i.e. before the first partition is requested
++    if metric in _UNSUPPORTED_METRICS:
++        raise nx.NetworkXError(
++            f"{metric!r} is not supported by 'leiden_partitions'. "
++            f"Supported metrics are {_SUPPORTED_METRICS}."
++        )
++    if metric not in _SUPPORTED_METRICS:
++        raise nx.NetworkXError(
++            f"{metric!r} is not a valid quality metric. "
++            f"Supported metrics are {_SUPPORTED_METRICS}."
++        )
++    if max_level is not None and max_level <= 0:
++        raise ValueError("max_level argument must be a positive integer or None")
++    if G.is_directed():
++        raise nx.NetworkXNotImplemented("not implemented for directed type")
++
++    return _leiden_partitions(G, weight, resolution, max_level, seed, metric, theta)
++
++
++def _leiden_partitions(G, weight, resolution, max_level, seed, metric, theta):
++    """Generator of the partitions of each level of the Leiden algorithm."""
++    partition = [{u} for u in G.nodes()]
++    if nx.is_empty(G):
++        yield partition
++        return
++
++    is_directed = G.is_directed()
++    if G.is_multigraph():
++        graph = _convert_multigraph(G, weight, is_directed)
++    else:
++        graph = G.__class__()
++        graph.add_nodes_from(G)
++        graph.add_weighted_edges_from(G.edges(data=weight, default=1))
++    nx.set_node_attributes(graph, {u: {u} for u in graph}, "nodes")
++
++    m = graph.size(weight="weight")
++    if metric == "modularity" and m == 0:
++        yield partition
++        return
++
++    # Each level starts from the communities found at the previous level
++    communities = [{u} for u in graph]
++    level = 0
++    while True:
++        sizes_out, sizes_in, res = _level_sizes(graph, metric, is_directed, m, resolution)
++        nbrs_out, nbrs_in = _level_neighbors(graph, is_directed)
++        communities, nb_moves = _move_nodes_fast(
++            graph,
++            communities,
++            sizes_out,
++            sizes_in,
++            res,
++            is_directed,
++            nbrs_out,
++            nbrs_in,
++            seed,
++        )
++        # gh-5901 protect the sets in the yielded list from further manipulation here
++        yield _flatten_communities(graph, communities)
++        level += 1
++        if nb_moves == 0 or (max_level is not None and level >= max_level):
++            # No node could be moved to a better community: we are done
++            return
++        refined, parents = _refine_partition(
++            graph,
++            communities,
++            sizes_out,
++            sizes_in,
++            res,
++            is_directed,
++            nbrs_out,
++            nbrs_in,
++            theta,
++            seed,
++        )
++        graph = _gen_graph(graph, refined)
++        grouped = defaultdict(set)
++        for node, parent in enumerate(parents):
++            grouped[parent].add(node)
++        communities = list(grouped.values())
++
++
++def _level_sizes(graph, metric, is_directed, m, resolution):
++    """Return the node sizes and the scaled resolution used at this level.
++
++    The quality gain obtained by adding a node ``u`` to a community ``C`` is
++
++    - ``E(u, C) - res * size_out[u] * size_out[C]`` for undirected graphs and
++    - ``E(u, C) - res * (size_out[u] * size_in[C] + size_in[u] * size_out[C])``
++      for directed graphs,
++
++    where ``E(u, C)`` is the total weight of the edges between ``u`` and ``C``.
++    Both the constant Potts model and modularity (multiplied by the constant
++    total edge weight ``m``) have this shape: for the constant Potts model the
++    sizes are the node weights, while for modularity they are the (weighted)
++    node degrees.
++    """
++    if metric == "cpm":
++        sizes = {u: len(graph.nodes[u].get("nodes", (u,))) for u in graph}
++        return sizes, sizes, resolution
++    if is_directed:
++        out_degrees = dict(graph.out_degree(weight="weight"))
++        in_degrees = dict(graph.in_degree(weight="weight"))
++        return out_degrees, in_degrees, resolution / m
++    degrees = dict(graph.degree(weight="weight"))
++    return degrees, degrees, resolution / (2 * m)
++
++
++def _level_neighbors(graph, is_directed):
++    """Return the weights of the (in and out) neighbors of every node.
++
++    Self-loops are not included.
++    """
++    if is_directed:
++        nbrs_out = {}
++        nbrs_in = {}
++        for u in graph:
++            nbrs_out[u] = {v: d["weight"] for v, d in graph._succ[u].items() if v != u}
++            nbrs_in[u] = {v: d["weight"] for v, d in graph._pred[u].items() if v != u}
++        return nbrs_out, nbrs_in
++    nbrs = {u: {v: d["weight"] for v, d in graph[u].items() if v != u} for u in graph}
++    return nbrs, nbrs
++
++
++def _move_nodes_fast(
++    graph, communities, sizes_out, sizes_in, res, is_directed, nbrs_out, nbrs_in, seed
++):
++    """Local moving phase of the Leiden algorithm.
++
++    Visit the nodes of `graph` in a random order, moving each of them to the
++    community which yields the largest gain in quality. Whenever a node is
++    moved, its neighbors which are not in its new community are visited again.
++
++    Returns the resulting communities and the number of nodes that were moved.
++    """
++    node2com = {}
++    com_nodes = {}
++    com_out = defaultdict(float)
++    com_in = defaultdict(float)
++    for i, community in enumerate(communities):
++        com_nodes[i] = set(community)
++        for u in community:
++            node2com[u] = i
++            com_out[i] += sizes_out[u]
++            com_in[i] += sizes_in[u]
++    new_com_ids = itertools.count(len(communities))
++
++    rand_nodes = list(graph.nodes)
++    seed.shuffle(rand_nodes)
++    queue = deque(rand_nodes)
++    in_queue = set(rand_nodes)
++
++    nb_moves = 0
++    while queue:
++        u = queue.popleft()
++        in_queue.discard(u)
++        cur_com = node2com[u]
++        # Remove `u` from its community
++        com_nodes[cur_com].discard(u)
++        com_out[cur_com] -= sizes_out[u]
++        com_in[cur_com] -= sizes_in[u]
++
++        weights2com = defaultdict(float)
++        for v, wt in nbrs_out[u].items():
++            weights2com[node2com[v]] += wt
++        if is_directed:
++            for v, wt in nbrs_in[u].items():
++                weights2com[node2com[v]] += wt
++
++        def gain(com):
++            if is_directed:
++                null = res * (sizes_out[u] * com_in[com] + sizes_in[u] * com_out[com])
++            else:
++                null = res * sizes_out[u] * com_out[com]
++            return weights2com.get(com, 0.0) - null
++
++        # `u` is on its own whenever its community is empty after removing it
++        is_alone = not com_nodes[cur_com]
++        stay_gain = gain(cur_com)
++        other_com = None
++        other_gain = -math.inf
++        for com in list(weights2com):
++            if com == cur_com:
++                continue
++            com_gain = gain(com)
++            if com_gain > other_gain:
++                other_gain = com_gain
++                other_com = com
++
++        best_com = cur_com
++        best_gain = stay_gain
++        if other_com is not None and other_gain > best_gain + _TOL:
++            best_com = other_com
++            best_gain = other_gain
++        if not is_alone and best_gain < -_TOL:
++            # `u` is better off on its own, in a new (empty) community
++            best_com = next(new_com_ids)
++            com_nodes[best_com] = set()
++        elif (
++            # Nodes which are on their own join a community of equal quality. This
++            # breaks ties towards fewer communities, which also guarantees that
++            # the loop terminates: such a move always merges two communities.
++            best_com == cur_com
++            and is_alone
++            and other_com is not None
++            and com_nodes[other_com]
++            and other_gain > stay_gain - _TOL
++        ):
++            best_com = other_com
++
++        com_nodes[best_com].add(u)
++        com_out[best_com] += sizes_out[u]
++        com_in[best_com] += sizes_in[u]
++        node2com[u] = best_com
++
++        if best_com != cur_com:
++            nb_moves += 1
++            neighbors = set(nbrs_out[u])
++            if is_directed:
++                neighbors |= set(nbrs_in[u])
++            for v in neighbors:
++                if node2com[v] != best_com and v not in in_queue:
++                    queue.append(v)
++                    in_queue.add(v)
++
++    return [nodes for nodes in com_nodes.values() if nodes], nb_moves
++
++
++def _refine_partition(
++    graph,
++    communities,
++    sizes_out,
++    sizes_in,
++    res,
++    is_directed,
++    nbrs_out,
++    nbrs_in,
++    theta,
++    seed,
++):
++    """Refinement phase of the Leiden algorithm.
++
++    Every community of `communities` is split into one or more well connected
++    communities. Returns the list of the refined communities together with the
++    index of the community of `communities` each of them came from.
++    """
++    refined = []
++    parents = []
++    for index, community in enumerate(communities):
++        for sub_community in _merge_nodes_subset(
++            graph,
++            community,
++            sizes_out,
++            sizes_in,
++            res,
++            is_directed,
++            nbrs_out,
++            nbrs_in,
++            theta,
++            seed,
++        ):
++            refined.append(sub_community)
++            parents.append(index)
++    return refined, parents
++
++
++def _merge_nodes_subset(
++    graph,
++    community,
++    sizes_out,
++    sizes_in,
++    res,
++    is_directed,
++    nbrs_out,
++    nbrs_in,
++    theta,
++    seed,
++):
++    """Merge the nodes of `community` into well connected sub-communities."""
++    if len(community) == 1:
++        return [set(community)]
++
++    subset = community if isinstance(community, set) else set(community)
++    subset_out = sum(sizes_out[v] for v in subset)
++    subset_in = sum(sizes_in[v] for v in subset)
++
++    def threshold(out_size, in_size):
++        """Connectivity a sub-community needs to be well connected to `subset`"""
++        if is_directed:
++            return res * (
++                out_size * (subset_in - in_size) + in_size * (subset_out - out_size)
++            )
++        return res * out_size * (subset_out - out_size)
++
++    def weights_to_coms(v, node2com):
++        """Weight between `v` and each sub-community of `subset`"""
++        weights = defaultdict(float)
++        for x, wt in nbrs_out[v].items():
++            if x in subset:
++                weights[node2com[x]] += wt
++        if is_directed:
++            for x, wt in nbrs_in[v].items():
++                if x in subset:
++                    weights[node2com[x]] += wt
++        return weights
++
++    # Start from a singleton partition of `subset`
++    node2com = {v: v for v in subset}
++    com_nodes = {v: {v} for v in subset}
++    com_out = {v: sizes_out[v] for v in subset}
++    com_in = {v: sizes_in[v] for v in subset}
++    # Weight between each sub-community and the rest of `subset`
++    external = {v: sum(weights_to_coms(v, node2com).values()) for v in subset}
++
++    # Only nodes which are well connected to `subset` are merged
++    candidates = [
++        v for v in subset if external[v] >= threshold(sizes_out[v], sizes_in[v])
++    ]
++    seed.shuffle(candidates)
++
++    for v in candidates:
++        if len(com_nodes[node2com[v]]) > 1:
++            # `v` is not in a singleton sub-community anymore
++            continue
++        weights = weights_to_coms(v, node2com)
++        coms = []
++        gains = []
++        for com, wt in weights.items():
++            if com == node2com[v]:
++                continue
++            if external[com] < threshold(com_out[com], com_in[com]):
++                # `com` is not well connected to `subset`
++                continue
++            if is_directed:
++                null = res * (sizes_out[v] * com_in[com] + sizes_in[v] * com_out[com])
++            else:
++                null = res * sizes_out[v] * com_out[com]
++            com_gain = wt - null
++            if com_gain >= 0:
++                coms.append(com)
++                gains.append(com_gain)
++        if not coms:
++            continue
++        best_com = _random_community(coms, gains, theta, seed)
++
++        cur_com = node2com[v]
++        external[best_com] += external[cur_com] - 2 * weights[best_com]
++        com_nodes[best_com].add(v)
++        com_out[best_com] += sizes_out[v]
++        com_in[best_com] += sizes_in[v]
++        node2com[v] = best_com
++        del com_nodes[cur_com]
++
++    return list(com_nodes.values())
++
++
++def _random_community(communities, gains, theta, seed):
++    """Select a community with probability proportional to ``exp(gain / theta)``"""
++    if len(communities) == 1:
++        return communities[0]
++    best_gain = max(gains)
++    if theta <= 0:
++        return communities[gains.index(best_gain)]
++    # Subtract the largest gain to avoid overflowing in `math.exp`
++    probabilities = [math.exp((gain - best_gain) / theta) for gain in gains]
++    total = sum(probabilities)
++    if total <= 0:
++        return communities[gains.index(best_gain)]
++    threshold = seed.random() * total
++    cumulative = 0.0
++    for community, probability in zip(communities, probabilities):
++        cumulative += probability
++        if cumulative >= threshold:
++            return community
++    return communities[-1]
++
++
++def _flatten_communities(graph, communities):
++    """Return the communities in terms of the nodes of the original graph"""
++    return [
++        set().union(*(graph.nodes[v].get("nodes", {v}) for v in community))
++        for community in communities
++    ]
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' '--exclude=tests' /opt/pristine/networkx/algorithms/community/quality.py /app/networkx/algorithms/community/quality.py
+--- /opt/pristine/networkx/algorithms/community/quality.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/networkx/algorithms/community/quality.py	2026-12-14 18:42:50.000000000 +0000
+@@ -7,10 +7,16 @@
+ 
+ import networkx as nx
+ from networkx import NetworkXError
+-from networkx.algorithms.community.community_utils import is_partition
++from networkx.algorithms.community.community_utils import is_cover, is_partition
++from networkx.utils import not_implemented_for
+ from networkx.utils.decorators import argmap
+ 
+-__all__ = ["modularity", "partition_quality"]
++__all__ = [
++    "modularity",
++    "partition_quality",
++    "constant_potts_model",
++    "overlapping_modularity",
++]
+ 
+ 
+ class NotAPartition(NetworkXError):
+@@ -345,3 +351,348 @@
+         performance = (intra_community_edges + inter_community_non_edges) / total_pairs
+ 
+     return coverage, performance
++
++
++def _community_edge_weight(G, community, weight="weight"):
++    """Returns the total weight of the edges inside `community`.
++
++    Each undirected edge is counted once; for directed graphs every edge
++    with both endpoints in `community` is counted once.
++    """
++    comm = community if isinstance(community, set | frozenset) else set(community)
++    return sum(wt for u, v, wt in G.edges(comm, data=weight, default=1) if v in comm)
++
++
++def _nodes_weight_sum(G, nodes, node_weight="node_weight"):
++    """Returns the total node weight of `nodes`.
++
++    Nodes without the `node_weight` attribute have node weight 1.
++    """
++    return sum(G.nodes[u].get(node_weight, 1) for u in nodes)
++
++
++def _quality_delta_cpm_undirected(
++    G, nodes_to_add, community, resolution, weight="weight", node_weight="node_weight"
++):
++    r"""Returns the change in the constant Potts model quality of an undirected
++    graph when `nodes_to_add` are added to `community`.
++
++    The change in quality is
++
++    .. math::
++        \Delta H = E_D - \gamma \; n_D \; n_C
++
++    where $E_D$ is the total weight of the edges between the nodes in
++    `nodes_to_add` and the nodes in `community`, $n_D$ and $n_C$ are the
++    total node weights of `nodes_to_add` and `community` respectively and
++    $\gamma$ is the resolution parameter.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        An undirected graph.
++    nodes_to_add : set of nodes
++        The nodes which are added to `community`. These nodes should not
++        already be part of `community`.
++    community : set of nodes
++        A community of `G`.
++    resolution : float
++        The resolution parameter.
++    weight : string or None, optional (default="weight")
++        The edge attribute that holds the numerical value used as a weight.
++        If None, then each edge has weight 1.
++    node_weight : string or None, optional (default="node_weight")
++        The node attribute that holds the numerical value used as the node
++        weight. If None, or if a node does not have that attribute, then
++        that node has node weight 1.
++
++    Returns
++    -------
++    float
++        The change in the constant Potts model quality.
++
++    See Also
++    --------
++    constant_potts_model
++    """
++    nodes_to_add = set(nodes_to_add)
++    comm = community if isinstance(community, set | frozenset) else set(community)
++    edge_weight = sum(
++        wt for u, v, wt in G.edges(nodes_to_add, data=weight, default=1) if v in comm
++    )
++    n_size = _nodes_weight_sum(G, nodes_to_add, node_weight)
++    comm_size = _nodes_weight_sum(G, comm, node_weight)
++    return edge_weight - resolution * n_size * comm_size
++
++
++def _quality_delta_cpm_directed(
++    G, nodes_to_add, community, resolution, weight="weight", node_weight="node_weight"
++):
++    r"""Returns the change in the constant Potts model quality of a directed
++    graph when `nodes_to_add` are added to `community`.
++
++    The change in quality is
++
++    .. math::
++        \Delta H = E_D^{out} + E_D^{in} - 2 \gamma \; n_D \; n_C
++
++    where $E_D^{out}$ ($E_D^{in}$) is the total weight of the edges from
++    (to) the nodes in `nodes_to_add` to (from) the nodes in `community`,
++    $n_D$ and $n_C$ are the total node weights of `nodes_to_add` and
++    `community` respectively and $\gamma$ is the resolution parameter.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        A directed graph.
++    nodes_to_add : set of nodes
++        The nodes which are added to `community`. These nodes should not
++        already be part of `community`.
++    community : set of nodes
++        A community of `G`.
++    resolution : float
++        The resolution parameter.
++    weight : string or None, optional (default="weight")
++        The edge attribute that holds the numerical value used as a weight.
++        If None, then each edge has weight 1.
++    node_weight : string or None, optional (default="node_weight")
++        The node attribute that holds the numerical value used as the node
++        weight. If None, or if a node does not have that attribute, then
++        that node has node weight 1.
++
++    Returns
++    -------
++    float
++        The change in the constant Potts model quality.
++
++    See Also
++    --------
++    constant_potts_model
++    """
++    nodes_to_add = set(nodes_to_add)
++    comm = community if isinstance(community, set | frozenset) else set(community)
++    out_weight = sum(
++        wt
++        for u, v, wt in G.out_edges(nodes_to_add, data=weight, default=1)
++        if v in comm
++    )
++    in_weight = sum(
++        wt for u, v, wt in G.in_edges(nodes_to_add, data=weight, default=1) if u in comm
++    )
++    n_size = _nodes_weight_sum(G, nodes_to_add, node_weight)
++    comm_size = _nodes_weight_sum(G, comm, node_weight)
++    return out_weight + in_weight - resolution * 2 * n_size * comm_size
++
++
++@nx._dispatchable(edge_attrs="weight", node_attrs="node_weight")
++def constant_potts_model(
++    G, communities, weight="weight", node_weight="node_weight", resolution=1
++):
++    r"""Returns the constant Potts model quality of a partition of the graph.
++
++    The constant Potts model (CPM) [1]_ of a partition is defined as
++
++    .. math::
++        H = \sum_{c} \left( e_c - \gamma \frac{n_c (n_c - 1)}{2} \right)
++
++    for undirected graphs and as
++
++    .. math::
++        H = \sum_{c} \left( e_c - \gamma \, n_c (n_c - 1) \right)
++
++    for directed graphs, where the sum iterates over all communities $c$,
++    $e_c$ is the total weight of the edges inside community $c$, $n_c$ is
++    the total node weight of community $c$ and $\gamma$ is the resolution
++    parameter. The subtracted term is the number of node pairs of community
++    $c$, i.e. the number of edges community $c$ could possibly hold, times
++    the resolution parameter.
++
++    Unlike modularity, the constant Potts model does not suffer from the
++    resolution limit: the resolution parameter can be interpreted as the
++    density between communities (below which communities are merged) and
++    the density inside communities (above which communities are split).
++
++    Parameters
++    ----------
++    G : NetworkX graph
++
++    communities : list or iterable of set of nodes
++        These node sets must represent a partition of G's nodes.
++
++    weight : string or None, optional (default="weight")
++        The edge attribute that holds the numerical value used
++        as a weight. If None or an edge does not have that attribute,
++        then that edge has weight 1.
++
++    node_weight : string or None, optional (default="node_weight")
++        The node attribute that holds the numerical value used as the node
++        weight. If None or a node does not have that attribute, then that
++        node has node weight 1.
++
++    resolution : float (default=1)
++        If resolution is less than 1, the quality favors larger communities.
++        Greater than 1 favors smaller communities.
++
++    Returns
++    -------
++    H : float
++        The constant Potts model quality of the partition.
++
++    Raises
++    ------
++    NotAPartition
++        If `communities` is not a partition of the nodes of `G`.
++
++    Examples
++    --------
++    >>> G = nx.barbell_graph(3, 0)
++    >>> nx.community.constant_potts_model(G, [{0, 1, 2}, {3, 4, 5}])
++    0.0
++    >>> nx.community.constant_potts_model(G, [{0, 1, 2}, {3, 4, 5}], resolution=0.5)
++    3.0
++    >>> nx.community.constant_potts_model(G, [{n} for n in G])
++    0.0
++
++    References
++    ----------
++    .. [1] Traag, V. A., Van Dooren, P. & Nesterov, Y. Narrow scope for
++       resolution-limit-free community detection.
++       Phys. Rev. E 84, 016114 (2011).
++       https://doi.org/10.1103/PhysRevE.84.016114
++
++    See Also
++    --------
++    modularity
++    :any:`leiden_communities`
++    """
++    if not isinstance(communities, list):
++        communities = list(communities)
++    if not is_partition(G, communities):
++        raise NotAPartition(G, communities)
++
++    # The number of node pairs of a community is twice as large for directed
++    # graphs, since both (u, v) and (v, u) can hold an edge
++    norm = 1 if G.is_directed() else 0.5
++
++    def community_contribution(community):
++        comm = set(community)
++        e_c = _community_edge_weight(G, comm, weight)
++        n_c = _nodes_weight_sum(G, comm, node_weight)
++        return e_c - resolution * norm * n_c * (n_c - 1)
++
++    return sum(map(community_contribution, communities))
++
++
++@not_implemented_for("directed")
++@nx._dispatchable(edge_attrs="weight")
++def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
++    r"""Returns the extended modularity of a cover of the graph.
++
++    The extended modularity $EQ$ of Shen et al. [1]_ generalizes modularity
++    to covers, that is to community structures in which a node may belong to
++    more than one community at the same time. It is defined as
++
++    .. math::
++        EQ = \frac{1}{2m} \sum_{c} \sum_{i, j \in c}
++        \frac{1}{O_i O_j} \left( A_{ij} - \gamma\frac{k_ik_j}{2m}\right)
++
++    where $m$ is the total weight of the edges of the graph, $A$ is the
++    adjacency matrix of `G`, $k_i$ is the (weighted) degree of node $i$,
++    $O_i$ is the number of communities node $i$ belongs to, and $\gamma$
++    is the resolution parameter.
++
++    Each node's contribution is discounted by the number of communities it
++    belongs to, so if the cover is in fact a partition of the nodes of `G`
++    (every $O_i$ equals one) then $EQ$ reduces to the usual modularity.
++
++    Parameters
++    ----------
++    G : NetworkX graph
++        An undirected graph.
++
++    communities : list or iterable of set of nodes
++        These node sets must represent a cover of G's nodes, i.e. every node
++        of `G` must belong to at least one of them. The sets may overlap.
++
++    weight : string or None, optional (default="weight")
++        The edge attribute that holds the numerical value used
++        as a weight. If None or an edge does not have that attribute,
++        then that edge has weight 1.
++
++    resolution : float (default=1)
++        If resolution is less than 1, the extended modularity favors larger
++        communities. Greater than 1 favors smaller communities.
++
++    Returns
++    -------
++    EQ : float
++        The extended modularity of the cover.
++
++    Raises
++    ------
++    NetworkXError
++        If `communities` is not a cover of the nodes of `G`.
++
++    NetworkXNotImplemented
++        If `G` is directed.
++
++    Examples
++    --------
++    >>> G = nx.barbell_graph(3, 0)
++    >>> cover = [{0, 1, 2}, {3, 4, 5}]
++    >>> nx.community.overlapping_modularity(G, cover)
++    0.35714285714285715
++    >>> nx.community.modularity(G, cover)
++    0.35714285714285715
++    >>> cover = [{0, 1, 2}, {2, 3}, {3, 4, 5}]
++    >>> nx.community.overlapping_modularity(G, cover)
++    0.25255102040816324
++
++    References
++    ----------
++    .. [1] Shen, H., Cheng, X., Cai, K. & Hu, M.-B.
++       "Detect overlapping and hierarchical community structure in networks".
++       Physica A 388, 1706-1712 (2009).
++       https://doi.org/10.1016/j.physa.2008.12.021
++
++    See Also
++    --------
++    modularity
++    is_cover
++    """
++    if not isinstance(communities, list):
++        communities = list(communities)
++    if not is_cover(G, communities):
++        raise nx.NetworkXError("`communities` is not a valid cover of the nodes of G")
++
++    degree = dict(G.degree(weight=weight))
++    deg_sum = sum(degree.values())
++    if deg_sum == 0:
++        return 0.0
++    m = deg_sum / 2
++    norm = resolution / deg_sum**2
++
++    # Number of communities each node belongs to
++    memberships = dict.fromkeys(G, 0)
++    for community in communities:
++        for u in community:
++            if u in memberships:
++                memberships[u] += 1
++
++    def community_contribution(community):
++        comm = set(community) & set(G)
++        # Internal edges, each discounted by the memberships of its endpoints
++        L_c = 0
++        for u, v, wt in G.edges(comm, data=weight, default=1):
++            if v not in comm:
++                continue
++            if u == v:
++                L_c += wt / memberships[u] ** 2
++            else:
++                L_c += wt / (memberships[u] * memberships[v])
++
++        degree_sum = sum(degree[u] / memberships[u] for u in comm)
++
++        return L_c / m - degree_sum**2 * norm
++
++    return sum(map(community_contribution, communities))

@@ -1,8 +1,7 @@
-diff --git a/celery/app/amqp.py b/celery/app/amqp.py
-index 8dcec363..6caedc5c 100644
---- a/celery/app/amqp.py
-+++ b/celery/app/amqp.py
-@@ -46,6 +46,13 @@ class Queues(dict):
+diff -ruN a/celery/app/amqp.py b/celery/app/amqp.py
+--- a/celery/app/amqp.py	2026-12-08 12:17:57
++++ b/celery/app/amqp.py	2026-12-08 12:18:15
+@@ -46,6 +46,13 @@
          create_missing (bool): By default any unknown queues will be
              added automatically, but if this flag is disabled the occurrence
              of unknown queues in `wanted` will raise :exc:`KeyError`.
@@ -16,7 +15,7 @@ index 8dcec363..6caedc5c 100644
          max_priority (int): Default x-max-priority for queues with none set.
      """
  
-@@ -53,14 +60,19 @@ class Queues(dict):
+@@ -53,14 +60,19 @@
      #: The rest of the queues are then used for routing only.
      _consume_from = None
  
@@ -39,7 +38,7 @@ index 8dcec363..6caedc5c 100644
          self.autoexchange = Exchange if autoexchange is None else autoexchange
          self.max_priority = max_priority
          if queues is not None and not isinstance(queues, Mapping):
-@@ -181,7 +193,21 @@ class Queues(dict):
+@@ -181,8 +193,22 @@
                  self._consume_from.pop(queue, None)
  
      def new_missing(self, name):
@@ -52,17 +51,18 @@ index 8dcec363..6caedc5c 100644
 +                    "Valid types are 'classic' and 'quorum'."
 +                )
 +            queue_arguments = {"x-queue-type": self.create_missing_queue_type}
-+
+ 
 +        if self.create_missing_queue_exchange_type:
 +            exchange = Exchange(name, self.create_missing_queue_exchange_type)
 +        else:
 +            exchange = self.autoexchange(name)
 +
 +        return Queue(name, exchange, name, queue_arguments=queue_arguments)
- 
++
      @property
      def consume_from(self):
-@@ -238,14 +264,18 @@ class AMQP:
+         if self._consume_from is not None:
+@@ -238,14 +264,18 @@
      def send_task_message(self):
          return self._create_task_sender()
  
@@ -83,7 +83,7 @@ index 8dcec363..6caedc5c 100644
          if max_priority is None:
              max_priority = conf.task_queue_max_priority
          if not queues and conf.task_default_queue:
-@@ -259,8 +289,14 @@ class AMQP:
+@@ -259,8 +289,14 @@
          autoexchange = (self.autoexchange if autoexchange is None
                          else autoexchange)
          return self.queues_cls(
@@ -100,11 +100,10 @@ index 8dcec363..6caedc5c 100644
          )
  
      def Router(self, queues=None, create_missing=None):
-diff --git a/celery/app/base.py b/celery/app/base.py
-index a4d1c4cd..71ce9329 100644
---- a/celery/app/base.py
-+++ b/celery/app/base.py
-@@ -124,14 +124,27 @@ def pydantic_wrapper(
+diff -ruN a/celery/app/base.py b/celery/app/base.py
+--- a/celery/app/base.py	2026-12-08 12:17:57
++++ b/celery/app/base.py	2026-12-08 12:18:15
+@@ -124,14 +124,27 @@
          dump_kwargs = {}
      dump_kwargs.setdefault('mode', 'json')
  
@@ -133,7 +132,7 @@ index a4d1c4cd..71ce9329 100644
  
              optional_arg = get_optional_arg(arg_annotation)
              if optional_arg is not None and arg_value is not None:
-@@ -149,7 +162,11 @@ def pydantic_wrapper(
+@@ -149,7 +162,11 @@
  
          # Dump Pydantic model if the returned value is an instance of pydantic.BaseModel *and* its
          # class matches the typehint
@@ -146,11 +145,10 @@ index a4d1c4cd..71ce9329 100644
          optional_return_annotation = get_optional_arg(return_annotation)
          if optional_return_annotation is not None:
              return_annotation = optional_return_annotation
-diff --git a/celery/app/control.py b/celery/app/control.py
-index 603d930a..00db75d6 100644
---- a/celery/app/control.py
-+++ b/celery/app/control.py
-@@ -20,7 +20,7 @@ from kombu.utils.compat import register_after_fork
+diff -ruN a/celery/app/control.py b/celery/app/control.py
+--- a/celery/app/control.py	2026-12-08 12:17:57
++++ b/celery/app/control.py	2026-12-08 12:18:15
+@@ -20,7 +20,7 @@
  from kombu.utils.functional import lazy
  from kombu.utils.objects import cached_property
  
@@ -159,7 +157,7 @@ index 603d930a..00db75d6 100644
  from celery.utils.log import get_logger
  from celery.utils.text import pluralize
  
-@@ -428,6 +428,12 @@ class Control:
+@@ -428,6 +428,12 @@
  
      def __init__(self, app=None):
          self.app = app
@@ -172,7 +170,7 @@ index 603d930a..00db75d6 100644
          self.mailbox = self.Mailbox(
              app.conf.control_exchange,
              type='fanout',
-@@ -437,6 +443,8 @@ class Control:
+@@ -437,6 +443,8 @@
              queue_ttl=app.conf.control_queue_ttl,
              reply_queue_ttl=app.conf.control_queue_ttl,
              queue_expires=app.conf.control_queue_expires,
@@ -181,11 +179,10 @@ index 603d930a..00db75d6 100644
              reply_queue_expires=app.conf.control_queue_expires,
          )
          register_after_fork(self, _after_fork_cleanup_control)
-diff --git a/celery/app/defaults.py b/celery/app/defaults.py
-index f8e2511f..77fcfd02 100644
---- a/celery/app/defaults.py
-+++ b/celery/app/defaults.py
-@@ -150,6 +150,8 @@ NAMESPACES = Namespace(
+diff -ruN a/celery/app/defaults.py b/celery/app/defaults.py
+--- a/celery/app/defaults.py	2026-12-08 12:17:57
++++ b/celery/app/defaults.py	2026-12-08 12:18:15
+@@ -150,6 +150,8 @@
      control=Namespace(
          queue_ttl=Option(300.0, type='float'),
          queue_expires=Option(10.0, type='float'),
@@ -194,7 +191,7 @@ index f8e2511f..77fcfd02 100644
          exchange=Option('celery', type='string'),
      ),
      couchbase=Namespace(
-@@ -179,6 +181,8 @@ NAMESPACES = Namespace(
+@@ -179,6 +181,8 @@
          queue_expires=Option(60.0, type='float'),
          queue_ttl=Option(5.0, type='float'),
          queue_prefix=Option('celeryev'),
@@ -203,7 +200,7 @@ index f8e2511f..77fcfd02 100644
          serializer=Option('json'),
          exchange=Option('celeryev', type='string'),
      ),
-@@ -260,6 +264,8 @@ NAMESPACES = Namespace(
+@@ -260,6 +264,8 @@
          annotations=Option(type='any'),
          compression=Option(type='string', old={'celery_message_compression'}),
          create_missing_queues=Option(True, type='bool'),
@@ -212,7 +209,7 @@ index f8e2511f..77fcfd02 100644
          inherit_parent_priority=Option(False, type='bool'),
          default_delivery_mode=Option(2, type='string'),
          default_queue=Option('celery'),
-@@ -336,7 +342,9 @@ NAMESPACES = Namespace(
+@@ -336,7 +342,9 @@
          pool_restarts=Option(False, type='bool'),
          proc_alive_timeout=Option(4.0, type='float'),
          prefetch_multiplier=Option(4, type='int'),
@@ -222,11 +219,10 @@ index f8e2511f..77fcfd02 100644
          redirect_stdouts=Option(
              True, type='bool', old={'celery_redirect_stdouts'},
          ),
-diff --git a/celery/app/task.py b/celery/app/task.py
-index 90ba8552..3ab54ad6 100644
---- a/celery/app/task.py
-+++ b/celery/app/task.py
-@@ -538,6 +538,13 @@ class Task:
+diff -ruN a/celery/app/task.py b/celery/app/task.py
+--- a/celery/app/task.py	2026-12-08 12:17:57
++++ b/celery/app/task.py	2026-12-08 12:18:15
+@@ -538,6 +538,13 @@
                  The headers can be used as an overlay for custom labeling
                  using the :ref:`canvas-stamping` feature.
  
@@ -240,7 +236,7 @@ index 90ba8552..3ab54ad6 100644
          Returns:
              celery.result.AsyncResult: Promise of future evaluation.
  
-@@ -790,12 +797,22 @@ class Task:
+@@ -790,12 +797,22 @@
          if throw is None:
              throw = app.conf.task_eager_propagates
  
@@ -263,11 +259,10 @@ index 90ba8552..3ab54ad6 100644
              'retries': retries,
              'is_eager': True,
              'logfile': logfile,
-diff --git a/celery/app/trace.py b/celery/app/trace.py
-index 2e8cf8a3..754b8899 100644
---- a/celery/app/trace.py
-+++ b/celery/app/trace.py
-@@ -190,6 +190,7 @@ class TraceInfo:
+diff -ruN a/celery/app/trace.py b/celery/app/trace.py
+--- a/celery/app/trace.py	2026-12-08 12:17:57
++++ b/celery/app/trace.py	2026-12-08 12:18:15
+@@ -190,6 +190,7 @@
          # the exception raised is the Retry semi-predicate,
          # and it's exc' attribute is the original exception raised (if any).
          type_, _, tb = sys.exc_info()
@@ -275,7 +270,7 @@ index 2e8cf8a3..754b8899 100644
          try:
              reason = self.retval
              einfo = ExceptionInfo((type_, reason, tb))
-@@ -205,39 +206,56 @@ class TraceInfo:
+@@ -205,39 +206,56 @@
                  'name': get_task_name(req, task.name),
                  'exc': str(reason),
              })
@@ -299,18 +294,33 @@ index 2e8cf8a3..754b8899 100644
 -            # `get_pickleable_exception` may have created a new exception without
 -            # a traceback.
 -            _, _, exc.__traceback__ = sys.exc_info()
--
++        try:
++            exc = get_pickleable_exception(orig_exc)
++            if exc.__traceback__ is None:
++                # `get_pickleable_exception` may have created a new exception without
++                # a traceback.
++                _, _, tb_ref = sys.exc_info()
++                exc.__traceback__ = tb_ref
+ 
 -        exc_type = get_pickleable_etype(type(orig_exc))
--
++            exc_type = get_pickleable_etype(type(orig_exc))
+ 
 -        # make sure we only send pickleable exceptions back to parent.
 -        einfo = ExceptionInfo(exc_info=(exc_type, exc, exc.__traceback__))
--
++            # make sure we only send pickleable exceptions back to parent.
++            einfo = ExceptionInfo(exc_info=(exc_type, exc, exc.__traceback__))
+ 
 -        task.backend.mark_as_failure(
 -            req.id, exc, einfo.traceback,
 -            request=req, store_result=store_errors,
 -            call_errbacks=call_errbacks,
 -        )
--
++            task.backend.mark_as_failure(
++                req.id, exc, einfo.traceback,
++                request=req, store_result=store_errors,
++                call_errbacks=call_errbacks,
++            )
+ 
 -        task.on_failure(exc, req.id, req.args, req.kwargs, einfo)
 -        signals.task_failure.send(sender=task, task_id=req.id,
 -                                  exception=exc, args=req.args,
@@ -319,25 +329,6 @@ index 2e8cf8a3..754b8899 100644
 -                                  einfo=einfo)
 -        self._log_error(task, req, einfo)
 -        return einfo
-+        try:
-+            exc = get_pickleable_exception(orig_exc)
-+            if exc.__traceback__ is None:
-+                # `get_pickleable_exception` may have created a new exception without
-+                # a traceback.
-+                _, _, tb_ref = sys.exc_info()
-+                exc.__traceback__ = tb_ref
-+
-+            exc_type = get_pickleable_etype(type(orig_exc))
-+
-+            # make sure we only send pickleable exceptions back to parent.
-+            einfo = ExceptionInfo(exc_info=(exc_type, exc, exc.__traceback__))
-+
-+            task.backend.mark_as_failure(
-+                req.id, exc, einfo.traceback,
-+                request=req, store_result=store_errors,
-+                call_errbacks=call_errbacks,
-+            )
-+
 +            task.on_failure(exc, req.id, req.args, req.kwargs, einfo)
 +            signals.task_failure.send(sender=task, task_id=req.id,
 +                                      exception=exc, args=req.args,
@@ -358,7 +349,7 @@ index 2e8cf8a3..754b8899 100644
  
      def _log_error(self, task, req, einfo):
          eobj = einfo.exception = get_pickled_exception(einfo.exception)
-@@ -270,6 +288,12 @@ class TraceInfo:
+@@ -270,6 +288,12 @@
  
  
  def traceback_clear(exc=None):
@@ -371,7 +362,7 @@ index 2e8cf8a3..754b8899 100644
      # Cleared Tb, but einfo still has a reference to Traceback.
      # exc cleans up the Traceback at the last moment that can be revealed.
      tb = None
-@@ -283,8 +307,10 @@ def traceback_clear(exc=None):
+@@ -283,8 +307,10 @@
  
      while tb is not None:
          try:
@@ -383,7 +374,7 @@ index 2e8cf8a3..754b8899 100644
          except RuntimeError:
              # Ignore the exception raised if the frame is still executing.
              pass
-@@ -456,18 +482,22 @@ def build_tracer(name, task, loader=None, hostname=None, store_errors=True,
+@@ -456,18 +482,22 @@
                      I, R = Info(REJECTED, exc), ExceptionInfo(internal=True)
                      state, retval = I.state, I.retval
                      I.handle_reject(task, task_request)
@@ -406,7 +397,7 @@ index 2e8cf8a3..754b8899 100644
                      traceback_clear(exc)
                  except BaseException:
                      raise
-@@ -522,6 +552,8 @@ def build_tracer(name, task, loader=None, hostname=None, store_errors=True,
+@@ -522,6 +552,8 @@
                          )
                      except EncodeError as exc:
                          I, R, state, retval = on_error(task_request, exc)
@@ -415,7 +406,7 @@ index 2e8cf8a3..754b8899 100644
                      else:
                          Rstr = saferepr(R, resultrepr_maxsize)
                          T = monotonic() - time_start
-@@ -591,6 +623,8 @@ def trace_task(task, uuid, args, kwargs, request=None, **opts):
+@@ -591,6 +623,8 @@
  
  def _signal_internal_error(task, uuid, args, kwargs, request, exc):
      """Send a special `internal_error` signal to the app for outside body errors."""
@@ -424,7 +415,7 @@ index 2e8cf8a3..754b8899 100644
      try:
          _, _, tb = sys.exc_info()
          einfo = ExceptionInfo()
-@@ -607,7 +641,16 @@ def _signal_internal_error(task, uuid, args, kwargs, request, exc):
+@@ -607,7 +641,16 @@
              einfo=einfo,
          )
      finally:
@@ -442,11 +433,10 @@ index 2e8cf8a3..754b8899 100644
  
  
  def trace_task_ret(name, uuid, request, body, content_type,
-diff --git a/celery/apps/worker.py b/celery/apps/worker.py
-index 5558dab8..a5313594 100644
---- a/celery/apps/worker.py
-+++ b/celery/apps/worker.py
-@@ -334,7 +334,7 @@ def during_soft_shutdown(worker: Worker):
+diff -ruN a/celery/apps/worker.py b/celery/apps/worker.py
+--- a/celery/apps/worker.py	2026-12-08 12:17:57
++++ b/celery/apps/worker.py	2026-12-08 12:18:15
+@@ -334,7 +334,7 @@
  
      When the worker is in the soft shutdown process, it is waiting for tasks to finish. If the worker
      receives a SIGINT (Ctrl+C) or SIGQUIT signal (or possibly SIGTERM if REMAP_SIGTERM is set to "SIGQUIT"),
@@ -455,54 +445,10 @@ index 5558dab8..a5313594 100644
      signal handler for SIGINT and SIGQUIT with the hard shutdown handler ``on_hard_shutdown`` to terminate
      the worker immediately by force next time the signal is received.
  
-@@ -349,8 +349,9 @@ def during_soft_shutdown(worker: Worker):
-     install_worker_term_hard_handler(worker, sig='SIGINT', callback=on_hard_shutdown, verbose=False)
-     install_worker_term_hard_handler(worker, sig='SIGQUIT', callback=on_hard_shutdown)
- 
--    # Cancel all unacked requests and allow the worker to terminate naturally
--    worker.consumer.cancel_all_unacked_requests()
-+    # Cancel the active requests, which excludes successful ones, and allow the worker
-+    # to terminate naturally
-+    worker.consumer.cancel_active_requests()
- 
-     # We get here if the worker was in the middle of the soft (cold) shutdown process,
-     # and the matching signal was received. This can typically happen when the worker is
-@@ -409,11 +410,20 @@ def on_cold_shutdown(worker: Worker):
-     # Initiate soft shutdown process (if enabled and tasks are running)
-     worker.wait_for_soft_shutdown()
- 
--    # Cancel all unacked requests and allow the worker to terminate naturally
--    worker.consumer.cancel_all_unacked_requests()
-+    # Stop consuming new tasks to prevents requeued messages from being immediately redelivered
-+    if worker.consumer.task_consumer:
-+        worker.consumer.task_consumer.cancel()
-+
-+    # Cancel the active requests, which excludes successful ones, and allow the worker
-+    # to terminate naturally
-+    worker.consumer.cancel_active_requests()
-+
-+    from celery.worker import state
-+    state.should_terminate = True
- 
-     # Stop the pool to allow successful tasks call on_success()
--    worker.consumer.pool.stop()
-+    if worker.consumer.pool:
-+        worker.consumer.pool.stop()
- 
- 
- # Allow SIGTERM to be remapped to SIGQUIT to initiate cold shutdown instead of warm shutdown using SIGTERM
-diff --git a/celery/backends/asynchronous.py b/celery/backends/asynchronous.py
-index cedae501..a5e0e5d4 100644
---- a/celery/backends/asynchronous.py
-+++ b/celery/backends/asynchronous.py
-@@ -1,4 +1,6 @@
- """Async I/O backend support utilities."""
-+
-+import logging
- import socket
- import threading
- import time
-@@ -13,11 +15,34 @@ from celery import states
+diff -ruN a/celery/backends/asynchronous.py b/celery/backends/asynchronous.py
+--- a/celery/backends/asynchronous.py	2026-12-08 12:17:57
++++ b/celery/backends/asynchronous.py	2026-12-08 12:23:48
+@@ -13,6 +13,8 @@
  from celery.exceptions import TimeoutError
  from celery.utils.threads import THREAD_TIMEOUT_MAX
  
@@ -511,168 +457,10 @@ index cedae501..a5e0e5d4 100644
  __all__ = (
      'AsyncBackendMixin', 'BaseResultConsumer', 'Drainer',
      'register_drainer',
- )
- 
-+
-+class EventletAdaptedEvent:
-+    """
-+    An adapted eventlet event, designed to match the API of `threading.Event` and
-+    `gevent.event.Event`.
-+    """
-+
-+    def __init__(self):
-+        import eventlet
-+        self.evt = eventlet.Event()
-+
-+    def is_set(self):
-+        return self.evt.ready()
-+
-+    def set(self):
-+        return self.evt.send()
-+
-+    def wait(self, timeout=None):
-+        return self.evt.wait(timeout)
-+
-+
- drainers = {}
- 
- 
-@@ -62,46 +87,57 @@ class Drainer:
-     def wait_for(self, p, wait, timeout=None):
-         wait(timeout=timeout)
- 
-+    def _event(self):
-+        return threading.Event()
-+
- 
- class greenletDrainer(Drainer):
-     spawn = None
-+    _exc = None
-     _g = None
-     _drain_complete_event = None    # event, sended (and recreated) after every drain_events iteration
- 
--    def _create_drain_complete_event(self):
--        """create new self._drain_complete_event object"""
--        pass
--
-     def _send_drain_complete_event(self):
--        """raise self._drain_complete_event for wakeup .wait_for"""
--        pass
-+        self._drain_complete_event.set()
-+        self._drain_complete_event = self._event()
- 
-     def __init__(self, *args, **kwargs):
-         super().__init__(*args, **kwargs)
--        self._started = threading.Event()
--        self._stopped = threading.Event()
--        self._shutdown = threading.Event()
--        self._create_drain_complete_event()
-+
-+        self._started = self._event()
-+        self._stopped = self._event()
-+        self._shutdown = self._event()
-+        self._drain_complete_event = self._event()
- 
-     def run(self):
-         self._started.set()
--        while not self._stopped.is_set():
-+
-+        try:
-+            while not self._stopped.is_set():
-+                try:
-+                    self.result_consumer.drain_events(timeout=1)
-+                    self._send_drain_complete_event()
-+                except socket.timeout:
-+                    pass
-+        except Exception as e:
-+            self._exc = e
-+            raise
-+        finally:
-+            self._send_drain_complete_event()
-             try:
--                self.result_consumer.drain_events(timeout=1)
--                self._send_drain_complete_event()
--                self._create_drain_complete_event()
--            except socket.timeout:
--                pass
--        self._shutdown.set()
-+                self._shutdown.set()
-+            except RuntimeError as e:
-+                logging.error(f"Failed to set shutdown event: {e}")
- 
-     def start(self):
-+        self._ensure_not_shut_down()
-+
-         if not self._started.is_set():
-             self._g = self.spawn(self.run)
-             self._started.wait()
- 
-     def stop(self):
-         self._stopped.set()
--        self._send_drain_complete_event()
-         self._shutdown.wait(THREAD_TIMEOUT_MAX)
- 
-     def wait_for(self, p, wait, timeout=None):
-@@ -109,6 +145,23 @@ class greenletDrainer(Drainer):
-         if not p.ready:
-             self._drain_complete_event.wait(timeout=timeout)
- 
-+            self._ensure_not_shut_down()
-+
-+    def _ensure_not_shut_down(self):
-+        """Currently used to ensure the drainer has not run to completion.
-+
-+        Raises if the shutdown event has been signaled (either due to an exception
-+        or stop() being called).
-+
-+        The _shutdown event acts as synchronization to ensure _exc is properly
-+        set before it is read from, avoiding need for locks.
-+        """
-+        if self._shutdown.is_set():
-+            if self._exc is not None:
-+                raise self._exc
-+            else:
-+                raise Exception(E_CELERY_RESTART_REQUIRED)
-+
- 
- @register_drainer('eventlet')
- class eventletDrainer(greenletDrainer):
-@@ -119,12 +172,8 @@ class eventletDrainer(greenletDrainer):
-         sleep(0)
-         return g
- 
--    def _create_drain_complete_event(self):
--        from eventlet.event import Event
--        self._drain_complete_event = Event()
--
--    def _send_drain_complete_event(self):
--        self._drain_complete_event.send()
-+    def _event(self):
-+        return EventletAdaptedEvent()
- 
- 
- @register_drainer('gevent')
-@@ -136,13 +185,9 @@ class geventDrainer(greenletDrainer):
-         gevent.sleep(0)
-         return g
- 
--    def _create_drain_complete_event(self):
-+    def _event(self):
-         from gevent.event import Event
--        self._drain_complete_event = Event()
--
--    def _send_drain_complete_event(self):
--        self._drain_complete_event.set()
--        self._create_drain_complete_event()
-+        return Event()
- 
- 
- class AsyncBackendMixin:
-diff --git a/celery/backends/base.py b/celery/backends/base.py
-index dc79f4eb..b9ab6192 100644
---- a/celery/backends/base.py
-+++ b/celery/backends/base.py
-@@ -65,6 +65,33 @@ def unpickle_backend(cls, args, kwargs):
+diff -ruN a/celery/backends/base.py b/celery/backends/base.py
+--- a/celery/backends/base.py	2026-12-08 12:17:57
++++ b/celery/backends/base.py	2026-12-08 12:18:15
+@@ -65,6 +65,33 @@
      return cls(*args, app=current_app._get_current_object(), **kwargs)
  
  
@@ -706,7 +494,7 @@ index dc79f4eb..b9ab6192 100644
  class _nulldict(dict):
      def ignore(self, *a, **kw):
          pass
-@@ -281,21 +308,25 @@ class Backend:
+@@ -281,21 +308,25 @@
  
      def chord_error_from_stack(self, callback, exc=None):
          app = self.app
@@ -737,7 +525,7 @@ index dc79f4eb..b9ab6192 100644
          try:
              self._call_task_errbacks(fake_request, exc, None)
          except Exception as eb_exc:  # pylint: disable=broad-except
-@@ -303,6 +334,74 @@ class Backend:
+@@ -303,6 +334,74 @@
          else:
              return backend.fail_from_current_stack(callback.id, exc=exc)
  
@@ -812,7 +600,7 @@ index dc79f4eb..b9ab6192 100644
      def fail_from_current_stack(self, task_id, exc=None):
          type_, real_exc, tb = sys.exc_info()
          try:
-@@ -1068,18 +1167,18 @@ class BaseKeyValueStoreBackend(Backend):
+@@ -1068,18 +1167,18 @@
                      )
                  except StopIteration:
                      reason = repr(exc)
@@ -836,11 +624,10 @@ index dc79f4eb..b9ab6192 100644
              finally:
                  deps.delete()
                  self.delete(key)
-diff --git a/celery/backends/redis.py b/celery/backends/redis.py
-index 3e3ef737..28e9b723 100644
---- a/celery/backends/redis.py
-+++ b/celery/backends/redis.py
-@@ -5,12 +5,15 @@ from functools import partial
+diff -ruN a/celery/backends/redis.py b/celery/backends/redis.py
+--- a/celery/backends/redis.py	2026-12-08 12:17:57
++++ b/celery/backends/redis.py	2026-12-08 12:18:15
+@@ -5,12 +5,15 @@
  from ssl import CERT_NONE, CERT_OPTIONAL, CERT_REQUIRED
  from urllib.parse import unquote
  
@@ -856,19 +643,7 @@ index 3e3ef737..28e9b723 100644
  from celery.canvas import maybe_signature
  from celery.exceptions import BackendStoreError, ChordError, ImproperlyConfigured
  from celery.result import GroupResult, allow_join_result
-@@ -128,9 +131,9 @@ class ResultConsumer(BaseResultConsumer):
-         except self._connection_errors:
-             try:
-                 self._ensure(self._reconnect_pubsub, ())
--            except self._connection_errors:
-+            except self._connection_errors as e:
-                 logger.critical(E_RETRY_LIMIT_EXCEEDED)
--                raise
-+                raise RuntimeError(E_RETRY_LIMIT_EXCEEDED) from e
- 
-     def _maybe_cancel_ready_task(self, meta):
-         if meta['status'] in states.READY_STATES:
-@@ -229,6 +232,7 @@ class RedisBackend(BaseKeyValueStoreBackend, AsyncBackendMixin):
+@@ -229,6 +232,7 @@
          retry_on_timeout = _get('redis_retry_on_timeout')
          socket_keepalive = _get('redis_socket_keepalive')
          health_check_interval = _get('redis_backend_health_check_interval')
@@ -876,7 +651,7 @@ index 3e3ef737..28e9b723 100644
  
          self.connparams = {
              'host': _get('redis_host') or 'localhost',
-@@ -240,6 +244,7 @@ class RedisBackend(BaseKeyValueStoreBackend, AsyncBackendMixin):
+@@ -240,6 +244,7 @@
              'retry_on_timeout': retry_on_timeout or False,
              'socket_connect_timeout':
                  socket_connect_timeout and float(socket_connect_timeout),
@@ -884,7 +659,7 @@ index 3e3ef737..28e9b723 100644
          }
  
          username = _get('redis_username')
-@@ -253,6 +258,23 @@ class RedisBackend(BaseKeyValueStoreBackend, AsyncBackendMixin):
+@@ -253,6 +258,23 @@
              #       support for py-redis<3.4.0.
              self.connparams['username'] = username
  
@@ -908,7 +683,7 @@ index 3e3ef737..28e9b723 100644
          if health_check_interval:
              self.connparams["health_check_interval"] = health_check_interval
  
-@@ -349,6 +371,23 @@ class RedisBackend(BaseKeyValueStoreBackend, AsyncBackendMixin):
+@@ -349,6 +371,23 @@
          db = db.strip('/') if isinstance(db, str) else db
          connparams['db'] = int(db)
  
@@ -932,7 +707,7 @@ index 3e3ef737..28e9b723 100644
          for key, value in query.items():
              if key in redis.connection.URL_QUERY_ARGUMENT_PARSERS:
                  query[key] = redis.connection.URL_QUERY_ARGUMENT_PARSERS[key](
-@@ -436,7 +475,10 @@ class RedisBackend(BaseKeyValueStoreBackend, AsyncBackendMixin):
+@@ -436,7 +475,10 @@
          if state in EXCEPTION_STATES:
              retval = self.exception_to_python(retval)
          if state in PROPAGATE_STATES:
@@ -944,7 +719,7 @@ index 3e3ef737..28e9b723 100644
          return retval
  
      def set_chord_size(self, group_id, chord_size):
-@@ -498,7 +540,7 @@ class RedisBackend(BaseKeyValueStoreBackend, AsyncBackendMixin):
+@@ -498,7 +540,7 @@
                  callback = maybe_signature(request.chord, app=app)
                  total = int(chord_size_bytes) + totaldiff
                  if readycount == total:
@@ -953,11 +728,10 @@ index 3e3ef737..28e9b723 100644
                      if header_result is not None:
                          # If we manage to restore a `GroupResult`, then it must
                          # have been complex and saved by `apply_chord()` earlier.
-diff --git a/celery/beat.py b/celery/beat.py
-index 86ad837f..93203bf0 100644
---- a/celery/beat.py
-+++ b/celery/beat.py
-@@ -12,6 +12,7 @@ import traceback
+diff -ruN a/celery/beat.py b/celery/beat.py
+--- a/celery/beat.py	2026-12-08 12:17:57
++++ b/celery/beat.py	2026-12-08 12:18:15
+@@ -12,6 +12,7 @@
  from calendar import timegm
  from collections import namedtuple
  from functools import total_ordering
@@ -965,7 +739,7 @@ index 86ad837f..93203bf0 100644
  from threading import Event, Thread
  
  from billiard import ensure_multiprocessing
-@@ -569,11 +570,11 @@ class PersistentScheduler(Scheduler):
+@@ -569,11 +570,11 @@
          for _ in (1, 2):
              try:
                  self._store['entries']
@@ -979,11 +753,10 @@ index 86ad837f..93203bf0 100644
                      self._store = self._destroy_open_corrupted_schedule(exc)
                      continue
              else:
-diff --git a/celery/bin/worker.py b/celery/bin/worker.py
-index 0cc3d666..f16dafba 100644
---- a/celery/bin/worker.py
-+++ b/celery/bin/worker.py
-@@ -182,6 +182,15 @@ def detach(path, argv, logfile=None, pidfile=None, uid=None,
+diff -ruN a/celery/bin/worker.py b/celery/bin/worker.py
+--- a/celery/bin/worker.py	2026-12-08 12:17:57
++++ b/celery/bin/worker.py	2026-12-08 12:18:15
+@@ -182,6 +182,15 @@
                help_group="Worker Options",
                help="Set custom prefetch multiplier value "
                     "for this worker instance.")
@@ -999,7 +772,7 @@ index 0cc3d666..f16dafba 100644
  @click.option('-c',
                '--concurrency',
                type=int,
-@@ -314,6 +323,8 @@ def worker(ctx, hostname=None, pool_cls=None, app=None, uid=None, gid=None,
+@@ -314,6 +323,8 @@
      """
      try:
          app = ctx.obj.app
@@ -1008,11 +781,10 @@ index 0cc3d666..f16dafba 100644
          if ctx.args:
              try:
                  app.config_from_cmdline(ctx.args, namespace='worker')
-diff --git a/celery/canvas.py b/celery/canvas.py
-index da395c13..396eb7d3 100644
---- a/celery/canvas.py
-+++ b/celery/canvas.py
-@@ -1741,7 +1741,7 @@ class group(Signature):
+diff -ruN a/celery/canvas.py b/celery/canvas.py
+--- a/celery/canvas.py	2026-12-08 12:17:57
++++ b/celery/canvas.py	2026-12-08 12:18:15
+@@ -1741,7 +1741,7 @@
  
      def _apply_tasks(self, tasks, producer=None, app=None, p=None,
                       add_to_parent=None, chord=None,
@@ -1021,7 +793,7 @@ index da395c13..396eb7d3 100644
          """Run all the tasks in the group.
  
          This is used by :meth:`apply_async` to run all the tasks in the group
-@@ -2234,7 +2234,8 @@ class _chord(Signature):
+@@ -2234,7 +2234,8 @@
              options.pop('task_id', None)
              body.options.update(options)
  
@@ -1031,11 +803,10 @@ index da395c13..396eb7d3 100644
  
          # Chains should not be passed to the header tasks. See #3771
          options.pop('chain', None)
-diff --git a/celery/events/dumper.py b/celery/events/dumper.py
-index 24c7b3e9..08ee1202 100644
---- a/celery/events/dumper.py
-+++ b/celery/events/dumper.py
-@@ -4,7 +4,7 @@ This is a simple program that dumps events to the console
+diff -ruN a/celery/events/dumper.py b/celery/events/dumper.py
+--- a/celery/events/dumper.py	2026-12-08 12:17:57
++++ b/celery/events/dumper.py	2026-12-08 12:18:15
+@@ -4,7 +4,7 @@
  as they happen.  Think of it like a `tcpdump` for Celery events.
  """
  import sys
@@ -1044,7 +815,7 @@ index 24c7b3e9..08ee1202 100644
  
  from celery.app import app_or_default
  from celery.utils.functional import LRUCache
-@@ -48,7 +48,7 @@ class Dumper:
+@@ -48,7 +48,7 @@
              pass
  
      def on_event(self, ev):
@@ -1053,11 +824,10 @@ index 24c7b3e9..08ee1202 100644
          type = ev.pop('type').lower()
          hostname = ev.pop('hostname')
          if type.startswith('task-'):
-diff --git a/celery/events/receiver.py b/celery/events/receiver.py
-index 14871073..bda50a10 100644
---- a/celery/events/receiver.py
-+++ b/celery/events/receiver.py
-@@ -8,6 +8,7 @@ from kombu.mixins import ConsumerMixin
+diff -ruN a/celery/events/receiver.py b/celery/events/receiver.py
+--- a/celery/events/receiver.py	2026-12-08 12:17:57
++++ b/celery/events/receiver.py	2026-12-08 12:18:15
+@@ -8,6 +8,7 @@
  
  from celery import uuid
  from celery.app import app_or_default
@@ -1065,7 +835,7 @@ index 14871073..bda50a10 100644
  from celery.utils.time import adjust_timestamp
  
  from .event import get_exchange
-@@ -34,7 +35,9 @@ class EventReceiver(ConsumerMixin):
+@@ -34,7 +35,9 @@
  
      def __init__(self, channel, handlers=None, routing_key='#',
                   node_id=None, app=None, queue_prefix=None,
@@ -1076,7 +846,7 @@ index 14871073..bda50a10 100644
          self.app = app_or_default(app or self.app)
          self.channel = maybe_channel(channel)
          self.handlers = {} if handlers is None else handlers
-@@ -48,11 +51,22 @@ class EventReceiver(ConsumerMixin):
+@@ -48,11 +51,22 @@
              queue_ttl = self.app.conf.event_queue_ttl
          if queue_expires is None:
              queue_expires = self.app.conf.event_queue_expires
@@ -1100,17 +870,16 @@ index 14871073..bda50a10 100644
              message_ttl=queue_ttl,
              expires=queue_expires,
          )
-diff --git a/celery/fixups/django.py b/celery/fixups/django.py
-index b3549949..80a6e3e8 100644
---- a/celery/fixups/django.py
-+++ b/celery/fixups/django.py
+diff -ruN a/celery/fixups/django.py b/celery/fixups/django.py
+--- a/celery/fixups/django.py	2026-12-08 12:17:57
++++ b/celery/fixups/django.py	2026-12-08 12:18:15
 @@ -1,4 +1,5 @@
  """Django-specific customization."""
 +import contextlib
  import os
  import sys
  import warnings
-@@ -168,7 +169,7 @@ class DjangoWorkerFixup:
+@@ -168,7 +169,7 @@
                  self._maybe_close_db_fd(c)
  
          # use the _ version to avoid DB_REUSE preventing the conn.close() call
@@ -1119,7 +888,7 @@ index b3549949..80a6e3e8 100644
          self.close_cache()
  
      def _maybe_close_db_fd(self, c: "BaseDatabaseWrapper") -> None:
-@@ -197,13 +198,14 @@ class DjangoWorkerFixup:
+@@ -197,13 +198,14 @@
              self._close_database()
          self._db_recycles += 1
  
@@ -1139,11 +908,10 @@ index b3549949..80a6e3e8 100644
              except self.interface_errors:
                  pass
              except self.DatabaseError as exc:
-diff --git a/celery/result.py b/celery/result.py
-index 75512c5a..66a9e20a 100644
---- a/celery/result.py
-+++ b/celery/result.py
-@@ -137,6 +137,8 @@ class AsyncResult(ResultBase):
+diff -ruN a/celery/result.py b/celery/result.py
+--- a/celery/result.py	2026-12-08 12:17:57
++++ b/celery/result.py	2026-12-08 12:18:15
+@@ -137,6 +137,8 @@
          self._cache = None
          if self.parent:
              self.parent.forget()
@@ -1152,10 +920,9 @@ index 75512c5a..66a9e20a 100644
          self.backend.forget(self.id)
  
      def revoke(self, connection=None, terminate=False, signal=None,
-diff --git a/celery/utils/time.py b/celery/utils/time.py
-index 2376bb3b..bd9dba1a 100644
---- a/celery/utils/time.py
-+++ b/celery/utils/time.py
+diff -ruN a/celery/utils/time.py b/celery/utils/time.py
+--- a/celery/utils/time.py	2026-12-08 12:17:57
++++ b/celery/utils/time.py	2026-12-08 12:18:15
 @@ -1,6 +1,7 @@
  """Utilities related to dates, times, intervals, and timezones."""
  from __future__ import annotations
@@ -1164,7 +931,7 @@ index 2376bb3b..bd9dba1a 100644
  import numbers
  import os
  import random
-@@ -17,6 +18,7 @@ from dateutil import tz as dateutil_tz
+@@ -17,6 +18,7 @@
  from dateutil.parser import isoparse
  from kombu.utils.functional import reprcall
  from kombu.utils.objects import cached_property
@@ -1172,7 +939,7 @@ index 2376bb3b..bd9dba1a 100644
  
  from .functional import dictfilter
  from .text import pluralize
-@@ -26,6 +28,7 @@ if sys.version_info >= (3, 9):
+@@ -26,6 +28,7 @@
  else:
      from backports.zoneinfo import ZoneInfo
  
@@ -1180,7 +947,7 @@ index 2376bb3b..bd9dba1a 100644
  
  __all__ = (
      'LocalTimezone', 'timezone', 'maybe_timedelta',
-@@ -117,7 +120,7 @@ class LocalTimezone(tzinfo):
+@@ -117,7 +120,7 @@
  
  class _Zone:
      """Timezone class that provides the timezone for the application.
@@ -1189,7 +956,7 @@ index 2376bb3b..bd9dba1a 100644
      Otherwise, this class provides a UTC ZoneInfo instance as the timezone provider for the application.
  
      Additionally this class provides a few utility methods for converting datetimes.
-@@ -158,9 +161,16 @@ class _Zone:
+@@ -158,9 +161,16 @@
          return zone
  
      @cached_property
@@ -1209,7 +976,7 @@ index 2376bb3b..bd9dba1a 100644
  
      @cached_property
      def utc(self) -> tzinfo:
-@@ -202,7 +212,7 @@ def delta_resolution(dt: datetime, delta: timedelta) -> datetime:
+@@ -202,7 +212,7 @@
  
  
  def remaining(
@@ -1218,7 +985,7 @@ index 2376bb3b..bd9dba1a 100644
          relative: bool = False) -> timedelta:
      """Calculate the real remaining time for a start date and a timedelta.
  
-@@ -214,7 +224,7 @@ def remaining(
+@@ -214,7 +224,7 @@
          relative (bool): If enabled the end time will be calculated
              using :func:`delta_resolution` (i.e., rounded to the
              resolution of `ends_in`).
@@ -1227,11 +994,10 @@ index 2376bb3b..bd9dba1a 100644
              Defaults to :func:`datetime.now(timezone.utc)`.
  
      Returns:
-diff --git a/celery/worker/consumer/consumer.py b/celery/worker/consumer/consumer.py
-index 3e6a66df..95e73707 100644
---- a/celery/worker/consumer/consumer.py
-+++ b/celery/worker/consumer/consumer.py
-@@ -31,7 +31,8 @@ from celery.utils.objects import Bunch
+diff -ruN a/celery/worker/consumer/consumer.py b/celery/worker/consumer/consumer.py
+--- a/celery/worker/consumer/consumer.py	2026-12-08 12:17:57
++++ b/celery/worker/consumer/consumer.py	2026-12-08 12:18:15
+@@ -31,7 +31,8 @@
  from celery.utils.text import truncate
  from celery.utils.time import humanize_seconds, rate
  from celery.worker import loops
@@ -1241,7 +1007,7 @@ index 3e6a66df..95e73707 100644
  
  __all__ = ('Consumer', 'Evloop', 'dump_body')
  
-@@ -157,6 +158,10 @@ class Consumer:
+@@ -157,6 +158,10 @@
      #: connection attempt.
      first_connection_attempt = True
  
@@ -1252,7 +1018,7 @@ index 3e6a66df..95e73707 100644
      class Blueprint(bootsteps.Blueprint):
          """Consumer blueprint."""
  
-@@ -488,9 +493,11 @@ class Consumer:
+@@ -488,9 +493,11 @@
          def _error_handler(exc, interval, next_step=CONNECTION_RETRY_STEP):
              if getattr(conn, 'alt', None) and interval == 0:
                  next_step = CONNECTION_FAILOVER
@@ -1265,7 +1031,7 @@ index 3e6a66df..95e73707 100644
                  max_retries=self.app.conf.broker_connection_max_retries)
              error(CONNECTION_ERROR, conn.as_uri(), exc, next_step)
  
-@@ -532,6 +539,7 @@ class Consumer:
+@@ -532,6 +539,7 @@
              callback=maybe_shutdown,
          )
          self.first_connection_attempt = False
@@ -1273,7 +1039,7 @@ index 3e6a66df..95e73707 100644
          return conn
  
      def _flush_events(self):
-@@ -733,9 +741,13 @@ class Consumer:
+@@ -733,9 +741,13 @@
              self=self, state=self.blueprint.human_state(),
          )
  
@@ -1289,7 +1055,7 @@ index 3e6a66df..95e73707 100644
          """
  
          def should_cancel(request):
-@@ -745,6 +757,9 @@ class Consumer:
+@@ -745,6 +757,9 @@
  
              if not request.acknowledged:
                  # Task is late acknowledged, but it has not been acknowledged yet, cancel it.
@@ -1299,7 +1065,7 @@ index 3e6a66df..95e73707 100644
                  return True
  
              # Task is late acknowledged, but it has already been acknowledged.
-@@ -754,7 +769,10 @@ class Consumer:
+@@ -754,7 +769,10 @@
  
          if requests_to_cancel:
              for request in requests_to_cancel:
@@ -1311,11 +1077,10 @@ index 3e6a66df..95e73707 100644
  
  
  class Evloop(bootsteps.StartStopStep):
-diff --git a/celery/worker/consumer/delayed_delivery.py b/celery/worker/consumer/delayed_delivery.py
-index 66a55015..46996ca2 100644
---- a/celery/worker/consumer/delayed_delivery.py
-+++ b/celery/worker/consumer/delayed_delivery.py
-@@ -5,10 +5,14 @@ of native delayed delivery functionality when using quorum queues.
+diff -ruN a/celery/worker/consumer/delayed_delivery.py b/celery/worker/consumer/delayed_delivery.py
+--- a/celery/worker/consumer/delayed_delivery.py	2026-12-08 12:17:57
++++ b/celery/worker/consumer/delayed_delivery.py	2026-12-08 12:18:15
+@@ -5,10 +5,14 @@
  """
  from typing import Iterator, List, Optional, Set, Union, ValuesView
  
@@ -1330,16 +1095,17 @@ index 66a55015..46996ca2 100644
  
  from celery import Celery, bootsteps
  from celery.utils.log import get_logger
-@@ -23,7 +27,7 @@ logger = get_logger(__name__)
+@@ -23,8 +27,8 @@
  # Default retry settings
  RETRY_INTERVAL = 1.0  # seconds between retries
  MAX_RETRIES = 3      # maximum number of retries
--
 +RETRIED_EXCEPTIONS = (ConnectionRefusedError, OSError)
  
+-
  # Valid queue types for delayed delivery
  VALID_QUEUE_TYPES = {'classic', 'quorum'}
-@@ -84,7 +88,7 @@ class DelayedDelivery(bootsteps.StartStopStep):
+ 
+@@ -84,7 +88,7 @@
                  retry_over_time(
                      self._setup_delayed_delivery,
                      args=(c, broker_url),
@@ -1348,7 +1114,7 @@ index 66a55015..46996ca2 100644
                      errback=self._on_retry,
                      interval_start=RETRY_INTERVAL,
                      max_retries=MAX_RETRIES,
-@@ -92,7 +96,7 @@ class DelayedDelivery(bootsteps.StartStopStep):
+@@ -92,7 +96,7 @@
              except Exception as e:
                  logger.warning(
                      "Failed to setup delayed delivery for %r: %s",
@@ -1357,7 +1123,7 @@ index 66a55015..46996ca2 100644
                  )
                  setup_errors.append((broker_url, e))
  
-@@ -114,33 +118,33 @@ class DelayedDelivery(bootsteps.StartStopStep):
+@@ -114,34 +118,34 @@
              OSError: If there are network-related issues
              Exception: For other unexpected errors during setup
          """
@@ -1372,17 +1138,17 @@ index 66a55015..46996ca2 100644
 -            declare_native_delayed_delivery_exchanges_and_queues(
 -                connection,
 -                queue_type
--            )
--        except Exception as e:
--            logger.warning(
--                "Failed to declare exchanges and queues for %r: %s",
--                broker_url, str(e)
 +        with c.app.connection_for_write(url=broker_url) as connection:
 +            queue_type = c.app.conf.broker_native_delayed_delivery_queue_type
 +            logger.debug(
 +                "Setting up delayed delivery for broker %r with queue type %r",
 +                maybe_sanitize_url(broker_url), queue_type
              )
+-        except Exception as e:
+-            logger.warning(
+-                "Failed to declare exchanges and queues for %r: %s",
+-                broker_url, str(e)
+-            )
 -            raise
  
 -        try:
@@ -1404,7 +1170,7 @@ index 66a55015..46996ca2 100644
 +                    maybe_sanitize_url(broker_url), str(e)
 +                )
 +                raise
-+
+ 
 +            try:
 +                self._bind_queues(c.app, connection)
 +            except Exception as e:
@@ -1413,10 +1179,11 @@ index 66a55015..46996ca2 100644
 +                    maybe_sanitize_url(broker_url), str(e)
 +                )
 +                raise
- 
++
      def _bind_queues(self, app: Celery, connection: Connection) -> None:
          """Bind all application queues to delayed delivery exchanges.
-@@ -157,6 +161,7 @@ class DelayedDelivery(bootsteps.StartStopStep):
+ 
+@@ -157,6 +161,7 @@
              logger.warning("No queues found to bind for delayed delivery")
              return
  
@@ -1424,7 +1191,7 @@ index 66a55015..46996ca2 100644
          for queue in queues:
              try:
                  logger.debug("Binding queue %r to delayed delivery exchange", queue.name)
-@@ -166,9 +171,29 @@ class DelayedDelivery(bootsteps.StartStopStep):
+@@ -166,9 +171,29 @@
                      "Failed to bind queue %r: %s",
                      queue.name, str(e)
                  )
@@ -1456,7 +1223,7 @@ index 66a55015..46996ca2 100644
          """Callback for retry attempts.
  
          Args:
-@@ -176,10 +201,12 @@ class DelayedDelivery(bootsteps.StartStopStep):
+@@ -176,10 +201,12 @@
              interval_range: An iterator which returns the time in seconds to sleep next
              intervals_count: Number of retry attempts so far
          """
@@ -1471,11 +1238,10 @@ index 66a55015..46996ca2 100644
  
      def _validate_configuration(self, app: Celery) -> None:
          """Validate all required configuration settings.
-diff --git a/celery/worker/consumer/tasks.py b/celery/worker/consumer/tasks.py
-index 67cbfc12..b017cf52 100644
---- a/celery/worker/consumer/tasks.py
-+++ b/celery/worker/consumer/tasks.py
-@@ -46,7 +46,36 @@ class Tasks(bootsteps.StartStopStep):
+diff -ruN a/celery/worker/consumer/tasks.py b/celery/worker/consumer/tasks.py
+--- a/celery/worker/consumer/tasks.py	2026-12-08 12:17:57
++++ b/celery/worker/consumer/tasks.py	2026-12-08 12:18:15
+@@ -46,8 +46,37 @@
                  prefetch_count=prefetch_count,
                  apply_global=qos_global,
              )
@@ -1484,7 +1250,7 @@ index 67cbfc12..b017cf52 100644
 +        c.qos = QoS(
 +            set_prefetch_count, c.initial_prefetch_count, max_prefetch=eta_task_limit
 +        )
-+
+ 
 +        if c.app.conf.worker_disable_prefetch:
 +            # Only apply disable-prefetch for Redis brokers
 +            is_redis_broker = c.connection.transport.driver_type == 'redis'
@@ -1510,10 +1276,11 @@ index 67cbfc12..b017cf52 100644
 +                return original_can_consume()
 +
 +            channel_qos.can_consume = MethodType(can_consume, channel_qos)
- 
++
      def stop(self, c):
          """Stop task consumer."""
-@@ -79,7 +108,9 @@ class Tasks(bootsteps.StartStopStep):
+         if c.task_consumer:
+@@ -79,7 +108,9 @@
          qos_global = not c.connection.qos_semantics_matches_spec
  
          if c.app.conf.worker_detect_quorum_queues:
@@ -1524,11 +1291,10 @@ index 67cbfc12..b017cf52 100644
  
              if using_quorum_queues:
                  qos_global = False
-diff --git a/celery/worker/request.py b/celery/worker/request.py
-index df99b549..2b975266 100644
---- a/celery/worker/request.py
-+++ b/celery/worker/request.py
-@@ -422,29 +422,34 @@ class Request:
+diff -ruN a/celery/worker/request.py b/celery/worker/request.py
+--- a/celery/worker/request.py	2026-12-08 12:17:57
++++ b/celery/worker/request.py	2026-12-08 12:18:15
+@@ -422,30 +422,35 @@
              if obj is not None:
                  obj.terminate(signal)
  
@@ -1567,30 +1333,30 @@ index df99b549..2b975266 100644
 +
          self._already_cancelled = True
 -        send_retry(self.task, request=self._context, einfo=None)
-+
+ 
 +        if emit_retry:
 +            send_retry(self.task, request=self._context, einfo=None)
- 
++
      def _announce_revoked(self, reason, terminated, signum, expired):
          task_ready(self)
-@@ -525,14 +530,16 @@ class Request:
+         self.send_event('task-revoked',
+@@ -525,14 +530,16 @@
                   timeout, self.name, self.id)
          else:
              task_ready(self)
 -            error('Hard time limit (%ss) exceeded for %s[%s]',
 -                  timeout, self.name, self.id)
 -            exc = TimeLimitExceeded(timeout)
--
--            self.task.backend.mark_as_failure(
--                self.id, exc, request=self._context,
--                store_result=self.store_errors,
--            )
 +            # This is a special case where the task timeout handling is done during
 +            # the cold shutdown process.
 +            if not state.should_terminate:
 +                error('Hard time limit (%ss) exceeded for %s[%s]', timeout, self.name, self.id)
 +                exc = TimeLimitExceeded(timeout)
-+
+ 
+-            self.task.backend.mark_as_failure(
+-                self.id, exc, request=self._context,
+-                store_result=self.store_errors,
+-            )
 +                self.task.backend.mark_as_failure(
 +                    self.id, exc, request=self._context,
 +                    store_result=self.store_errors,
@@ -1598,16 +1364,16 @@ index df99b549..2b975266 100644
  
              if self.task.acks_late and self.task.acks_on_failure_or_timeout:
                  self.acknowledge()
-@@ -617,6 +624,12 @@ class Request:
+@@ -616,6 +623,12 @@
+                 # supporting the behaviour where a task failed and
                  # need to be removed from prefetched local queue
                  self.reject(requeue=False)
- 
++
 +        # This is a special case where the task failure handling is done during
 +        # the cold shutdown process.
 +        if state.should_terminate:
 +            return_ok = True
 +            send_failed_event = False
-+
+ 
          # This is a special case where the process would not have had time
          # to write the result.
-         if not requeue and (is_worker_lost or not return_ok):

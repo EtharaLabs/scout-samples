@@ -47,6 +47,7 @@ hundreds of unrelated tests rather than failing quietly.
 archetype = "release-evolution"
 upstream = "github:celery/celery"
 task_lane = "sample"
+harbor_release = "0.25.0"
 language = "python"
 platforms = ["linux/amd64", "linux/arm64"]
 # The unmodified base tree resolves nothing in the required set, by construction: required_to_pass
@@ -57,10 +58,11 @@ platforms = ["linux/amd64", "linux/arm64"]
 # therefore hold by construction, and a third holds with them: 0 required nodes pass under the stub
 # probe described in selection_note, so no stub-shaped submission can earn anything.
 null_floor = 0.0
-# tests/group_map.json carries 20 equally weighted groups over the 64 required nodes, cut at
-# file::class. FOUR groups hold a single node, so the costliest single-node loss is a whole group at
-# 1/20, which is what discrimination_weight below records.
-discrimination_weight = 0.0250
+# The largest share of full reward one step down the reward ladder may drop (the ladder rule of the
+# authoring contract, item 2b.2). One fault can fail nodes across many groups and trip the regression factor, so a single
+# step is not bounded by one group's weight. A fault that stops a patched module importing fails
+# every required node and pays 0.0. So the honest ceiling for one step is the whole reward.
+discrimination_weight = 1.0
 selection_note = """
 Selected by measurement, and chosen specifically to leave the networkx family: three
 bundles drawn from one repository share an idiom, and a benchmark built only on that idiom
@@ -105,6 +107,7 @@ anything.
 """
 
 [environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:d86c73dbdd9568576bdd549541162448ac0a6938648ed12f888f915a2bde0cbf"
 build_timeout_sec = 3600.0
 network_mode = "no-network"
 cpus = 4
@@ -119,7 +122,7 @@ gpus = 0
 [agent]
 timeout_sec = 7200.0
 network_mode = "allowlist"
-allowed_hosts = ["api.openai.com", "host.docker.internal"]
+allowed_hosts = ["api.anthropic.com", "api.openai.com", "host.docker.internal"]
 user = "10001:10001"
 
 [verifier]
@@ -135,6 +138,7 @@ OPENAI_API_KEY = "${OPENAI_API_KEY:-}"
 LITELLM_LOCAL_MODEL_COST_MAP = "True"
 
 [verifier.environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:8d66948c00da7f752c0e3add889d75482b288f796f484dd5c9eae9bd48d8cc92"
 network_mode = "allowlist"
 allowed_hosts = ["api.openai.com", "host.docker.internal"]
 build_timeout_sec = 3600.0
@@ -272,18 +276,32 @@ parameters = "self"
 returns = "cancels every request the consumer currently has in flight. Takes no arguments beyond self."
 
 [[interface_spec.symbol]]
+objective = "a chord that fails reports why"
+module = "celery.backends.base"
+symbol = "_create_chord_error_with_cause"
+parameters = "message, original_exc=None"
+returns = "a `ChordError` carrying `message`. When `original_exc` is an exception it becomes the error's `__cause__`; any other value, including None, leaves `__cause__` unset. A module-level function."
+
+[[interface_spec.symbol]]
+objective = "a chord that fails reports why"
+module = "celery.backends.base"
+symbol = "_create_fake_task_request"
+parameters = "task_id, errbacks=None, task_name='unknown', **extra"
+returns = "a stand-in request `Context` for a failed task whose real request is unavailable: `id` is `task_id`, `errbacks` defaults to an empty list, `delivery_info` is an empty dict, `task` is `task_name`, and every extra keyword becomes a field. A module-level function."
+
+[[interface_spec.symbol]]
+objective = "a chord that fails reports why"
+module = "celery.backends.base"
+symbol = "BaseBackend._handle_group_chord_error"
+parameters = "self, group_callback, backend, exc=None"
+returns = "handles a chord failure whose callback is a group, as objective 1 describes, and returns None. If freezing or revoking the group itself fails, it logs the failure and falls back to `backend.fail_from_current_stack(group_callback.id, exc=exc)`, returning that call's result. A method."
+
+[[interface_spec.symbol]]
 objective = "reporting broker reconnection progress"
 module = "celery.worker.consumer.consumer"
 symbol = "Consumer.broker_connection_retry_attempt"
 parameters = "(attribute, not a method)"
 returns = "an attribute on the consumer tracking which reconnection attempt is in progress. It is read, not called."
-
-[[interface_spec.symbol]]
-objective = "waiting for results under a green-thread pool"
-module = "celery.backends.asynchronous"
-symbol = "EventletAdaptedEvent"
-parameters = "class with methods: is_set(self), set(self), wait(self, timeout)"
-returns = "an event primitive presenting the threading.Event interface over an eventlet-compatible wait, so result-backend waiting behaves the same under a green-thread pool. `wait` takes a `timeout` positionally."
 
 [[interface_spec.symbol]]
 objective = "retrying delayed-delivery setup against a broker that is not ready"

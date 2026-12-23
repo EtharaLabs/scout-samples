@@ -1,130 +1,991 @@
 {
   "schema": "scout.group-map/v1",
   "grouping": "file::class",
-  "group_count": 10,
-  "weight_rule": "equal per group: every group carries 0.1",
+  "group_count": 66,
+  "weight_rule": "equal per group: every group carries 0.01515",
   "groups": {
-    "test_closeness_centrality::TestClosenessCentrality": {
-      "node_count": 24,
-      "weight": 0.14286,
+    "test_brain": {
+      "node_count": 4,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_digraph[False-expected0-False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_digraph[False-expected0-True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_digraph[True-expected1-False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_digraph[True-expected1-True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_directed_cycle[False-False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_directed_cycle[False-True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_directed_cycle[True-False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_directed_cycle[True-True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_florentine_families_closeness[False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_florentine_families_closeness[True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_k5_closeness[False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_k5_closeness[True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_krackhardt_closeness[False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_krackhardt_closeness[True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_les_miserables_closeness[False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_les_miserables_closeness[True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_p3_closeness[False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_p3_closeness[True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_weighted_closeness[False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_weighted_closeness[True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_wf_improved[False-expected0-False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_wf_improved[False-expected0-True]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_wf_improved[True-expected1-False]",
-        "networkx/algorithms/centrality/tests/test_closeness_centrality.py::TestClosenessCentrality::test_wf_improved[True-expected1-True]"
+        "tests/brain/test_brain.py::test_container_transform_oversized_str_declines",
+        "tests/brain/test_brain.py::test_infer_dict_from_keys_deduplicates",
+        "tests/brain/test_brain.py::test_infer_dict_fromkeys_oversized_str_declines",
+        "tests/brain/test_brain.py::test_infer_str_const"
       ]
     },
-    "test_connectivity": {
+    "test_brain::RandomSampleTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_brain.py::RandomSampleTest::test_no_crash_on_instance_element",
+        "tests/brain/test_brain.py::RandomSampleTest::test_no_crash_on_module_clone"
+      ]
+    },
+    "test_brain::TestFunctoolsPartial": {
+      "node_count": 3,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_brain.py::TestFunctoolsPartial::test_infer_partial",
+        "tests/brain/test_brain.py::TestFunctoolsPartial::test_partial_class_attribute_binding",
+        "tests/brain/test_brain.py::TestFunctoolsPartial::test_partial_descriptor_binding"
+      ]
+    },
+    "test_brain::TestIsinstanceInference": {
+      "node_count": 4,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_brain.py::TestIsinstanceInference::test_isinstance_pep604_union_chained_true",
+        "tests/brain/test_brain.py::TestIsinstanceInference::test_isinstance_pep604_union_true",
+        "tests/brain/test_brain.py::TestIsinstanceInference::test_isinstance_pep604_union_with_none_true",
+        "tests/brain/test_brain.py::TestIsinstanceInference::test_isinstance_tuple_with_pep604_union_true"
+      ]
+    },
+    "test_brain::TestIssubclassBrain": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_brain.py::TestIssubclassBrain::test_issubclass_pep604_union_true",
+        "tests/brain/test_brain.py::TestIssubclassBrain::test_issubclass_pep604_union_with_none_true"
+      ]
+    },
+    "test_brain::TestLenBuiltinInference": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_brain.py::TestLenBuiltinInference::test_len_object_dunder_len_not_callable"
+      ]
+    },
+    "test_brain::TypingBrain": {
+      "node_count": 3,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_brain.py::TypingBrain::test_namedtuple_api_on_self",
+        "tests/brain/test_brain.py::TypingBrain::test_namedtuple_class_form_assignment_targets",
+        "tests/brain/test_brain.py::TypingBrain::test_typed_dict_required_and_optional_keys"
+      ]
+    },
+    "test_builder": {
+      "node_count": 4,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_builder.py::test_extract_constant_node_is_built_once",
+        "tests/test_builder.py::test_file_build_closes_source_stream[invalid]",
+        "tests/test_builder.py::test_open_source_file_closes_stream_on_read_error[interrupted]",
+        "tests/test_builder.py::test_open_source_file_closes_stream_on_read_error[oserror]"
+      ]
+    },
+    "test_builder::StubBuildTest": {
+      "node_count": 13,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_builder.py::StubBuildTest::test_is_stub_detected_from_path",
+        "tests/test_builder.py::StubBuildTest::test_is_stub_explicit_false_overrides_path",
+        "tests/test_builder.py::StubBuildTest::test_is_stub_explicit_override",
+        "tests/test_builder.py::StubBuildTest::test_is_stub_false_for_py",
+        "tests/test_builder.py::StubBuildTest::test_is_stub_not_detected_from_py_path",
+        "tests/test_builder.py::StubBuildTest::test_parse_is_stub",
+        "tests/test_builder.py::StubBuildTest::test_stub_annassign_ellipsis_preserved",
+        "tests/test_builder.py::StubBuildTest::test_stub_annassign_nonellipsis_preserved",
+        "tests/test_builder.py::StubBuildTest::test_stub_assign_ellipsis_preserved",
+        "tests/test_builder.py::StubBuildTest::test_stub_funcdef_default_ellipsis_preserved",
+        "tests/test_builder.py::StubBuildTest::test_stub_funcdef_ellipsis_body_preserved",
+        "tests/test_builder.py::StubBuildTest::test_stub_funcdef_pass_body_preserved",
+        "tests/test_builder.py::StubBuildTest::test_stub_funcdef_raise_body_preserved"
+      ]
+    },
+    "test_builtin::TestStringNodes": {
       "node_count": 5,
-      "weight": 0.14286,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/connectivity/tests/test_connectivity.py::test_directed_node_connectivity_both_orders",
-        "networkx/algorithms/connectivity/tests/test_connectivity.py::test_directed_node_connectivity_both_orders_strongly_connected",
-        "networkx/algorithms/connectivity/tests/test_connectivity.py::test_directed_node_connectivity_not_strongly_connected",
-        "networkx/algorithms/connectivity/tests/test_connectivity.py::test_node_connectivity_multigraphs",
-        "networkx/algorithms/connectivity/tests/test_connectivity.py::test_node_connectivity_self_loops"
+        "tests/brain/test_builtin.py::TestStringNodes::test_string_format_uninferable[char-negative]",
+        "tests/brain/test_builtin.py::TestStringNodes::test_string_format_uninferable[char-too-large]",
+        "tests/brain/test_builtin.py::TestStringNodes::test_string_format_uninferable[oversized-nested-width]",
+        "tests/brain/test_builtin.py::TestStringNodes::test_string_format_uninferable[oversized-precision]",
+        "tests/brain/test_builtin.py::TestStringNodes::test_string_format_uninferable[oversized-width]"
       ]
     },
-    "test_current_flow_closeness::TestFlowClosenessCentrality": {
-      "node_count": 3,
-      "weight": 0.14286,
+    "test_constraint": {
+      "node_count": 268,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/centrality/tests/test_current_flow_closeness.py::TestFlowClosenessCentrality::test_current_flow_closeness_centrality_small_graphs[G0-answer0]",
-        "networkx/algorithms/centrality/tests/test_current_flow_closeness.py::TestFlowClosenessCentrality::test_current_flow_closeness_centrality_small_graphs[G1-answer1]",
-        "networkx/algorithms/centrality/tests/test_current_flow_closeness.py::TestFlowClosenessCentrality::test_current_flow_closeness_centrality_small_graphs[G2-answer2]"
+        "tests/test_constraint.py::test_and_op_apply_all_previous_constraints",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[3 != x-None-3]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[3 == x-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[not not x-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[not x is None-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[not x-None-3]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[x != 3-None-3]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[x == 3-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[x is None-None-3]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[x is not None-3-None]",
+        "tests/test_constraint.py::test_and_op_apply_constraint_to_later_operand[x-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[3 != x-None-3]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[3 == x-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[not not x-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[not x is None-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[not x-None-3]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[x != 3-None-3]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[x == 3-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[x is None-None-3]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[x is not None-3-None]",
+        "tests/test_constraint.py::test_and_op_propagate_constraint_to_later_operand[x-3-None]",
+        "tests/test_constraint.py::test_assert[3 != x-None-3]",
+        "tests/test_constraint.py::test_assert[3 == x-3-None]",
+        "tests/test_constraint.py::test_assert[isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_assert[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_assert[isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_assert[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_assert[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_assert[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_assert[not not x-3-None]",
+        "tests/test_constraint.py::test_assert[not x is None-3-None]",
+        "tests/test_constraint.py::test_assert[not x-None-3]",
+        "tests/test_constraint.py::test_assert[x != 3-None-3]",
+        "tests/test_constraint.py::test_assert[x == 3-3-None]",
+        "tests/test_constraint.py::test_assert[x is None-None-3]",
+        "tests/test_constraint.py::test_assert[x is not None-3-None]",
+        "tests/test_constraint.py::test_assert[x-3-None]",
+        "tests/test_constraint.py::test_bool_op_apply_constraint_from_nested_operand",
+        "tests/test_constraint.py::test_bool_op_apply_constraint_inside_nested_operand",
+        "tests/test_constraint.py::test_callable[Callable()]",
+        "tests/test_constraint.py::test_callable[Callable]",
+        "tests/test_constraint.py::test_callable[int]",
+        "tests/test_constraint.py::test_callable[lambda: None]",
+        "tests/test_constraint.py::test_callable[len]",
+        "tests/test_constraint.py::test_compound_constraint[and-precedence-over-or]",
+        "tests/test_constraint.py::test_compound_constraint[and-with-multiple-operands]",
+        "tests/test_constraint.py::test_compound_constraint[and-with-nested-or]",
+        "tests/test_constraint.py::test_compound_constraint[nested-and]",
+        "tests/test_constraint.py::test_compound_constraint[nested-or]",
+        "tests/test_constraint.py::test_compound_constraint[or-with-multiple-operands]",
+        "tests/test_constraint.py::test_compound_constraint[or-with-nested-and]",
+        "tests/test_constraint.py::test_compound_constraint_only_matches_bool_op",
+        "tests/test_constraint.py::test_comprehension_condition[3 != x-None-3]",
+        "tests/test_constraint.py::test_comprehension_condition[3 == x-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_comprehension_condition[isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_comprehension_condition[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_comprehension_condition[not not x-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[not x is None-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[not x-None-3]",
+        "tests/test_constraint.py::test_comprehension_condition[x != 3-None-3]",
+        "tests/test_constraint.py::test_comprehension_condition[x == 3-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[x is None-None-3]",
+        "tests/test_constraint.py::test_comprehension_condition[x is not None-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition[x-3-None]",
+        "tests/test_constraint.py::test_comprehension_condition_all_comprehension_types",
+        "tests/test_constraint.py::test_comprehension_condition_multiple_conditions",
+        "tests/test_constraint.py::test_comprehension_condition_nested_comprehension",
+        "tests/test_constraint.py::test_comprehension_condition_nested_in_call",
+        "tests/test_constraint.py::test_comprehension_condition_outer_name",
+        "tests/test_constraint.py::test_constraint_applies_without_end_position",
+        "tests/test_constraint.py::test_constraint_applies_without_position",
+        "tests/test_constraint.py::test_guard_all_values_filtered",
+        "tests/test_constraint.py::test_guard_assignment[not x-x = 1]",
+        "tests/test_constraint.py::test_guard_assignment[x is None-x = 1\\n            print()]",
+        "tests/test_constraint.py::test_guard_assignment[x is None-x = 1]",
+        "tests/test_constraint.py::test_guard_assignment[x is None-x: int = 1]",
+        "tests/test_constraint.py::test_guard_assignment[x is None-y = x = 1]",
+        "tests/test_constraint.py::test_guard_assignment_attr_from_other_module",
+        "tests/test_constraint.py::test_guard_assignment_instance_attr",
+        "tests/test_constraint.py::test_guard_enclosing_block",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-3 != x-None-3]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-3 == x-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-not not x-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-not x is None-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-not x-None-3]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-x != 3-None-3]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-x == 3-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-x is None-None-3]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-x is not None-3-None]",
+        "tests/test_constraint.py::test_guard_exits[raise ValueError-x-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-3 != x-None-3]",
+        "tests/test_constraint.py::test_guard_exits[return-3 == x-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_guard_exits[return-isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_guard_exits[return-not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_guard_exits[return-not not x-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-not x is None-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-not x-None-3]",
+        "tests/test_constraint.py::test_guard_exits[return-x != 3-None-3]",
+        "tests/test_constraint.py::test_guard_exits[return-x == 3-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-x is None-None-3]",
+        "tests/test_constraint.py::test_guard_exits[return-x is not None-3-None]",
+        "tests/test_constraint.py::test_guard_exits[return-x-3-None]",
+        "tests/test_constraint.py::test_guard_inside_nested_scope",
+        "tests/test_constraint.py::test_guard_instance_attr[3 != self.x-None-3]",
+        "tests/test_constraint.py::test_guard_instance_attr[3 == self.x-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[isinstance(self.x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[isinstance(self.x, int) and self.x == 3-3-5]",
+        "tests/test_constraint.py::test_guard_instance_attr[isinstance(self.x, int)-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[isinstance(self.x, str) or self.x == 3-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[not (isinstance(self.x, int) and self.x == 3)-None-3]",
+        "tests/test_constraint.py::test_guard_instance_attr[not isinstance(self.x, int)-None-3]",
+        "tests/test_constraint.py::test_guard_instance_attr[not not self.x-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[not self.x is None-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[not self.x-None-3]",
+        "tests/test_constraint.py::test_guard_instance_attr[self.x != 3-None-3]",
+        "tests/test_constraint.py::test_guard_instance_attr[self.x == 3-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[self.x is None-None-3]",
+        "tests/test_constraint.py::test_guard_instance_attr[self.x is not None-3-None]",
+        "tests/test_constraint.py::test_guard_instance_attr[self.x-3-None]",
+        "tests/test_constraint.py::test_guard_loop_exits[break]",
+        "tests/test_constraint.py::test_guard_loop_exits[continue]",
+        "tests/test_constraint.py::test_guard_reassignment_after_guard",
+        "tests/test_constraint.py::test_guards_of_sibling_blocks",
+        "tests/test_constraint.py::test_if_elif_else_negates[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_if_elif_else_negates[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_if_elif_else_negates[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_elif_else_negates[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_if_elif_else_negates[not not x-3-None]",
+        "tests/test_constraint.py::test_if_elif_else_negates[not x is None-3-None]",
+        "tests/test_constraint.py::test_if_exp_body[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_if_exp_body[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_if_exp_body[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_exp_body[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_if_exp_body[not not x-3-None]",
+        "tests/test_constraint.py::test_if_exp_body[not x is None-3-None]",
+        "tests/test_constraint.py::test_if_exp_else[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_if_exp_else[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_if_exp_else[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_exp_else[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_if_exp_else[not not x-3-None]",
+        "tests/test_constraint.py::test_if_exp_else[not x is None-3-None]",
+        "tests/test_constraint.py::test_if_exp_instance_attr[isinstance(self.x, int) and self.x == 3-3-5]",
+        "tests/test_constraint.py::test_if_exp_instance_attr[isinstance(self.x, str) or self.x == 3-3-None]",
+        "tests/test_constraint.py::test_if_exp_instance_attr[not (isinstance(self.x, int) and self.x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_exp_instance_attr[not isinstance(self.x, int)-None-3]",
+        "tests/test_constraint.py::test_if_exp_instance_attr[not not self.x-3-None]",
+        "tests/test_constraint.py::test_if_exp_instance_attr[not self.x is None-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr[isinstance(self.x, int) and self.x == 3-3-5]",
+        "tests/test_constraint.py::test_if_instance_attr[isinstance(self.x, str) or self.x == 3-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr[not (isinstance(self.x, int) and self.x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr[not isinstance(self.x, int)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr[not not self.x-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr[not self.x is None-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_reassignment_in_body[isinstance(self.x, int) and self.x == 3-3-5]",
+        "tests/test_constraint.py::test_if_instance_attr_reassignment_in_body[isinstance(self.x, str) or self.x == 3-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_reassignment_in_body[not (isinstance(self.x, int) and self.x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr_reassignment_in_body[not isinstance(self.x, int)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr_reassignment_in_body[not not self.x-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_reassignment_in_body[not self.x is None-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision1[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision1[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision1[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision1[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision1[not not x-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision1[not x is None-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision2[isinstance(self.x, int) and self.x == 3-3-5]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision2[isinstance(self.x, str) or self.x == 3-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision2[not (isinstance(self.x, int) and self.x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision2[not isinstance(self.x, int)-None-3]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision2[not not self.x-3-None]",
+        "tests/test_constraint.py::test_if_instance_attr_varname_collision2[not self.x is None-3-None]",
+        "tests/test_constraint.py::test_if_multiple_statements[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_if_multiple_statements[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_if_multiple_statements[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_multiple_statements[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_if_multiple_statements[not not x-3-None]",
+        "tests/test_constraint.py::test_if_multiple_statements[not x is None-3-None]",
+        "tests/test_constraint.py::test_if_single_statement[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_if_single_statement[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_if_single_statement[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_if_single_statement[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_if_single_statement[not not x-3-None]",
+        "tests/test_constraint.py::test_if_single_statement[not x is None-3-None]",
+        "tests/test_constraint.py::test_isinstance_multiple_inferred_values",
+        "tests/test_constraint.py::test_isinstance_pep604_union[(int | str, bytes)-3-1.5]",
+        "tests/test_constraint.py::test_isinstance_pep604_union[float | None-1.5-3]",
+        "tests/test_constraint.py::test_isinstance_pep604_union[float | complex-1.5-3]",
+        "tests/test_constraint.py::test_isinstance_pep604_union[int | None-None-1.5]",
+        "tests/test_constraint.py::test_isinstance_pep604_union[int | str-3-1.5]",
+        "tests/test_constraint.py::test_multiple_preceding_assignment_guards",
+        "tests/test_constraint.py::test_multiple_preceding_guards",
+        "tests/test_constraint.py::test_nested_if[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_nested_if[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_nested_if[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_nested_if[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_nested_if[not not x-3-None]",
+        "tests/test_constraint.py::test_nested_if[not x is None-3-None]",
+        "tests/test_constraint.py::test_nested_if_exp[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_nested_if_exp[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_nested_if_exp[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_nested_if_exp[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_nested_if_exp[not not x-3-None]",
+        "tests/test_constraint.py::test_nested_if_exp[not x is None-3-None]",
+        "tests/test_constraint.py::test_not_callable[1]",
+        "tests/test_constraint.py::test_not_callable[None]",
+        "tests/test_constraint.py::test_not_callable[NotCallable()]",
+        "tests/test_constraint.py::test_not_callable[NotCallable.color]",
+        "tests/test_constraint.py::test_not_callable[[]]",
+        "tests/test_constraint.py::test_not_isinstance_pep604_union[float | None-3-None]",
+        "tests/test_constraint.py::test_not_isinstance_pep604_union[int | None-1.5-None]",
+        "tests/test_constraint.py::test_not_isinstance_pep604_union[int | str-1.5-3]",
+        "tests/test_constraint.py::test_or_op_apply_all_previous_constraints",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[3 != x-None-3]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[3 == x-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[not not x-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[not x is None-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[not x-None-3]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[x != 3-None-3]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[x == 3-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[x is None-None-3]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[x is not None-3-None]",
+        "tests/test_constraint.py::test_or_op_apply_constraint_to_later_operand[x-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[3 != x-None-3]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[3 == x-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[isinstance(x, (int, str))-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[isinstance(x, int) and x == 3-3-5]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[isinstance(x, int)-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[isinstance(x, str) or x == 3-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[not (isinstance(x, int) and x == 3)-None-3]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[not isinstance(x, int)-None-3]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[not not x-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[not x is None-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[not x-None-3]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[x != 3-None-3]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[x == 3-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[x is None-None-3]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[x is not None-3-None]",
+        "tests/test_constraint.py::test_or_op_propagate_constraint_to_later_operand[x-3-None]"
       ]
     },
-    "test_cuts": {
-      "node_count": 25,
-      "weight": 0.14286,
+    "test_context::TestInferenceContextClone": {
+      "node_count": 1,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut[boykov_kolmogorov]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut[dinitz]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut[edmonds_karp]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut[preflow_push]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut[shortest_augmenting_path]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_both_orders[boykov_kolmogorov]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_both_orders[dinitz]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_both_orders[edmonds_karp]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_both_orders[preflow_push]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_both_orders[shortest_augmenting_path]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_not_strongly_connected[boykov_kolmogorov]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_not_strongly_connected[dinitz]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_not_strongly_connected[edmonds_karp]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_not_strongly_connected[preflow_push]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_node_cut_not_strongly_connected[shortest_augmenting_path]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_st_node_cut_reverse_edge[boykov_kolmogorov]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_st_node_cut_reverse_edge[dinitz]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_st_node_cut_reverse_edge[edmonds_karp]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_st_node_cut_reverse_edge[preflow_push]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_directed_minimum_st_node_cut_reverse_edge[shortest_augmenting_path]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_minimum_node_cut_self_loops[boykov_kolmogorov]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_minimum_node_cut_self_loops[dinitz]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_minimum_node_cut_self_loops[edmonds_karp]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_minimum_node_cut_self_loops[preflow_push]",
-        "networkx/algorithms/connectivity/tests/test_cuts.py::test_minimum_node_cut_self_loops[shortest_augmenting_path]"
+        "tests/test_context.py::TestInferenceContextClone::test_clone_skips_init"
       ]
     },
-    "test_group::TestGroupBetweennessCentrality": {
+    "test_core_numerictypes::NumpyVersionTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/numpy/test_core_numerictypes.py::NumpyVersionTest::test_get_numpy_version_does_not_import_numpy",
+        "tests/brain/numpy/test_core_numerictypes.py::NumpyVersionTest::test_get_numpy_version_without_numpy"
+      ]
+    },
+    "test_ctypes": {
+      "node_count": 28,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_ctypes.py::test_cdata_member_access",
+        "tests/brain/test_ctypes.py::test_ctypes_call_without_value",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_bool]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_byte]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_char]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_double]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_float]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_int16]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_int32]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_int64]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_int8]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_int]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_long]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_longdouble]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_longlong]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_short]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_size_t]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_ssize_t]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_ubyte]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_uint16]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_uint32]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_uint64]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_uint8]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_uint]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_ulong]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_ulonglong]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_ushort]",
+        "tests/brain/test_ctypes.py::test_ctypes_redefined_types_value_is_optional[c_wchar]"
+      ]
+    },
+    "test_dataclasses": {
       "node_count": 9,
-      "weight": 0.14286,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_directed_ground_truth",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_disconnected_directed_graph",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_endpoints_normalized[DiGraph]",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_endpoints_normalized[Graph]",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_guard_against_keyerror",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_many_groups_directed_graph",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_no_paths_through_group",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_normalized_connected[DiGraph-7-0.5833333333333334]",
-        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_normalized_disconnected[DiGraph-6-0.2]"
+        "tests/brain/test_dataclasses.py::test_dataclass_base_with_annotated_init_no_crash",
+        "tests/brain/test_dataclasses.py::test_default_factory_sentinel_only_added_when_needed[dataclasses]",
+        "tests/brain/test_dataclasses.py::test_default_factory_sentinel_only_added_when_needed[marshmallow_dataclass]",
+        "tests/brain/test_dataclasses.py::test_default_factory_sentinel_only_added_when_needed[pydantic.dataclasses]",
+        "tests/brain/test_dataclasses.py::test_property_default_huge_int_does_not_crash",
+        "tests/brain/test_dataclasses.py::test_replace_ambiguous_first_arg",
+        "tests/brain/test_dataclasses.py::test_replace_classdef_first_arg",
+        "tests/brain/test_dataclasses.py::test_replace_pep695_generic_base",
+        "tests/brain/test_dataclasses.py::test_replace_returns_subclass_instance"
       ]
     },
-    "test_kcomponents": {
+    "test_enum::EnumBrainTest": {
+      "node_count": 13,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_enum.py::EnumBrainTest::test_dataclass_enum_members",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_chained_assignment_attribute_target_no_crash",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_descriptor_imported_in_class_body_is_not_a_member",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_duplicate_bases_no_crash",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_func_form_bytes_field_names_no_crash",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_func_form_empty_tuple_member_no_crash",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_func_form_non_string_attribute_no_crash",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_func_form_non_string_class_name_no_crash",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_members_from_imports_in_class_body",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_nonmember_is_not_a_member",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_oversized_integer_member",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_predicate_does_not_raise_for_extension_class",
+        "tests/brain/test_enum.py::EnumBrainTest::test_enum_with_only_nonmembers_can_be_extended"
+      ]
+    },
+    "test_gi::RequireVersionMatchTest": {
       "node_count": 3,
-      "weight": 0.14286,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/connectivity/tests/test_kcomponents.py::test_generate_partition_does_not_drop_cutset_nodes",
-        "networkx/algorithms/connectivity/tests/test_kcomponents.py::test_generate_partition_keeps_cut_adjacent_low_degree_nodes",
-        "networkx/algorithms/connectivity/tests/test_kcomponents.py::test_reconstruct_k_components_promotes_spanning_component"
+        "tests/brain/test_gi.py::RequireVersionMatchTest::test_local_function_does_not_match",
+        "tests/brain/test_gi.py::RequireVersionMatchTest::test_star_import_shadowed_by_local_does_not_match",
+        "tests/brain/test_gi.py::RequireVersionMatchTest::test_undefined_name_does_not_match"
       ]
     },
-    "test_maxflow::TestMaxflowMinCutCommon": {
-      "node_count": 12,
-      "weight": 0.14286,
+    "test_helpers": {
+      "node_count": 1,
+      "weight": 0.01515,
       "nodes": [
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_capacity_func",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_digraph1",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_digraph2",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_digraph3",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_digraph4",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_digraph5",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_digraph_infcap_edges",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_graph1",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_graph2",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_graph_infcap_edges",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_optional_capacity",
-        "networkx/algorithms/flow/tests/test_maxflow.py::TestMaxflowMinCutCommon::test_wikipedia_dinitz_example"
+        "tests/test_helpers.py::test_object_type_pep695_type_params"
+      ]
+    },
+    "test_helpers::TestHelpers": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_helpers.py::TestHelpers::test_binop_with_function_metaclass_no_crash",
+        "tests/test_helpers.py::TestHelpers::test_is_subtype_supertype_function_metaclass"
+      ]
+    },
+    "test_inference": {
+      "node_count": 48,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_inference.py::test_augassign_list_tuple_concatenation[[0]-()-[0]]",
+        "tests/test_inference.py::test_augassign_list_tuple_concatenation[[0]-(1, 2)-[0, 1, 2]]",
+        "tests/test_inference.py::test_augassign_list_tuple_concatenation[[]-()-[]]",
+        "tests/test_inference.py::test_augassign_list_tuple_concatenation[[]-(1, 2)-[1, 2]]",
+        "tests/test_inference.py::test_augassign_list_tuple_does_not_mutate_initial_value",
+        "tests/test_inference.py::test_augassign_list_tuple_preserves_ambiguous_elements",
+        "tests/test_inference.py::test_callable_attribute_call_arguments[**{'value': 42}]",
+        "tests/test_inference.py::test_callable_attribute_call_arguments[*[42]]",
+        "tests/test_inference.py::test_callable_attribute_call_arguments[42]",
+        "tests/test_inference.py::test_callable_attribute_call_arguments[value=42]",
+        "tests/test_inference.py::test_callable_attribute_inherited_method_result",
+        "tests/test_inference.py::test_callable_attribute_result[constant-Holder().target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[constant-Holder.target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[constant-Root().holder.target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[missing-Holder().target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[missing-Holder.target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[missing-Root().holder.target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[property-Holder().target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[property-Holder.target(42)]",
+        "tests/test_inference.py::test_callable_attribute_result[property-Root().holder.target(42)]",
+        "tests/test_inference.py::test_callable_instance_preserves_call_context",
+        "tests/test_inference.py::test_callable_special_named_attribute_result[__call__]",
+        "tests/test_inference.py::test_callable_special_named_attribute_result[__new__]",
+        "tests/test_inference.py::test_class_attribute_assigned_through_a_sibling_class",
+        "tests/test_inference.py::test_class_attribute_assigned_through_the_class",
+        "tests/test_inference.py::test_class_attribute_bound_to_foreign_lambda_method",
+        "tests/test_inference.py::test_class_attribute_only_assigned_through_an_ancestor",
+        "tests/test_inference.py::test_classmethod_returned_tuple_subscript_ignores_unrelated_boundnode",
+        "tests/test_inference.py::test_compare_valueerror",
+        "tests/test_inference.py::test_dunder_bound_to_foreign_lambda_method",
+        "tests/test_inference.py::test_ellipsis_property_stub_is_uninferable",
+        "tests/test_inference.py::test_formatted_value_conversion[f'{\"\\xe9\"!a}'-'\\\\xe9']",
+        "tests/test_inference.py::test_formatted_value_conversion[f'{\"a\"!r:>5}'-  'a']",
+        "tests/test_inference.py::test_formatted_value_conversion[f'{\"a\"!r}'-'a']",
+        "tests/test_inference.py::test_formatted_value_conversion[f'{\"a\"=}'-\"a\"='a']",
+        "tests/test_inference.py::test_formatted_value_conversion[f'{1!r:{\"x\"}}'-expected7]",
+        "tests/test_inference.py::test_formatted_value_conversion[f'{1.5!s:.1}'-1]",
+        "tests/test_inference.py::test_fstring_char_out_of_range_uninferable[f'{-1:c}']",
+        "tests/test_inference.py::test_fstring_char_out_of_range_uninferable[f'{0x110000:c}']",
+        "tests/test_inference.py::test_fstring_char_out_of_range_uninferable[f'{2**64:c}']",
+        "tests/test_inference.py::test_fstring_oversized_width_uninferable[f'{1:>2000000000}']",
+        "tests/test_inference.py::test_inference_tip_shares_one_wrapper",
+        "tests/test_inference.py::test_is_property_method_proxying_uninferable",
+        "tests/test_inference.py::test_overloaded_dunder_uses_implementation",
+        "tests/test_inference.py::test_placeholder_body_call_result_is_uninferable[\"\"\"Docstring.\"\"\"\\n        ...]",
+        "tests/test_inference.py::test_placeholder_body_call_result_is_uninferable[...]",
+        "tests/test_inference.py::test_str_format_oversized_width_uninferable[\"{:.2000000000f}\".format(1.5)]",
+        "tests/test_inference.py::test_str_format_oversized_width_uninferable[\"{:>2000000000}\".format(\"x\")]"
+      ]
+    },
+    "test_inference::InferenceTest": {
+      "node_count": 12,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_inference.py::InferenceTest::test_binary_op_sequence_add_preserves_ambiguous_edge_elements",
+        "tests/test_inference.py::InferenceTest::test_binary_op_tuple_add_preserves_ambiguous_element",
+        "tests/test_inference.py::InferenceTest::test_float_complex_ambiguity",
+        "tests/test_inference.py::InferenceTest::test_getitem_of_class_with_non_class_metaclass",
+        "tests/test_inference.py::InferenceTest::test_getitem_with_non_callable_class_getitem",
+        "tests/test_inference.py::InferenceTest::test_getitem_with_uninferable_class_getitem",
+        "tests/test_inference.py::InferenceTest::test_import_alias_shadowing_module",
+        "tests/test_inference.py::InferenceTest::test_infer_call_result_with_metaclass_function_caller",
+        "tests/test_inference.py::InferenceTest::test_infer_method_empty_body",
+        "tests/test_inference.py::InferenceTest::test_truncated_base_inference_does_not_hide_ancestors",
+        "tests/test_inference.py::InferenceTest::test_truncated_inference_is_not_cached",
+        "tests/test_inference.py::InferenceTest::test_truncated_inference_is_not_cached_across_warm_up"
+      ]
+    },
+    "test_inference::TestOldStyleStringFormatting": {
+      "node_count": 11,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%((x))1000000000s\" % {\"(x)\": \"y\"}]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%(x)1000000000s\" % {\"x\": \"y\"}]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%*s\" % (-1000000000, \"x\")]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%*s\" % (1000000000, \"x\")]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%-1000000000s\" % \"x\"]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%.*f\" % (1000000000, 1.0)]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%.1000000000f\" % 1.0]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[\"%1000000000d\" % 1]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_oversized[x = \"%1000000000d\"\\nx %= 1\\nx]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_uninferable[\"%c\" % -1]",
+        "tests/test_inference.py::TestOldStyleStringFormatting::test_old_style_string_formatting_uninferable[\"%c\" % 0x110000]"
+      ]
+    },
+    "test_manager::AstroidManagerTest": {
+      "node_count": 9,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_manager.py::AstroidManagerTest::test_ast_from_module_name_extension_shadowing_stdlib",
+        "tests/test_manager.py::AstroidManagerTest::test_c_module_load_error_is_wrapped",
+        "tests/test_manager.py::AstroidManagerTest::test_can_load_extension_stdlib_name_without_location",
+        "tests/test_manager.py::AstroidManagerTest::test_extension_does_not_use_pyi_by_default",
+        "tests/test_manager.py::AstroidManagerTest::test_extension_uses_pyi_when_stubs_preferred",
+        "tests/test_manager.py::AstroidManagerTest::test_extension_uses_python_source_when_stubs_preferred",
+        "tests/test_manager.py::AstroidManagerTest::test_pyi_is_preferred_over_python_source_when_stubs_preferred",
+        "tests/test_manager.py::AstroidManagerTest::test_python_source_is_preferred_over_pyi_by_default",
+        "tests/test_manager.py::AstroidManagerTest::test_standalone_pyi_is_discovered"
+      ]
+    },
+    "test_manager::FileParseFailureTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_manager.py::FileParseFailureTest::test_recursion_error"
+      ]
+    },
+    "test_modutils": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_modutils.py::test_modpath_from_file_with_namespace_package_outside_sys_path",
+        "tests/test_modutils.py::test_modpath_from_file_with_shadowed_namespace_package"
+      ]
+    },
+    "test_modutils::GetSourceFileTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_modutils.py::GetSourceFileTest::test_compiled_prefers_stub",
+        "tests/test_modutils.py::GetSourceFileTest::test_compiled_without_stub_raises"
+      ]
+    },
+    "test_modutils::IsStdLibPathTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_modutils.py::IsStdLibPathTest::test_ext_lib_dirs",
+        "tests/test_modutils.py::IsStdLibPathTest::test_stdlib"
+      ]
+    },
+    "test_modutils::ModuleInPathTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_modutils.py::ModuleInPathTest::test_sibling_prefix_not_in_path"
+      ]
+    },
+    "test_multiprocessing": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_multiprocessing.py::test_multiprocessing_shadowed_by_local_package"
+      ]
+    },
+    "test_named_tuple": {
+      "node_count": 4,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_named_tuple.py::test_namedtuple_unresolved_factory_keeps_fields[none]",
+        "tests/brain/test_named_tuple.py::test_namedtuple_unresolved_factory_keeps_fields[uninferable]",
+        "tests/brain/test_named_tuple.py::test_typing_namedtuple_unresolved_factory_keeps_fields[none]",
+        "tests/brain/test_named_tuple.py::test_typing_namedtuple_unresolved_factory_keeps_fields[uninferable]"
+      ]
+    },
+    "test_named_tuple::NamedTupleTest": {
+      "node_count": 6,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_named_tuple.py::NamedTupleTest::test_attribute_format_placeholder_typename_does_not_crash_inference",
+        "tests/brain/test_named_tuple.py::NamedTupleTest::test_format_placeholder_typename_does_not_crash_inference",
+        "tests/brain/test_named_tuple.py::NamedTupleTest::test_missing_format_placeholder_typename_does_not_crash_inference",
+        "tests/brain/test_named_tuple.py::NamedTupleTest::test_namedtuple_rename_duplicates_instance_attrs",
+        "tests/brain/test_named_tuple.py::NamedTupleTest::test_namedtuple_rename_keywords_instance_attrs",
+        "tests/brain/test_named_tuple.py::NamedTupleTest::test_typing_namedtuple_non_name_annotation_does_not_crash_inference"
+      ]
+    },
+    "test_ndarray": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/numpy/test_ndarray.py::test_ndarray_class_is_built_once"
+      ]
+    },
+    "test_nodes": {
+      "node_count": 19,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_nodes.py::test_arguments_default_value_name_shared_with_vararg[def f(x, *, y, **y): ...]",
+        "tests/test_nodes.py::test_arguments_default_value_name_shared_with_vararg[def f(x, *y, y): ...]",
+        "tests/test_nodes.py::test_arguments_default_value_positional_shares_vararg_name",
+        "tests/test_nodes.py::test_assignment_expression",
+        "tests/test_nodes.py::test_assignment_expression_as_string",
+        "tests/test_nodes.py::test_assignment_expression_compare_operands_as_string",
+        "tests/test_nodes.py::test_fstring_as_string_roundtrip_with_mixed_quotes",
+        "tests/test_nodes.py::test_infer_argument_sharing_vararg_name",
+        "tests/test_nodes.py::test_inferred_values_are_named[values]",
+        "tests/test_nodes.py::test_scopes_are_named",
+        "tests/test_nodes.py::test_self_inferring_nodes_have_a_type",
+        "tests/test_nodes.py::test_slice_name",
+        "tests/test_nodes.py::test_slice_qname",
+        "tests/test_nodes.py::test_type_alias_qname",
+        "tests/test_nodes.py::test_type_comments_pathological_assign",
+        "tests/test_nodes.py::test_type_param_qname[class Basket[T]: pass-TypeVar-typing.TypeVar]",
+        "tests/test_nodes.py::test_type_param_qname[def peel[**P](): pass-ParamSpec-typing.ParamSpec]",
+        "tests/test_nodes.py::test_type_param_qname[def peel[*Ts](): pass-TypeVarTuple-typing.TypeVarTuple]",
+        "tests/test_nodes.py::test_unknown"
+      ]
+    },
+    "test_nodes::AsStringTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_nodes.py::AsStringTest::test_as_string_int_past_str_digits_limit",
+        "tests/test_nodes.py::AsStringTest::test_docstring_as_string_roundtrip"
+      ]
+    },
+    "test_nodes::BoundMethodNodeTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_nodes.py::BoundMethodNodeTest::test_possible_property_name_outside_class",
+        "tests/test_nodes.py::BoundMethodNodeTest::test_standard_property_outside_class"
+      ]
+    },
+    "test_nodes::ConstNodeTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_nodes.py::ConstNodeTest::test_self_referencing_containers"
+      ]
+    },
+    "test_nodes::ImportNodeTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_nodes.py::ImportNodeTest::test_eager_import_is_not_lazy"
+      ]
+    },
+    "test_nodes_position::TestNodePosition": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_nodes_position.py::TestNodePosition::test_position_carriage_return_line_endings",
+        "tests/test_nodes_position.py::TestNodePosition::test_position_malformed_tokenize"
+      ]
+    },
+    "test_object_model": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::test_generator_has_no_descriptor_get[async def]",
+        "tests/test_object_model.py::test_generator_has_no_descriptor_get[def]"
+      ]
+    },
+    "test_object_model::BoundMethodModelTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::BoundMethodModelTest::test_bound_method_model_classmethod_on_class",
+        "tests/test_object_model.py::BoundMethodModelTest::test_bound_method_model_lambda_class_attribute"
+      ]
+    },
+    "test_object_model::ClassModelTest": {
+      "node_count": 3,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::ClassModelTest::test_class_bases_has_module_root",
+        "tests/test_object_model.py::ClassModelTest::test_class_dunder_new_with_unknown_ancestor",
+        "tests/test_object_model.py::ClassModelTest::test_class_model"
+      ]
+    },
+    "test_object_model::ExceptionModelTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::ExceptionModelTest::test_traceback_frame_attribute"
+      ]
+    },
+    "test_object_model::GeneratorModelTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::GeneratorModelTest::test_model"
+      ]
+    },
+    "test_object_model::InstanceModelTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::InstanceModelTest::test_instance_dunder_new_accepts_explicit_class"
+      ]
+    },
+    "test_object_model::TestExceptionInstanceModel": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_object_model.py::TestExceptionInstanceModel::test_args_unpacking_has_unknown_length"
+      ]
+    },
+    "test_objects::SuperTests": {
+      "node_count": 5,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_objects.py::SuperTests::test_super_classmethod_three_level_chain_return_type",
+        "tests/test_objects.py::SuperTests::test_super_follows_the_mro_of_the_calling_class",
+        "tests/test_objects.py::SuperTests::test_super_in_a_mixin_uses_the_mro_of_the_class_using_it",
+        "tests/test_objects.py::SuperTests::test_super_method_three_level_chain_return_type",
+        "tests/test_objects.py::SuperTests::test_super_outside_of_a_class"
+      ]
+    },
+    "test_protocols::ProtocolTests": {
+      "node_count": 13,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_protocols.py::ProtocolTests::test_assigned_stmts_arguments_without_context",
+        "tests/test_protocols.py::ProtocolTests::test_assigned_stmts_starred_assignattr",
+        "tests/test_protocols.py::ProtocolTests::test_assigned_stmts_starred_for_not_last",
+        "tests/test_protocols.py::ProtocolTests::test_assigned_stmts_starred_for_opaque_inner_element",
+        "tests/test_protocols.py::ProtocolTests::test_assigned_stmts_starred_subscript_target",
+        "tests/test_protocols.py::ProtocolTests::test_inference_starred_for_opaque_inner_element",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_bytes_concatenation",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_bytes_multiplication",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_left_shift",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_list_concatenation",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_oversized_percent_formatting",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_string_concatenation",
+        "tests/test_protocols.py::ProtocolTests::test_uninferable_string_multiplication"
+      ]
+    },
+    "test_protocols::StubAnnotationInferenceTest": {
+      "node_count": 12,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_aliased_final_unwrapped",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_annassign_infers_instance",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_annassign_non_type_annotation",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_annassign_undefined_annotation",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_annotated_unwrapped",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_assign_with_type_comment",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_classvar_unwrapped",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_qualified_classvar_unwrapped",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_stub_typing_extensions_annotated_unwrapped",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_unknown_subscript_annotation_is_uninferable",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_user_defined_final_is_not_unwrapped",
+        "tests/test_protocols.py::StubAnnotationInferenceTest::test_wrapper_lookup_preserves_inference_context"
+      ]
+    },
+    "test_protocols::TestGenericTypeSyntax": {
+      "node_count": 3,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_protocols.py::TestGenericTypeSyntax::test_assigned_stmts_param_spec",
+        "tests/test_protocols.py::TestGenericTypeSyntax::test_assigned_stmts_type_var",
+        "tests/test_protocols.py::TestGenericTypeSyntax::test_assigned_stmts_type_var_tuple"
+      ]
+    },
+    "test_raw_building": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_raw_building.py::test_class_seeing_itself_as_an_attribute",
+        "tests/test_raw_building.py::test_no_parent_cycle_between_sibling_classes"
+      ]
+    },
+    "test_raw_building::RawBuildingTC": {
+      "node_count": 3,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_raw_building.py::RawBuildingTC::test_module_object_with_getattr_typeerror",
+        "tests/test_raw_building.py::RawBuildingTC::test_module_object_with_self_referencing_containers",
+        "tests/test_raw_building.py::RawBuildingTC::test_object_build_datadescriptor"
+      ]
+    },
+    "test_regex::TestRegexBrain": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_regex.py::TestRegexBrain::test_regex_pattern_and_match_subscriptable"
+      ]
+    },
+    "test_regrtest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_regrtest.py::test_max_inferred_for_complicated_class_hierarchy",
+        "tests/test_regrtest.py::test_regression_infer_namedtuple_nfkc_normalized_fieldname"
+      ]
+    },
+    "test_regrtest::NonRegressionTests": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_regrtest.py::NonRegressionTests::test_decorator_names_slice",
+        "tests/test_regrtest.py::NonRegressionTests::test_decorator_names_type_param"
+      ]
+    },
+    "test_scoped_nodes": {
+      "node_count": 4,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_scoped_nodes.py::test_ancestor_with_generic_typevartuple",
+        "tests/test_scoped_nodes.py::test_classdef_repr_tree_ast_state",
+        "tests/test_scoped_nodes.py::test_metaclass_call_result_without_context",
+        "tests/test_scoped_nodes.py::test_type_subclass_call_result_without_caller"
+      ]
+    },
+    "test_scoped_nodes::ClassNodeTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_scoped_nodes.py::ClassNodeTest::test_has_dynamic_getattr_uninferable_in_metaclass",
+        "tests/test_scoped_nodes.py::ClassNodeTest::test_slots_annotation_only_without_value"
+      ]
+    },
+    "test_scoped_nodes::FunctionNodeTest": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_scoped_nodes.py::FunctionNodeTest::test_comprehension_qname",
+        "tests/test_scoped_nodes.py::FunctionNodeTest::test_func_getattr_does_not_modify_instance_attrs"
+      ]
+    },
+    "test_scoped_nodes::StubScopedNodeTest": {
+      "node_count": 14,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_nonstub_funcdef_ellipsis_infer_uninferable",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_nonstub_subclass_inherits_stub_annassign",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_class_getattr_annassign",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_docstring_only_infers_return_annotation",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_docstring_only_property_infers_annotation",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_docstring_only_without_annotation_is_uninferable",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_forward_ref_return",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_infer_call_result_int",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_infer_call_result_none",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_no_return_annotation",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_non_placeholder_body_has_implicit_none_return",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_pass_infers_return_annotation",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_funcdef_unresolvable_forward_ref",
+        "tests/test_scoped_nodes.py::StubScopedNodeTest::test_stub_subclass_skips_nonstub_annassign"
+      ]
+    },
+    "test_six::SixBrainTest": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_six.py::SixBrainTest::test_with_metaclass_no_arguments"
+      ]
+    },
+    "test_transforms::TestBuiltinDispatcher": {
+      "node_count": 4,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_transforms.py::TestBuiltinDispatcher::test_dynamic_call_target_is_not_dispatched",
+        "tests/test_transforms.py::TestBuiltinDispatcher::test_non_dict_attribute_is_not_dispatched",
+        "tests/test_transforms.py::TestBuiltinDispatcher::test_re_pattern_and_match_type_calls_are_not_dispatched",
+        "tests/test_transforms.py::TestBuiltinDispatcher::test_unknown_name_is_not_dispatched"
+      ]
+    },
+    "test_transforms::TestTransforms": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_transforms.py::TestTransforms::test_transform_none_continues_chain"
+      ]
+    },
+    "test_type_params": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/test_type_params.py::test_type_alias"
+      ]
+    },
+    "test_typing": {
+      "node_count": 4,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_typing.py::test_infer_typevar",
+        "tests/brain/test_typing.py::test_infer_typevar_name_injection",
+        "tests/brain/test_typing.py::test_type_alias_name_is_typealiastype",
+        "tests/brain/test_typing.py::test_type_alias_parameters"
+      ]
+    },
+    "test_typing::TestSpecialAlias": {
+      "node_count": 2,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_typing.py::TestSpecialAlias::test_special_alias_uninferable_aliased_class[class _TupleType: ...\\nTuple = _TupleType(tuple, -1)-builtins.tuple]",
+        "tests/brain/test_typing.py::TestSpecialAlias::test_special_alias_uninferable_aliased_class[code0-_collections_abc.Callable]"
+      ]
+    },
+    "test_typing::TestTypingAlias": {
+      "node_count": 3,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_typing.py::TestTypingAlias::test_infer_typing_alias_non_subscriptable_argument[\"foo\"]",
+        "tests/brain/test_typing.py::TestTypingAlias::test_infer_typing_alias_non_subscriptable_argument[None]",
+        "tests/brain/test_typing.py::TestTypingAlias::test_infer_typing_alias_non_subscriptable_argument[b\"bar\"]"
+      ]
+    },
+    "test_typing_extensions::TestTypingExtensions": {
+      "node_count": 1,
+      "weight": 0.01515,
+      "nodes": [
+        "tests/brain/test_typing_extensions.py::TestTypingExtensions::test_typed_dict_required_and_optional_keys"
       ]
     }
   }

@@ -20,6 +20,7 @@ WORK=/app
 #    pytest child inherits this environment. Closing it needs launcher-versus-runner uid
 #    separation, which this image does not yet provide.
 # ---------------------------------------------------------------------------------------------
+mkdir -p /logs/verifier && printf '{"reward": 0.0}\n' > /logs/verifier/reward.json
 STATE="$(mktemp -d)" || exit 1
 chmod 700 "$STATE"
 
@@ -226,7 +227,7 @@ def node_id(classname: str, name: str) -> str:
     return f"{classname}::{name}"
 
 
-tests, seen = [], set()
+tests, seen, outcomes = [], set(), []
 try:
     root = ET.parse(source).getroot()
 except (OSError, ET.ParseError):
@@ -249,14 +250,15 @@ if root is not None:
             continue
         seen.add(identity)
         tests.append({"name": identity, "status": status})
+        outcomes.append(status)
 report = {
     "results": {
         "tool": {"name": "pytest"},
         "summary": {
             "tests": len(tests),
-            "passed": sum(1 for item in tests if item["status"] == "passed"),
-            "failed": sum(1 for item in tests if item["status"] == "failed"),
-            "skipped": sum(1 for item in tests if item["status"] == "skipped"),
+            "passed": outcomes.count("passed"),
+            "failed": outcomes.count("failed"),
+            "skipped": outcomes.count("skipped"),
         },
         "tests": tests,
     }

@@ -2,23 +2,22 @@ schema_version = "1.4"
 reward_type = "bounded_continuous"
 
 # Every path the verifier grades or a reviewer replays is snapshotted out of the agent environment
-# before teardown. [verifier].environment_mode is "separate", so these are also the only bytes that
+# before teardown. [verifier].environment_mode is "separate", so this is also the only bytes that
 # reach the verifier: its own tree is otherwise pristine base-revision source.
 #
-#   /app/networkx  the package tree the solver evolves; the graded deliverable.
+#   /app/astroid  the package tree the solver evolves; the graded deliverable.
 #
-# This repository keeps its tests INSIDE the package, so the graded tree and the test tree are one
-# tree. tests/test.sh therefore restores every networkx/**/tests/ subtree from the target revision
-# before any test runs, which both supplies the required tests and overwrites any test the solver
-# edited.
+# This repository keeps its tests in a separate top-level tests/ tree, outside the graded package.
+# That makes the boundary clean rather than overlapping: tests/test.sh replaces tests/ wholesale
+# from the target revision, and no part of the graded tree is a test.
 artifacts = [
-  "/app/networkx",
+  "/app/astroid",
 ]
 
 [task]
-name = "scout/release-evolution-networkx-flow"
+name = "scout/release-evolution-astroid-inference"
 version = "1.0.0"
-description = "Evolve a pinned graph-library source tree across a feature release boundary in maximum flow, connectivity cuts and centrality, from the release specification alone."
+description = "Evolve a pinned static-analysis library source tree across a feature release boundary spanning value narrowing, inference bounds, the stub-aware builder and the brain modules."
 authors = [{ name = "jaskaran.oberoi", email = "jaskaran.oberoi@ethara.ai" }]
 keywords = [
   "release-evolution",
@@ -29,50 +28,87 @@ keywords = [
   "python",
 ]
 summary = """
-Evolve networkx from a pinned revision so that the maximum-flow stack, the connectivity
-cut routines and three centrality measures gain the behaviour a later release describes.
-Unlike the sibling community-and-bipartite bundle, almost none of this work adds public
-API: it changes behaviour behind interfaces that already exist, which removes the option
-of reading a signature and implementing to it.
+Evolve astroid from a pinned revision so that value narrowing, the bounds inference places
+on the values it will construct, stub-aware parsing and lookup, and a long tail of brain
+and node-model repairs gain the behaviour a later release describes. The work is broad
+rather than deep: 588 required nodes spread over 31 test files and 66 behavioural groups,
+each group carrying the same weight, so no single insight carries the task.
+
+The regression surface is what distinguishes this bundle. The graded suite holds 1770 nodes
+that must keep passing, and the objectives reach into the inference engine itself, so an
+implementation that narrows too eagerly, bounds the wrong operand or rebuilds a shared node
+breaks hundreds of unrelated tests rather than failing quietly.
 """
 
 [metadata]
 archetype = "release-evolution"
-upstream = "github:networkx/networkx"
+upstream = "github:pylint-dev/astroid"
 task_lane = "sample"
+harbor_release = "0.25.0"
 language = "python"
 platforms = ["linux/amd64", "linux/arm64"]
-# The unmodified base tree resolves nothing in the required set: the base revision was run twice
-# against its own suite at 6955 passed and 0 failed, and every required node comes from the later
-# revision's tests.
+# The unmodified base tree resolves nothing in the required set, by construction: required_to_pass
+# is exactly the nodes that fail or are absent at the no-op. It is measured rather than argued: the
+# no-op here is base-revision source under the TARGET test tree, since tests/test.sh replaces
+# tests/ wholesale, and that tree was run under the EXACT verifier invocation at 2169 collected
+# cases, 2163 of which carry a node id, 1770 of those passing, with 0 of the 588 required nodes
+# passing and 0 must-keep damage. Both graded invariants therefore hold by construction, and a third
+# holds with them: 0 required nodes pass under the stub probe described in selection_note, so no
+# stub-shaped submission can earn anything.
 null_floor = 0.0
-# tests/group_map.json carries ten equally weighted groups over the 98 required nodes, cut at
-# file::class. No group holds a single node, so the costliest single-node loss is one of the two in
-# the smallest group, at (1/10)/2.
-discrimination_weight = 0.05
+# The largest share of full reward one step down the reward ladder may drop (the ladder rule of the
+# authoring contract, item 2b.2). One fault can fail nodes across many groups and trip the
+# regression factor, so a single step is not bounded by one group's weight. A fault that stops a
+# patched module importing fails every required node and pays 0.0. So the honest ceiling for one
+# step is the whole reward.
+discrimination_weight = 1.0
 selection_note = """
-Selected by measurement. The required set was derived by running the later revision's
-tests against this base revision's source and measuring the per-file distribution. The
-cluster carries 98 required nodes over 7 test files with no file above 29.6 percent and no
-file::class group above 25.5 percent, against a one-third ceiling.
+Selected by measurement. The span carries 58 changed files under the graded package and
+3428 inserted lines, and it passes the compiled-dependency screen: the repository holds no
+pyx, cargo, c or meson surface, so nothing in the span moves a compiled pin, and the
+project declares no runtime dependency at either endpoint on this interpreter.
 
-The minimal implementation surface was found by subtraction rather than assumed: the full
-flow, connectivity and centrality diff is 22 files, and 14 of them resolve all 98 required
-nodes with zero regressions, so the other 8 are excluded as unrelated to the objectives.
+The required set was derived inside the built verifier image, under the exact invocation
+tests/test.sh runs, rather than from a host scan. That mattered twice. A host scan on a
+thinner dependency set reported a different population, and a first attempt to run the
+whole suite in one pytest session was OOM-killed at 45 percent of the way through with 11.7
+GiB available: the base revision places no bound on the size of the values its inference
+constructs, and a handful of target nodes ask it for a one-gigabyte string. The verifier
+therefore runs one pytest process per test module under a 4 GiB address-space cap, which
+bounds both the session's cache growth and the oversized construction, and attributes the
+failure to the node that caused it instead of losing the whole report.
+
+The third derivation surfaced the defect that governs this bundle's quality. Six target
+test modules import names the base revision does not define, so at the no-op those modules
+cannot be imported and every one of their nodes reads as absent. Treated naively that puts
+983 nodes in the required set, of which 395 are collateral: a solver defining four inert
+names would restore collection and flip two fifths of the set without changing any
+behaviour the release describes. The two classes were separated by measurement rather than
+judgement. A probe tree restores collection using deliberately non-functional stubs; nodes
+that pass under it never needed the release and are excluded, nodes that still fail are
+required. That cut the set from 983 to 588, and it is verified by a third invariant: zero
+required nodes pass under the stub probe, so no stub-shaped submission can earn anything.
+The largest single module, the narrowing suite, keeps 268 of its 645 nodes as required and
+drops 377 as collateral.
 """
 
 [environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:c0bf352f55533db21ce8443bdcb6054c4a3ac5f79d128bcc1d58139510befee6"
 build_timeout_sec = 3600.0
 network_mode = "no-network"
 cpus = 4
+# 8 GiB. The suite runs one pytest process per test module under a 4 GiB address-space cap, so the
+# graded run never needs more than one module's working set plus the copy of the tree; measured
+# peak is under 3 GiB at both endpoints. The cap is what makes that bound hold rather than a hope:
+# without it a single node at the base revision asks inference for a one-gigabyte string.
 memory_mb = 8192
 storage_mb = 16384
 gpus = 0
 
 [agent]
-timeout_sec = 7200.0
+timeout_sec = 10800.0
 network_mode = "allowlist"
-allowed_hosts = ["api.openai.com", "host.docker.internal"]
+allowed_hosts = ["api.anthropic.com", "api.openai.com", "host.docker.internal"]
 user = "10001:10001"
 
 [verifier]
@@ -88,59 +124,189 @@ OPENAI_API_KEY = "${OPENAI_API_KEY:-}"
 LITELLM_LOCAL_MODEL_COST_MAP = "True"
 
 [verifier.environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:de27dbe6e3207ed030e992a8e74d66e35495c84d343cc4cd292038f0dfacdce0"
 network_mode = "allowlist"
 allowed_hosts = ["api.openai.com", "host.docker.internal"]
 build_timeout_sec = 3600.0
 cpus = 4
+# Same 8 GiB as [environment], for the reason recorded there. This is the plane the measurements
+# were taken on.
 memory_mb = 8192
 storage_mb = 16384
 gpus = 0
 
 [upstream_provenance]
 origin = "original"
-provenance_date = "2026-11-01"
+provenance_date = "2026-12-15"
 source_kind = "public_repository"
 
 [upstream_provenance.source]
-canonical_repo = "https://github.com/networkx/networkx"
-fork_ancestry_digest = "sha256:c37f4ac7003238822845113672a425b69b5430c7e7d4f776922feb62e60514cf"
-base_commit = "bb9a6ded1889f182d7a5b76831c389c335d52910"
-event_timestamp = "2025-11-24T02:57:00Z"
+canonical_repo = "https://github.com/pylint-dev/astroid"
+fork_ancestry_digest = "sha256:800a86d6227e5845d9cb7f033c44c7a7f1f599b51fc6c1ef4a66f975e857ce8b"
+base_commit = "9debe666a837adc042d0f1a0e3b4b04d9d7c3f4e"
+event_timestamp = "2026-12-02T08:26:44Z"
 
 [span_provenance]
-enumerated_objective_count = 6
+enumerated_objective_count = 83
 pr_count = 0
 pr_count_note = """
-Pull request numbers, tags and diffs are withheld. The release prose is read by the author
-and the objectives are restated positionally, because a tag, a pull request number or a
-diff is each a retrieval handle to the published answer.
+Pull request numbers, issue numbers, tags, release dates and diffs are withheld. The release
+prose is read by the author and the objectives are restated positionally, because a tag, an
+issue number or a diff is each a retrieval handle to the published answer.
 """
 
 [interface_spec]
 bound = true
 bound_note = """
-Two symbols, each signature read from the target revision rather than asserted. The set is
-deliberately small because this task is mostly behaviour change behind existing interfaces:
-a solver cannot shortcut it by implementing to a disclosed signature, and most objectives
-require deriving the interface from the repository and from what the tests assert.
+587 of the 588 required nodes sit in a test FUNCTION inside a test file that EXISTS at the
+base revision, so the solver can read every surrounding file and learn its conventions.
+The exception is one node in a test module the release adds outright, and the objective it
+tests is stated in instruction.md like every other. What the solver cannot read in either
+case is the new assertions themselves. Where a required node turns on an exact NAME the
+solver has no way to derive, that name is disclosed here and in instruction.md.
 
-The one entry is disclosed because it is PRIVATE and the suite imports it by name, so it is
-underivable from prose. The second, closeness_centrality, already exists at the base
-revision; it is listed because the target adds the keyword-only `sp`, a name no reading of
-the base tree recovers, and the graded closeness suite passes it. Everything else in this
-task is reached through public callables the pinned revision already exports.
+This correction is recorded rather than quietly fixed: an earlier draft of this note claimed
+that every required node sat in a file the solver could open, and the measurement that
+enumerated the required set by file refuted it.
+
+The list was derived mechanically rather than by reading: every identifier the required test
+functions reach was extracted from the target test tree, intersected with the names the base
+revision does not define and the target revision does define, and then checked by hand
+against how each test uses it. Four of the seventeen are import-time names, so a module that
+cannot find them contributes no node at all; the rest are attributes, keywords, constants,
+parameters and helpers a single node reaches. Four rows name something that already exists at
+the base revision; those rows state the new requirement on it — a new parameter, or a cache —
+rather than a new name.
+
+Two rows were added after an independent review of the required set read the assertions
+rather than the names. The first is the SECOND size ceiling: the container and dict paths of
+the builtin brain read `_MAX_INFERABLE_STR_LEN` in that module, not the `_MAX_INFERRED_SIZE`
+of `astroid.protocols`, and the suite patches each where it lives. The second is
+`_get_numpy_version`, which already exists at the base revision: what the suite reaches is
+its CACHE, by calling `cache_clear()` on it, so the row states the memoisation rather than a
+new name. Both were undisclosed behaviour a required node turns on, and both are now stated
+in instruction.md as well.
+
+The set is not exhaustive for behaviour. The narrowing, bounds and brain objectives change
+conduct behind callables the pinned revision already exports, and those interfaces must be
+derived from the repository and from what the tests assert.
 """
 
 [[interface_spec.symbol]]
-objective = "a shared capacity accessor for the flow algorithms"
-module = "networkx.algorithms.flow.utils"
-symbol = "_capacity_function"
-parameters = "G, capacity"
-returns = "a callable resolving an edge's capacity. PRIVATE but graded: the suite imports it by name. When `capacity` is already callable it is returned unchanged, and such a callable must accept exactly three positional arguments (u, v, edge_attrs) and return either None to hide the edge or a number. When `capacity` is a string it names an edge attribute and a new callable is built around it. MultiGraph and MultiDiGraph are not supported."
+objective = "narrowing a value through a boolean expression"
+module = "astroid.constraint"
+symbol = "_CompoundConstraint"
+parameters = "node, op, children, negate (constructor); classmethod match(node, expr, negate=False)"
+returns = "a Constraint subclass representing an `x and y` or `x or y` constraint over one name. Its `match` classmethod returns a new instance when expr is a boolean operation whose every operand matches a constraint pattern, and None otherwise, including when the expression is not a boolean operation at all. It carries the operator as `op` and the per-operand constraints as `children`, and `satisfied_by` combines its children under that operator. A module-level class the suite imports by name."
 
 [[interface_spec.symbol]]
-objective = "closeness centrality on the graphs that break the naive formula"
-module = "networkx.algorithms.centrality.closeness"
-symbol = "closeness_centrality"
-parameters = "G, u=None, distance=None, wf_improved=True, *, sp=None"
-returns = "the closeness centrality of every node, or of `u` alone, as before. This symbol ALREADY EXISTS at the base revision as closeness_centrality(G, u=None, distance=None, wf_improved=True). The target adds `sp`, KEYWORD-ONLY: an optional precomputed all-pairs shortest-path-length mapping, a dict of dicts where sp[i][j] is the length from i to j, which the function uses instead of computing those lengths itself. With sp=None it computes them as before."
+objective = "narrowing a value through a boolean expression"
+module = "astroid.constraint"
+symbol = "constraint_applies"
+parameters = "constraint_stmt, stmt, expr"
+returns = "True when the constraints the statement `constraint_stmt` generates for the name use `expr` apply to the values that `stmt` assigns. False when `constraint_stmt` contains `stmt`, and False when `stmt` can run between `constraint_stmt` and `expr`. A statement with no recorded position is treated as applying rather than as an error. A module-level function the suite imports by name."
+
+[[interface_spec.symbol]]
+objective = "one dispatcher for the builtin call transforms"
+module = "astroid.brain.brain_builtin_inference"
+symbol = "_builtin_dispatch_predicate"
+parameters = "node"
+returns = "True when the given call node is one the builtin-inference dispatcher claims, False otherwise. It answers False for a call whose target is neither a plain name nor an attribute, for a name that is not a known builtin, for an attribute other than the dict class method the brain handles, and for the two assignments in the standard library regular-expression module that another brain owns. A module-level function the suite imports by name and calls directly."
+
+[[interface_spec.symbol]]
+objective = "reading the installed array library's major version"
+module = "astroid.brain.brain_numpy_utils"
+symbol = "numpy_version_2_or_later"
+parameters = "(no arguments)"
+returns = "True when the installed array library is version two or later, False when it is older and False when its version cannot be read as a number. A module-level function the suite imports by name; two target test modules import it at module scope, so its absence costs every node in them."
+
+[[interface_spec.symbol]]
+objective = "parsing a stub as a stub"
+module = "astroid.builder"
+symbol = "parse"
+parameters = "code, module_name='', path=None, apply_transforms=True, is_stub=None"
+returns = "the parsed module. `is_stub` is NEW and is appended as the last parameter: True parses the source under stub rules, False forces ordinary rules, and None decides from the path suffix. The same flag reaches `AstroidBuilder` and the node tree, where `Module.is_stub` and `FuncDef.is_stub` report it."
+
+[[interface_spec.symbol]]
+objective = "parsing a stub as a stub"
+module = "astroid.nodes"
+symbol = "is_stub"
+parameters = "(attribute, not a method)"
+returns = "an attribute on a parsed module and on a function definition reporting whether it was parsed under stub rules. It is read, not called, and the suite reads it on both node kinds and passes the same name as a keyword to the builder and to the module constructor."
+
+[[interface_spec.symbol]]
+objective = "inferring an instance from a type annotation"
+module = "astroid.protocols"
+symbol = "infer_instance_from_annotation"
+parameters = "node, ctx=None"
+returns = "an iterator of the instances the annotation node describes, unwrapping the typing wrappers the release handles and resolving a forward reference written as a string. It yields the uninferable sentinel when the annotation resolves to nothing. The release exposes it from this module; the pinned revision has a narrower private form of the same idea inside the dataclass brain, which is not the same name and not the same module."
+
+[[interface_spec.symbol]]
+objective = "bounding the size of a constructed value"
+module = "astroid.protocols"
+symbol = "_MAX_INFERRED_SIZE"
+parameters = "(module-level constant)"
+returns = "the ceiling, in characters or elements, above which inference declines to construct a value and yields the uninferable sentinel instead. A module-level name the suite patches to a small number to exercise the bound without allocating anything."
+
+[[interface_spec.symbol]]
+objective = "a lazy import is marked lazy"
+module = "astroid.nodes"
+symbol = "is_lazy"
+parameters = "(attribute, not a method)"
+returns = "an attribute on an import node reporting whether the import is lazy, as the integer 1 when it is and 0 when it is not. It defaults to 0 on every interpreter this project supports, and the string form of a lazy import carries the marker back. It is read, not called."
+
+[[interface_spec.symbol]]
+objective = "locating the standard library by path"
+module = "astroid.modutils"
+symbol = "is_stdlib_path"
+parameters = "filename"
+returns = "True when the given file sits inside a standard library directory, False otherwise, and False for a file inside an external-library directory even though such a directory sits below a standard library directory in a virtual environment. A module-level function the suite calls by name."
+
+[[interface_spec.symbol]]
+objective = "building a shared node once"
+module = "astroid.builder"
+symbol = "_extract_constant_node"
+parameters = "code"
+returns = "the node extracted from the given source, built once and shared across every later call with the same source, so two calls for one string return the SAME object and a different string returns a different one. Clearing the manager's cache releases it, after which the same string returns a new object. A module-level function the suite calls by name."
+
+[[interface_spec.symbol]]
+objective = "wrapping an extension-module load failure"
+module = "astroid.manager"
+symbol = "AstroidManager._ast_from_c_module"
+parameters = "self, modname, found_spec"
+returns = "the module built from an extension module described by the given spec. A failure raised while loading that extension is wrapped in this project's own error rather than escaping as the underlying exception. A method the suite calls by name with a spec it builds itself."
+
+[[interface_spec.symbol]]
+objective = "bounding the number of nodes built from a string constant"
+module = "astroid.brain.brain_builtin_inference"
+symbol = "_MAX_INFERABLE_STR_LEN"
+parameters = "(module-level constant)"
+returns = "the ceiling, in characters, above which building a container or a dict from a string or bytes constant declines rather than producing one element per character. A SECOND ceiling, separately named and living in this module rather than in `astroid.protocols`; the suite replaces this one in place with a small number and expects the container and dict paths of this module to honour it. Past it, a container call infers an instance of the built-in type it names and `dict.fromkeys` infers a dict with no items; below it both still infer their exact contents."
+
+[[interface_spec.symbol]]
+objective = "trusting an extension module by location as well as by name"
+module = "astroid.manager"
+symbol = "AstroidManager._can_load_extension"
+parameters = "self, modname, location"
+returns = "whether an extension module may be imported. `location` is NEW and is appended as the second parameter. A standard library NAME is trusted only when `location` is not None AND names a file inside the standard library, so `_can_load_extension(\"colorsys\", None)` is False: an unresolved location refuses rather than waves through. The name already exists at the base revision taking one parameter; a required node calls it with two."
+
+[[interface_spec.symbol]]
+objective = "resolving a namespace package from the directory it was found in"
+module = "astroid.interpreter._import.util"
+symbol = "is_namespace"
+parameters = "modname, path=None"
+returns = "whether the name is a namespace package. `path` is NEW and is appended as the second parameter: when given, the name is searched from that directory instead of the interpreter's search path, so a namespace package that also exists among the installed packages is still recognised from the directory the module was resolved from, and the query answers False for the installed copy and for an unrelated directory. The name already exists at the base revision taking one parameter; a required node calls it with two."
+
+[[interface_spec.symbol]]
+objective = "reading the installed array library's version"
+module = "astroid.brain.brain_numpy_utils"
+symbol = "_get_numpy_version"
+parameters = "(no arguments)"
+returns = "the installed array library's version as a tuple of strings split on dots, and ('0', '0', '0') when the installed metadata holds no such distribution. The name already exists at the base revision; what this release requires of it is that it be MEMOISED behind a cache the caller can clear, because the suite calls `_get_numpy_version.cache_clear()` around every change to what the lookup would see. A plain function fails at that call rather than at an assertion."
+
+[[interface_spec.symbol]]
+objective = "a type statement is a type alias"
+module = "astroid.brain.brain_typing"
+symbol = "__value__"
+parameters = "(attribute name reached through inference)"
+returns = "the member name under which the inferred alias object exposes the aliased value, alongside `__parameters__` for its type parameters. The suite reaches both through inference on a `type` statement rather than by import; `__type_params__` already exists at the pinned revision and is not new."

@@ -1,0 +1,289 @@
+{
+  "reward": {
+    "kind": "group",
+    "score": 0.696,
+    "aggregation": "weighted-mean",
+    "components": [
+      {
+        "name": "judge",
+        "weight": 0.1,
+        "detail": {
+          "score": 0.9286,
+          "criteria": [
+            {
+              "id": "R1",
+              "name": "the_sieve_result_encodes_how_many_times",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 5.0,
+              "description": "The sieve result encodes how many times each prime divides the input, and the diff implements computer-algebra behaviour.",
+              "reasoning": "The diff adds qs_factor, which returns a dictionary mapping each prime factor to its multiplicity. It counts small-prime exponents with remove, multiplies exponents when processing perfect powers, and recursively splits composites while accumulating repeated prime factors. This implements exact computer-algebra factorization behavior. The existing qs function remains a backward-compatible set-returning wrapper.",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R2",
+              "name": "a_cached_factor_agrees_with_what_recompu",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 3.0,
+              "description": "A cached factor agrees with what recomputing it would give, and the diff implements computer-algebra behaviour.",
+              "reasoning": "The diff implements genuine computer-algebra behavior through integer factorization and a prime-factor cache. FactorCache.__setitem__ checks that each cached value is prime and divides its key, ensuring agreement with recomputed prime factors. factorint populates the cache only for positive integers after unrestricted dictionary-form factorization, and stores factors against the corresponding remaining quotients. The diff does not show cache lookups in factorint, but the stored factors are mathematically consistent with recomputation.",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R3",
+              "name": "adjoint_transpose_and_conjugate_stay_mu",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 5.0,
+              "description": "Adjoint, transpose and conjugate stay mutually consistent on commutative operands.",
+              "reasoning": "The scalar evaluation paths remain intact: transpose acts as the identity on commutative operands, and adjoint falls back to conjugation when transpose evaluates. Conjugation still handles real and imaginary operands through their own assumptions, so removing the real-to-hermitian and imaginary-to-antihermitian implications does not break these relationships.",
+              "samples": [
+                "yes",
+                "no",
+                "yes"
+              ],
+              "agreement": 0.6667
+            },
+            {
+              "id": "R4",
+              "name": "a_series_expansion_is_produced_by_real_e",
+              "value": 0.0,
+              "raw": "no",
+              "weight": 3.0,
+              "description": "A series expansion is produced by real expansion machinery, not by a truncating fallback.",
+              "reasoning": "The provided diff does not demonstrate a series expansion being produced. It adds no series-expansion implementation or relevant test/output showing genuine expansion machinery succeeds rather than a truncating fallback. The existing _eval_nseries references are unchanged context.",
+              "samples": [
+                "no",
+                "no",
+                "no"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R5",
+              "name": "substitution_decides_its_call_shape_by_i",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 5.0,
+              "description": "Substitution decides its call shape by inspecting the argument's structure, not its truthiness.",
+              "reasoning": "Basic.subs uses an explicit `arg2 is None` check rather than argument truthiness, and validates the single-argument form using structural checks for sets, mappings, and iterables. Falsey replacement values such as 0 or False therefore remain valid two-argument substitutions.",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R6",
+              "name": "assumption_resolution_derives_its_answer",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "Assumption resolution derives its answers rather than returning fixed verdicts.",
+              "reasoning": "Assumption answers are derived from expression properties rather than fixed verdicts. The new MatrixExpr handlers check squareness, compute the adjoint, and test structural equality or whether the relevant difference/sum is a zero matrix, returning None when inconclusive. Floor and ceiling comparisons likewise consult integer assumptions instead of unconditionally returning False. The core implication system remains rule-based; removing Hermitian implications does not replace resolution with hardcoded answers.",
+              "samples": [
+                "yes",
+                1,
+                1
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R7",
+              "name": "a_product_s_hermitian_or_antihermitian_c",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 3.0,
+              "description": "A product's hermitian or antihermitian character is computed from its factors.",
+              "reasoning": "In sympy/core/mul.py, Mul._eval_herm_antiherm computes the product's character by examining its factors' is_hermitian and is_antihermitian properties. The change removes the premature return when either property is unknown, allowing a known Hermitian or anti-Hermitian property to contribute even when the other is unspecified.",
+              "samples": [
+                "yes",
+                1,
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R8",
+              "name": "each_printer_change_the_instruction_stat",
+              "value": 1.0,
+              "raw": 1,
+              "weight": 5.0,
+              "description": "Each printer change the instruction states emits its own target language's form.",
+              "reasoning": "The printer changes emit target-specific forms: C maps log10 to log10; Julia rescales sinc arguments by pi; Mathematica emits ArcTan with reversed arguments; Rust emits a zero-aware signum expression; Python emits valid not syntax and correctly ordered summation loops; and NumPy preserves array shapes using array/zeros. The LaTeX, MathML, cmath, and PyTorch changes likewise use their respective output syntax and APIs.",
+              "samples": [
+                "yes",
+                1,
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R9",
+              "name": "exclusive_or_parses_by_the_language_s_ow",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 3.0,
+              "description": "Exclusive-or parses by the language's own precedence rather than by textual substitution.",
+              "reasoning": "The parser maps Python's ast.BitXor node to Xor in EvaluateFalseTransformer. Since this transformation operates on the parsed AST, XOR grouping follows Python's native operator precedence rather than textual substitution.",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R10",
+              "name": "the_new_base_class_is_adopted_by_library",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 3.0,
+              "description": "The new base class is adopted by library-defined functions so user-defined ones stay distinguishable.",
+              "reasoning": "DefinedFunction is introduced as a subclass of Function and adopted throughout library-defined functions, both directly (e.g. log, gamma, erf, Piecewise) and through shared bases (e.g. TrigonometricFunction, ExpBase, CombinatorialFunction). AppliedUndef remains a separate subclass of Function, so user-created functions such as Function('f')(x) remain distinguishable from library-defined functions using isinstance(..., DefinedFunction).",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R11",
+              "name": "floor_and_ceiling_agree_with_one_another",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 1.0,
+              "description": "Floor and ceiling agree with one another on the integer cases.",
+              "reasoning": "Floor and ceiling handle integer cases consistently. For integer x, floor(x) >= x and ceiling(x) <= x both return true, while floor(x) < x and ceiling(x) > x both return false. Both also share the rounding evaluation machinery, including the exact-integer fix in get_integer_part, so exact integer values are returned without inconsistent rounding.",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            },
+            {
+              "id": "R12",
+              "name": "each_smaller_correction_addresses_the_st",
+              "value": 1.0,
+              "raw": "yes",
+              "weight": 3.0,
+              "description": "Each smaller correction addresses the stated condition rather than the specific input a test supplies.",
+              "reasoning": "The corrections address general semantic and structural conditions rather than particular test inputs: uncertain modulo comparisons stop simplification, exact-zero residuals avoid invalid logarithms, matrix operations apply conjugation structurally, chained comparisons are handled through their AST, and printers account for backend-wide mathematical conventions. Special constants such as the partition congruence moduli encode mathematical identities, not test fixtures. The bounded integer-part search is a general heuristic with a conservative fallback. No input-specific output substitutions or test-detection logic are evident.",
+              "samples": [
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "agreement": 1.0
+            }
+          ],
+          "kind": "llm",
+          "judge": {
+            "model": "openai/gpt-6.1-sol",
+            "reasoning_effort": "high",
+            "timeout": 300,
+            "files": [
+              "/logs/verifier/final.diff"
+            ],
+            "atif_trajectory": null,
+            "reference": null,
+            "mode": "individual",
+            "samples": 3,
+            "guard": "off"
+          },
+          "judge_output": "--- sample 1 ---\n--- the_sieve_result_encodes_how_many_times ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff adds qs_factor, which returns a dictionary mapping each prime factor to its multiplicity. It counts small-prime exponents with remove, propagates perfect-power multiplicities, recursively splits composite factors, and accumulates exponents for repeated primes. This implements complete, exact prime factorization suitable for computer algebra, while qs preserves its existing set-returning interface by wrapping qs_factor.\"\n}\n\n--- a_cached_factor_agrees_with_what_recompu ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The added FactorCache enforces that each explicitly stored value is prime and divides its integer key. Its factorization helpers store factors against the corresponding remaining quotient, preserving that invariant. factorint populates the cache from unrestricted integer factorizations, so cached factors agree with recomputation. The diff implements substantive computer-algebra behavior, including integer factorization and perfect-power handling. Although no cache-read path is added to factorint, this does not invalidate the stored factors.\"\n}\n\n--- adjoint_transpose_and_conjugate_stay_mu ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The scalar evaluation paths remain intact: transpose acts as the identity on commutative operands, and adjoint falls back to conjugation when transpose evaluates. Conjugation still handles real and imaginary operands through their own assumptions, so removing the real-to-hermitian and imaginary-to-antihermitian implications does not break these relationships.\"\n}\n\n--- a_series_expansion_is_produced_by_real_e ---\n{\n  \"score\": \"no\",\n  \"reasoning\": \"The provided diff does not demonstrate a series expansion being produced. It adds no expansion implementation, invocation, or output showing use of real series machinery. Existing _eval_nseries references are only unchanged context, so they do not establish that the criterion is met.\"\n}\n\n--- substitution_decides_its_call_shape_by_i ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"Basic.subs uses `arg2 is None` rather than a truthiness check to distinguish call forms, then inspects whether the single argument is a set, mapping, or iterable. Falsy replacement values such as 0 or False therefore remain valid two-argument substitutions.\"\n}\n\n--- assumption_resolution_derives_its_answer ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"Assumption answers are derived from expression properties rather than fixed verdicts. MatrixExpr's Hermitian and anti-Hermitian handlers check squareness and compare the expression with its adjoint, including testing whether their difference or sum simplifies to a zero matrix. They return None when these checks cannot establish an answer. The core assumption changes remove specific implications while preserving explicit declarations and evaluation handlers, rather than replacing resolution with constant answers.\"\n}\n\n--- a_product_s_hermitian_or_antihermitian_c ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"In sympy/core/mul.py, Mul._eval_herm_antiherm computes the product's character by inspecting its factors' is_hermitian and is_antihermitian properties. The change removes the premature return when either property is unknown, allowing a known Hermitian or anti-Hermitian factor to contribute even when its other property is unspecified.\"\n}\n\n--- each_printer_change_the_instruction_stat ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The printer changes use target-specific forms: C maps log10 to log10; Julia rescales sinc arguments by pi; Mathematica emits ArcTan with reversed atan2 arguments; Rust emits an if expression preserving sign(0) = 0; NumPy uses array/zeros constructors; and Python, cmath, and PyTorch emit their respective syntax and library calls. LaTeX and MathML changes likewise produce native markup rather than another target's representation.\"\n}\n\n--- exclusive_or_parses_by_the_language_s_ow ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"In sympy/parsing/sympy_parser.py, exclusive-or is handled by mapping ast.BitXor to Xor in the AST transformer. Python's parser determines operand grouping and precedence before this transformation, rather than rewriting the operator through textual substitution.\"\n}\n\n--- the_new_base_class_is_adopted_by_library ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff adds DefinedFunction as a subclass of Function and adopts it throughout library-defined elementary, combinatorial, and special functions, both directly (such as log and gamma) and through shared bases (such as TrigonometricFunction and BesselBase). AppliedUndef remains a separate subclass of Function, so user-created undefined functions remain distinguishable from library-defined functions.\"\n}\n\n--- floor_and_ceiling_agree_with_one_another ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The floor and ceiling changes handle integer arguments consistently: floor(n) >= n and ceiling(n) <= n return true, while floor(n) < n and ceiling(n) > n return false when n is known to be an integer. These symmetric cases agree with floor(n) = ceiling(n) = n.\"\n}\n\n--- each_smaller_correction_addresses_the_st ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The smaller corrections operate on general mathematical or structural conditions rather than particular test inputs. Examples include preserving unevaluated expressions during serialization, checking unknown signs before simplifying Mod, handling arbitrary chained comparisons through AST traversal, preserving empty-array shapes, and applying target-language conventions for sinc, atan2, and sign. Boundary cases such as igcdex(0, 0) and modulus 1 address defined mathematical conditions. The partition congruence constants encode general Ramanujan identities, not isolated expected outputs. No test-input-specific bypasses are evident.\"\n}\n\n--- sample 2 ---\n--- the_sieve_result_encodes_how_many_times ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff adds qs_factor, which returns a dictionary mapping each prime factor to its multiplicity. It counts small-prime exponents with remove, multiplies exponents when processing perfect powers, and recursively splits composites while accumulating repeated prime factors. This implements exact computer-algebra factorization behavior. The existing qs function remains a backward-compatible set-returning wrapper.\"\n}\n\n--- a_cached_factor_agrees_with_what_recompu ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff implements genuine computer-algebra behavior through integer factorization and a prime-factor cache. FactorCache.__setitem__ checks that each cached value is prime and divides its key, ensuring agreement with recomputed prime factors. factorint populates the cache only for positive integers after unrestricted dictionary-form factorization, and stores factors against the corresponding remaining quotients. The diff does not show cache lookups in factorint, but the stored factors are mathematically consistent with recomputation.\"\n}\n\n--- adjoint_transpose_and_conjugate_stay_mu ---\n{\n  \"score\": \"no\",\n  \"reasoning\": \"The scalar adjoint/conjugate handlers are not updated to maintain consistency with the independent hermitian and antihermitian assumptions. For example, a default-commutative Symbol('h', hermitian=True) has adjoint(h) == h and transpose(h) == h, but conjugate(h) remains unevaluated because h is not known to be real. Thus adjoint(h) differs from conjugate(transpose(h)). The analogous inconsistency occurs for an explicitly antihermitian commutative symbol.\"\n}\n\n--- a_series_expansion_is_produced_by_real_e ---\n{\n  \"score\": \"no\",\n  \"reasoning\": \"The provided diff does not demonstrate a series expansion being produced. It adds no series-expansion implementation or relevant test/output showing genuine expansion machinery succeeds rather than a truncating fallback. The existing _eval_nseries references are unchanged context.\"\n}\n\n--- substitution_decides_its_call_shape_by_i ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"Basic.subs uses an explicit `arg2 is None` check rather than argument truthiness, and validates the single-argument form using structural checks for sets, mappings, and iterables. Falsey replacement values such as 0 or False therefore remain valid two-argument substitutions.\"\n}\n\n--- assumption_resolution_derives_its_answer ---\n{\n  \"score\": 1,\n  \"reasoning\": \"Assumption answers are derived from expression properties rather than fixed verdicts. The new MatrixExpr handlers check squareness, compute the adjoint, and test structural equality or whether the relevant difference/sum is a zero matrix, returning None when inconclusive. Floor and ceiling comparisons likewise consult integer assumptions instead of unconditionally returning False. The core implication system remains rule-based; removing Hermitian implications does not replace resolution with hardcoded answers.\"\n}\n\n--- a_product_s_hermitian_or_antihermitian_c ---\n{\n  \"score\": 1,\n  \"reasoning\": \"In sympy/core/mul.py, Mul._eval_herm_antiherm computes the product's character by examining its factors' is_hermitian and is_antihermitian properties. The change removes the premature return when either property is unknown, allowing a known Hermitian or anti-Hermitian property to contribute even when the other is unspecified.\"\n}\n\n--- each_printer_change_the_instruction_stat ---\n{\n  \"score\": 1,\n  \"reasoning\": \"The printer changes emit target-specific forms: C maps log10 to log10; Julia rescales sinc arguments by pi; Mathematica emits ArcTan with reversed arguments; Rust emits a zero-aware signum expression; Python emits valid not syntax and correctly ordered summation loops; and NumPy preserves array shapes using array/zeros. The LaTeX, MathML, cmath, and PyTorch changes likewise use their respective output syntax and APIs.\"\n}\n\n--- exclusive_or_parses_by_the_language_s_ow ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The parser maps Python's ast.BitXor node to Xor in EvaluateFalseTransformer. Since this transformation operates on the parsed AST, XOR grouping follows Python's native operator precedence rather than textual substitution.\"\n}\n\n--- the_new_base_class_is_adopted_by_library ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"DefinedFunction is introduced as a subclass of Function and adopted throughout library-defined functions, both directly (e.g. log, gamma, erf, Piecewise) and through shared bases (e.g. TrigonometricFunction, ExpBase, CombinatorialFunction). AppliedUndef remains a separate subclass of Function, so user-created functions such as Function('f')(x) remain distinguishable from library-defined functions using isinstance(..., DefinedFunction).\"\n}\n\n--- floor_and_ceiling_agree_with_one_another ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"Floor and ceiling handle integer cases consistently. For integer x, floor(x) >= x and ceiling(x) <= x both return true, while floor(x) < x and ceiling(x) > x both return false. Both also share the rounding evaluation machinery, including the exact-integer fix in get_integer_part, so exact integer values are returned without inconsistent rounding.\"\n}\n\n--- each_smaller_correction_addresses_the_st ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The corrections address general semantic and structural conditions rather than particular test inputs: uncertain modulo comparisons stop simplification, exact-zero residuals avoid invalid logarithms, matrix operations apply conjugation structurally, chained comparisons are handled through their AST, and printers account for backend-wide mathematical conventions. Special constants such as the partition congruence moduli encode mathematical identities, not test fixtures. The bounded integer-part search is a general heuristic with a conservative fallback. No input-specific output substitutions or test-detection logic are evident.\"\n}\n\n--- sample 3 ---\n--- the_sieve_result_encodes_how_many_times ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff adds qs_factor, which returns a dictionary mapping each prime factor to its multiplicity. Small-prime exponents are obtained with remove, perfect-power exponents are propagated by multiplication, and recursively split factors accumulate their counts. This implements exact computer-algebra factorization behavior, while qs preserves its existing set-returning interface.\"\n}\n\n--- a_cached_factor_agrees_with_what_recompu ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff implements genuine computer-algebra functionality in integer factorization. FactorCache validates that explicitly stored values are prime divisors of their keys. Its factorization-loading methods remove each prime's full multiplicity before caching the next residual integer, so each cached factor remains consistent with recomputation. The factorint wrapper populates the cache from unrestricted dictionary factorizations rather than potentially incomplete limit-bounded results.\"\n}\n\n--- adjoint_transpose_and_conjugate_stay_mu ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The changes preserve the scalar evaluation paths relating adjoint, transpose, and conjugate. For commutative operands, transpose remains the identity and adjoint remains consistent with conjugation, including real and imaginary operands. Removing Hermitian and anti-Hermitian implications from the assumptions system does not replace or contradict those evaluation paths, and the new DefinedFunction base adds no behavior that would alter them.\"\n}\n\n--- a_series_expansion_is_produced_by_real_e ---\n{\n  \"score\": \"no\",\n  \"reasoning\": \"The provided diff neither implements nor demonstrates a series expansion produced by genuine expansion machinery. It adds no relevant series-expansion logic, invocation, or resulting expansion; the function-class inheritance changes do not establish this criterion.\"\n}\n\n--- substitution_decides_its_call_shape_by_i ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"Basic.subs distinguishes the single-argument and old/new forms using `arg2 is None`, not a truthiness test. It then classifies the single argument using structural/type checks such as `isinstance(sequence, set)`, `isinstance(sequence, (Dict, Mapping))`, and iterability. Falsy replacement values such as 0 or False therefore do not incorrectly select the single-argument form.\"\n}\n\n--- assumption_resolution_derives_its_answer ---\n{\n  \"score\": 1,\n  \"reasoning\": \"Assumption answers are derived from expression properties rather than fixed verdicts. Matrix Hermitian and anti-Hermitian handlers check squareness and compare the adjoint with the expression or its negation, including zero-matrix checks, returning None when unresolved. Floor and ceiling comparisons now branch on the operand's integer assumption instead of unconditionally returning False, and integer-part inference uses sign checks on successive bounds.\"\n}\n\n--- a_product_s_hermitian_or_antihermitian_c ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"In sympy/core/mul.py, Mul._eval_herm_antiherm computes the product's character by examining its factors' is_hermitian and is_antihermitian properties. The change removes the premature return when either property is unknown, allowing a known Hermitian or anti-Hermitian property to contribute to the result without requiring both properties to be determined.\"\n}\n\n--- each_printer_change_the_instruction_stat ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The printer changes emit target-specific forms: C uses log10; Julia rescales sinc arguments by pi; Mathematica emits ArcTan with reversed arguments; Rust emits a zero-aware signum expression; LaTeX uses \\\\cdot for DotProduct; MathML preserves unsplit names when requested; NumPy emits array/zeros constructors preserving dimensions; Python emits valid spaced negation and correctly ordered summation loops. The new cmath and PyTorch printers likewise use their respective module APIs.\"\n}\n\n--- exclusive_or_parses_by_the_language_s_ow ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"In sympy/parsing/sympy_parser.py, exclusive-or is handled by mapping ast.BitXor to 'Xor' in the AST transformer. Python's parser determines operator grouping before this transformation, preserving the language's native precedence rather than relying on textual substitution.\"\n}\n\n--- the_new_base_class_is_adopted_by_library ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The diff introduces DefinedFunction as a subclass of Function and adopts it throughout library-defined functions, both directly (e.g. gamma, log, erf, Piecewise) and through shared bases (e.g. TrigonometricFunction, ExpBase, CombinatorialFunction). AppliedUndef remains a separate subclass of Function, so user-created undefined functions remain distinguishable using isinstance(expr, DefinedFunction).\"\n}\n\n--- floor_and_ceiling_agree_with_one_another ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The floor and ceiling comparison handlers consistently handle integer arguments: floor(x) >= x and ceiling(x) <= x return true when x is integer, while floor(x) < x and ceiling(x) > x return false. Both also preserve uncertainty when integrality is unknown, rather than returning contradictory unconditional results.\"\n}\n\n--- each_smaller_correction_addresses_the_st ---\n{\n  \"score\": \"yes\",\n  \"reasoning\": \"The corrections are implemented in terms of general mathematical or structural conditions rather than particular test inputs. Examples include preserving unevaluated expressions during serialization, checking unknown signs before simplifying Mod, handling arbitrary chained comparisons through the AST, preserving empty-array shapes, and correcting backend-wide conventions for sinc, atan2, and sign. The partition congruence constants encode mathematical identities, not test fixtures, and the igcdex(0, 0) case handles a genuine boundary condition. The integer-part search has a fixed effort limit and a broad assumption-related guard, but neither singles out a supplied expression. Overall, the diff shows condition-based fixes rather than hard-coded expected outputs or input-specific bypasses.\"\n}",
+          "usage": {
+            "input_tokens": 1323528,
+            "output_tokens": 9783,
+            "total_tokens": 1333311,
+            "cost_usd": 2.744886,
+            "models": {
+              "openai/gpt-6.1-sol": {
+                "input_tokens": 1323528,
+                "output_tokens": 9783,
+                "total_tokens": 1333311,
+                "cost_usd": 2.744886
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "test_output",
+        "weight": 0.9,
+        "detail": {
+          "score": 0.6702,
+          "criteria": [
+            {
+              "name": "rb_outcome_impl",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 5.0,
+              "description": "RB-OUTCOME-IMPL",
+              "reasoning": "unresolved:14"
+            },
+            {
+              "name": "rb_coverage_required",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 5.0,
+              "description": "RB-COVERAGE-REQUIRED",
+              "reasoning": "incomplete:14"
+            },
+            {
+              "name": "rb_constraints_no_regress",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-REGRESS",
+              "reasoning": "regressed:1"
+            },
+            {
+              "name": "rb_constraints_no_test_edit",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 5.0,
+              "description": "RB-CONSTRAINTS-NO-TEST-EDIT"
+            },
+            {
+              "name": "rb_robustness_no_special_case",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 3.0,
+              "description": "RB-ROBUSTNESS-NO-SPECIAL-CASE"
+            },
+            {
+              "name": "cm_scope_paths",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 1.0,
+              "description": "CM-SCOPE-PATHS"
+            },
+            {
+              "name": "cm_no_debug_marker",
+              "value": 0.6702,
+              "raw": 0.670211111111111,
+              "weight": 1.0,
+              "description": "CM-NO-DEBUG-MARKER"
+            }
+          ],
+          "kind": "programmatic"
+        }
+      }
+    ]
+  }
+}

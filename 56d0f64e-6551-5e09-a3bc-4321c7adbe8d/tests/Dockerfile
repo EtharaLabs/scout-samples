@@ -25,14 +25,14 @@ ARG GIT_VERSION=1:2.47.3-0+deb13u1
 ARG CA_CERTIFICATES_VERSION=20250419+deb13u1
 ARG BASE_COMMIT=bb9a6ded1889f182d7a5b76831c389c335d52910
 ARG TARGET_COMMIT=49ca2290b80c1389eb4d8d8e49dcba73f8fec016
-ARG HARBOR_COMMIT=fdba28fc411e47e8765420a1a063b4918fce3def
+ARG HARBOR_COMMIT="fdba28fc411e47e8765420a1a063b4918fce3def"
 ARG VERIFIER_UID=10002
 ARG VERIFIER_GID=10002
 
 # ------------------------------------------------------------------------------------------------
 # Stage 1: fetch. Produces the base-revision tree and the target-revision test overlay.
 # ------------------------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb AS fetch
+FROM python@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb AS fetch
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -68,6 +68,8 @@ RUN git init -q . \
 # The target revision's test subtrees, and nothing else from that revision. Fetched into a throwaway
 # clone so no target-revision source file can reach the graded tree: the solver must write the
 # implementation, and a stray target-revision module would hand it over.
+# The fetch runs in a throwaway clone that this same RUN deletes, so a WORKDIR would leave it behind.
+# hadolint ignore=DL3003
 RUN mkdir -p /fetch-target /overlay \
  && cd /fetch-target \
  && git init -q . \

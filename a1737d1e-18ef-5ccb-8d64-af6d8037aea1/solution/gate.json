@@ -6,13 +6,13 @@
  "channels": {
   "deterministic_weight": 0.9,
   "judged_weight": 0.1,
-  "judge": "openai/gpt-5.6-sol",
-  "judge_endpoint": "192.168.65.254:8781, the address host.docker.internal resolves to under Docker Desktop; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range",
+  "judge": "openai/gpt-6.1-sol",
+  "judge_endpoint": "host.docker.internal:8781, an author-side OpenAI-compatible route on the measuring host to openai/gpt-6.1-sol; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range. A runner supplies its own OPENAI_API_KEY against api.openai.com instead",
   "judged_aggregation": "weighted-mean, raw (NO threshold)",
   "judge_samples": 3,
   "rubric": "Twelve judged criteria and seven compiled criteria. No judged criterion is reducible to a token lookup, path prefix, file count or name-presence test over the named evidence, and each names the semantic residue blocking its compilation, as phase build item 10f requires. The two mechanical hygiene checks this bundle carries are compiled criteria in tests/test_output.py at weight 1. Every judged criterion is POSITIVE and COMPOUND with the compound clause in the DESCRIPTION, because the judge answers the description.",
   "authoring_note": "Four defects were found and fixed while measuring this gate, and all four were the author's. ONE: the node-count guard refused the oracle because the baked floor and ceiling were measured on a host run that ignored only the optional-dependency printer module, while test.sh ignores that AND the excluded mathml module; the counts were 110 nodes too high. The guard firing is the guard working. TWO: the deterministic channel scored 0.0 on a correct oracle because the transferred tree descended from the overlaid no-op and therefore carried 138 target-revision TEST files, which the no-test-edit red line caught exactly as designed; the oracle submission must be base tests plus target source. THREE: an __all__ export criterion was VACUOUS on this bundle, because none of the modules the release touches defines __all__ at all, and the author's own verification hid it behind an `if allv and ...` guard that skipped such modules; it was replaced by a breadth count that is non-vacuous here. FOUR: a docstring criterion failed three times citing class METHODS its rule excluded, until the exclusion was moved into the DESCRIPTION, which is what the judge answers.",
-  "judge_token_accounting": "Real counts. The author-side shim that adapts litellm's call onto the local bridge previously hard-coded its usage block to zeros while the bridge returned real usage; it now passes them through. This bundle is the most expensive of the family to grade because its reference diff is 322KB."
+  "judge_token_accounting": "Real counts from the judge's own usage block, as Reward Kit reports it in reward-details.json."
  },
  "halves": {
   "oracle": {
@@ -33,14 +33,14 @@
     "R12": 1
    },
    "judge_samples_unanimous": true,
-   "judge_tokens": 282220,
-   "judge_cost_usd": 1.268,
+   "judge_tokens": 2936182,
+   "judge_cost_usd": 5.943772,
    "deterministic": 1.0,
    "runs": 1,
    "collected": 5388,
    "required_unresolved": 0,
    "must_keep_regressed": 0,
-   "judged_note": "judged_raw is exactly 1.0 and UNANIMOUS: all twelve criteria returned [1,1,1] across all three samples.",
+   "judged_note": "judged_raw is exactly 1.0 and unanimous across all three samples of every criterion. The judge runs one criterion per call (mode individual), as judge.toml declares.",
    "criteria_count": 12,
    "judged_count": 12,
    "compiled_criteria": {
@@ -70,9 +70,9 @@
     "R11": 0,
     "R12": 0
    },
-   "judge_samples_unanimous": true,
-   "judge_tokens": 4653,
-   "judge_cost_usd": 0.049,
+   "judge_samples_unanimous": false,
+   "judge_tokens": 9700,
+   "judge_cost_usd": 0.058504,
    "deterministic": 0.0,
    "runs": 1,
    "collected": 5325,

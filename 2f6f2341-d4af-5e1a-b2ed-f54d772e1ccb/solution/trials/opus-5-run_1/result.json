@@ -1,0 +1,145 @@
+{
+    "id": "d52b42ce-72de-48dc-aa52-1eeb19277e26",
+    "task_name": "scout/release-evolution-astroid-inference",
+    "trial_name": "2f6f2341-d4af-5e1a-b2ed-f54d772e__f5f5mXZ",
+    "trial_uri": "file:///Users/apple/scout-trials-final/jobs/H1-2f6f2341/2f6f2341-d4af-5e1a-b2ed-f54d772e__f5f5mXZ",
+    "task_id": {
+        "path": "tasks-h/2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb"
+    },
+    "source": null,
+    "task_checksum": "2430e2c331eb5e62a6f593449997624a0e4180f585bda7e2f553088821009bac",
+    "config": {
+        "task": {
+            "path": "tasks-h/2f6f2341-d4af-5e1a-b2ed-f54d772e1ccb",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "2f6f2341-d4af-5e1a-b2ed-f54d772e__f5f5mXZ",
+        "trials_dir": "jobs/H1-2f6f2341",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "claude-code",
+            "import_path": null,
+            "model_name": "claude-opus-5",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [
+                "host.docker.internal"
+            ],
+            "kwargs": {
+                "version": "2.1.316"
+            },
+            "env": {
+                "ANTHROPIC_BASE_URL": "http://host.docker.internal:8790",
+                "ANTHROPIC_AUTH_TOKEN": "****"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": [
+                "snapshot.debian.org",
+                "downloads.claude.ai"
+            ]
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "env": {
+                "OPENAI_BASE_URL": "http://host.docker.internal:8781/v1",
+                "OPENAI_API_KEY": "sk-c****tub"
+            },
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "c021665d-19bb-4ab9-a4b8-f414a6f4f289",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.316",
+        "model_info": {
+            "name": "claude-opus-5",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 179150501,
+        "n_cache_tokens": 178440604,
+        "n_output_tokens": 399984,
+        "cost_usd": 103.65561325000003,
+        "model_usage": {
+            "claude-opus-5": {
+                "n_input_tokens": 179150501,
+                "n_cache_tokens": 178440604,
+                "n_output_tokens": 399984,
+                "cost_usd": 103.65561325000003
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-12-15T13:05:40.276864Z",
+    "finished_at": "2026-12-15T15:40:00.136397Z",
+    "environment_setup": {
+        "started_at": "2026-12-15T13:05:40.789595Z",
+        "finished_at": "2026-12-15T13:05:46.772403Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-15T13:05:46.773945Z",
+        "finished_at": "2026-12-15T13:09:08.738623Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-15T13:09:08.752475Z",
+        "finished_at": "2026-12-15T15:30:28.498906Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-15T15:30:43.651190Z",
+        "finished_at": "2026-12-15T15:40:00.135926Z"
+    },
+    "step_results": null
+}

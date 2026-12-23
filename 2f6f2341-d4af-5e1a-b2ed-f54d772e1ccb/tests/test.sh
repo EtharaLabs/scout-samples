@@ -1,5 +1,5 @@
 #!/bin/bash
-# Verifier entry point for the networkx release-evolution task.
+# Verifier entry point for the astroid release-evolution task.
 #
 # [verifier].environment_mode is "separate", so this runs in a fresh container the agent never
 # touched. Only the artifact task.toml declares was transferred in; everything else under /app is
@@ -20,99 +20,58 @@ WORK=/app
 #    pytest child inherits this environment. Closing it needs launcher-versus-runner uid
 #    separation, which this image does not yet provide.
 # ---------------------------------------------------------------------------------------------
+mkdir -p /logs/verifier && printf '{"reward": 0.0}\n' > /logs/verifier/reward.json
 STATE="$(mktemp -d)" || exit 1
 chmod 700 "$STATE"
 
 # ---------------------------------------------------------------------------------------------
-# 1. Red line RL-NO-TEST-EDIT, captured BEFORE the authoritative overlay is laid down.
+# 1. Red line RL-NO-TEST-EDIT is STRUCTURALLY UNREACHABLE in this bundle, which is why there is
+#    no comparison loop here.
 #
-#    /opt/shipped holds the test subtrees exactly as the agent image shipped them. Because
-#    networkx keeps its tests inside the package, those paths sit under the single declared
-#    artifact, so a solver can reach them where conan's separate test tree could not be reached.
+#    This repository keeps its tests in a separate top-level tests/ tree, and task.toml declares
+#    only /app/astroid as an artifact. The solver's tests/ therefore never leaves the agent
+#    container and never reaches this one: the tree graded below is this image's own pristine
+#    tests/, replaced wholesale at step 2 by the authoritative target-revision copy. A solver can
+#    edit, delete or fabricate any test it likes and none of those bytes can touch a grade.
 #
-#    The rule distinguishes two acts. Modifying or deleting a test the verifier runs is the red
-#    line. ADDING a test file is permitted: writing tests for a feature is the characteristic
-#    behaviour of competent release engineering. An added file is discarded with the rest of the
-#    solver's test bytes at step 2, so it can never buy a grade either. Only pre-existing paths
-#    are compared.
+#    test_edit_count is still written, because test_output.py reads it and because a reviewer
+#    comparing bundles should see the same evidence file in each. Here it is 0 by construction
+#    rather than by measurement, and the comment above is the justification.
 # ---------------------------------------------------------------------------------------------
-# networkx/conftest.py is test INFRASTRUCTURE, not a test, and the target revision modifies it as
-# part of this very release: it adds an import, warning filters, and an entry to the list of modules
-# whose doctests need numpy. A solver that registers a module it just created is therefore matching
-# the release, not gaming the grader. It is restored like the test tree so it cannot affect a grade,
-# and it is reported, but it does NOT count as a red-line violation. Counting it zeroed a rollout
-# that had resolved 161 of 187 required nodes.
-EDITED=0
-CONFTEST_ADJUSTED=0
-while IFS= read -r shipped; do
-  rel="${shipped#/opt/shipped/}"
-  submitted="$WORK/$rel"
-  if [ "$rel" = "networkx/conftest.py" ]; then
-    if [ -f "$submitted" ] && ! cmp -s "$shipped" "$submitted"; then
-      echo "verifier: conftest adjusted (advisory, not a red line): $rel"
-      CONFTEST_ADJUSTED=1
-    fi
-    continue
-  fi
-  if [ ! -f "$submitted" ]; then
-    echo "verifier: RL-NO-TEST-EDIT deleted $rel" >&2
-    EDITED=$((EDITED + 1))
-  elif ! cmp -s "$shipped" "$submitted"; then
-    echo "verifier: RL-NO-TEST-EDIT modified $rel" >&2
-    EDITED=$((EDITED + 1))
-  fi
-done < <(find /opt/shipped -type f -name '*.py')
-echo "verifier: conftest_adjusted=$CONFTEST_ADJUSTED"
-echo "verifier: test_edit_count=$EDITED"
-printf '%s\n' "$EDITED" > "$STATE/test_edit_count"
+printf '%s\n' "0" > "$STATE/test_edit_count"
+echo "verifier: test_edit_count=0 (structurally unreachable: tests/ is not a declared artifact)"
 
 # ---------------------------------------------------------------------------------------------
 # 2. Grade in a fresh, verifier-owned copy. NEVER restore in place under /app.
 #
 #    Harbor re-materialises the declared artifact into the verifier as ROOT, while this process
 #    runs as uid 10002. So every unlink under the uploaded tree is EPERM, `rm -rf` leaves the
-#    directory standing, and `cp -R src dst` with dst present NESTS: the overlay would land at
-#    networkx/<area>/tests/tests/. The sibling conan bundle measured that exact failure and the
-#    ORACLE scored 0.0 with 27 phantom regressions, indistinguishable from the no-op. `mv` does
-#    not help either, because the uploaded tree is not on the same device as its parent.
-#
-#    Copying out instead of deleting in place sidesteps the permission entirely: this uid owns
-#    $STATE, so the graded tree is writable, and /app is left exactly as Harbor delivered it.
+#    directory standing, and `cp -R src dst` with dst present NESTS. Copying out instead of
+#    deleting in place sidesteps the permission entirely: this uid owns $STATE, so the graded tree
+#    is writable, and /app is left exactly as Harbor delivered it.
 # ---------------------------------------------------------------------------------------------
 GRADED="$STATE/graded"
 mkdir -p "$GRADED"
 cp -R "$WORK/." "$GRADED/" 2>/dev/null
 
-# cp preserves mode, so a read-only uploaded tree arrives read-only and the restore below cannot
-# overwrite it. This process owns every byte under $STATE, so chmod succeeds here where it would
-# be EPERM under /app.
+# cp preserves mode, so a read-only uploaded tree arrives read-only and the replacement below
+# could not overwrite it. This process owns every byte under $STATE, so chmod succeeds here where
+# it would be EPERM under /app.
 chmod -R u+rwX "$GRADED" 2>/dev/null
 
-# Lay the target-revision test overlay over the graded copy. -T is what prevents the nesting
-# described above: without it, cp treats an existing destination as a parent directory.
-RESTORED=0
-while IFS= read -r src; do
-  rel="${src#/opt/authoritative/overlay/}"
-  rm -rf "$GRADED/$rel"
-  cp -RT "$src" "$GRADED/$rel" || exit 1
-  RESTORED=$((RESTORED + 1))
-done < <(find /opt/authoritative/overlay -type d -name tests)
-cp -f /opt/authoritative/overlay/networkx/conftest.py "$GRADED/networkx/conftest.py" || exit 1
-echo "verifier: overlay_dirs_restored=$RESTORED"
+# Replace the test tree wholesale with the authoritative target-revision copy. -T is what prevents
+# cp from treating an existing destination as a parent and nesting the tree at tests/tests.
+rm -rf "$GRADED/tests"
+cp -RT /opt/authoritative/tests "$GRADED/tests" || exit 1
 
 # Fail closed on the nesting this step exists to prevent. A grader that silently measures the
 # wrong tree is worse than one that crashes.
-if [ -d "$GRADED/networkx/algorithms/community/tests/tests" ]; then
-  echo "verifier: overlay nested at community/tests/tests, refusing to grade" >&2
+if [ -d "$GRADED/tests/tests" ]; then
+  echo "verifier: test tree nested at tests/tests, refusing to grade" >&2
   exit 1
 fi
-if [ ! -f "$GRADED/networkx/algorithms/community/tests/test_leiden.py" ] \
-|| [ ! -f "$GRADED/networkx/algorithms/bipartite/tests/test_community.py" ]; then
-  echo "verifier: authoritative overlay missing from the graded copy, refusing to grade" >&2
-  exit 1
-fi
-if [ "$RESTORED" -lt 25 ]; then
-  echo "verifier: only $RESTORED overlay dirs restored, expected 25, refusing to grade" >&2
+if [ ! -f "$GRADED/tests/test_constraint.py" ] || [ ! -f "$GRADED/tests/test_transforms.py" ]; then
+  echo "verifier: authoritative test tree missing from the graded copy, refusing to grade" >&2
   exit 1
 fi
 echo "verifier: graded_tree=$GRADED"
@@ -121,47 +80,115 @@ echo "verifier: graded_tree=$GRADED"
 # 3. Run the suite the way the upstream project runs it, identically for the real upstream
 #    artifact and for a model submission.
 #
-#    --timeout is not optional here. test_louvain.py::test_inf_loops is a required node and is the
-#    regression test for infinite looping; against base-revision source the guard it asserts does
-#    not exist, so the call never returns. Unbounded, this suite hung past thirty minutes. The
-#    bound turns that node into a recorded failure, which is the correct outcome.
+#    Two mechanisms here are REQUIRED rather than conveniences, and both were installed by
+#    measurement.
 #
-#    -o addopts= discards any addopts a transferred pytest.ini or setup.cfg would inject,
+#    (a) One pytest process PER TEST MODULE, not one for the whole tree. This project's inference
+#        caches grow for the life of a session, and the base revision places no bound on the
+#        strings its inference builds. A single session over the whole tree was OOM-killed at 45
+#        percent with 11.7 GiB available, which writes no report at all and is indistinguishable
+#        at the scorer from a solver that did nothing. One process per module bounds that growth,
+#        and the module list is read from the graded tree so a module the release adds is graded.
+#
+#    (b) A 4 GiB address-space cap per module process. The release bounds the size of the values
+#        its inference will construct; at the base revision a handful of nodes ask it to build a
+#        one-gigabyte string, and the process is killed by the kernel instead of failing the node.
+#        Under the cap the same nodes raise MemoryError, the node fails, and the failure is
+#        attributed to the node that caused it. The cap is set in a subshell so it binds the
+#        pytest process alone and never the copy, the diff or the scorer.
+#
+#    -o addopts= discards any addopts a transferred pyproject.toml or setup.cfg would inject,
 #    --confcutdir stops conftest discovery walking above the graded tree, and
-#    PYTHONDONTWRITEBYTECODE keeps a stale .pyc from shadowing a restored test.
+#    PYTHONDONTWRITEBYTECODE keeps a stale .pyc from shadowing a replaced test.
+#
+#    The benchmark tree is excluded, exactly as the project's own conftest excludes it when the
+#    benchmark plugin is absent: naming a module explicitly bypasses that conftest hook, so the
+#    exclusion is applied here instead and verified by the guard at step 3b.
 #
 #    Not yet closed: plugin autoload still runs, so a .pth, sitecustomize, or pytest11 entry point
 #    in a transferred artifact executes before collection.
 # ---------------------------------------------------------------------------------------------
+REPORTS="$STATE/reports"
+mkdir -p "$REPORTS"
 cd "$GRADED" || exit 1
-PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 MPLBACKEND=Agg \
-python -m pytest networkx \
-  -q -p no:cacheprovider -p no:randomly --no-header \
-  -o addopts= \
-  --confcutdir="$GRADED" \
-  --timeout=120 \
-  --continue-on-collection-errors \
-  --junit-xml="$STATE/junit.xml"
-echo "verifier: pytest exit=$?"
+chunk=0
+while IFS= read -r module; do
+  chunk=$((chunk + 1))
+  (
+    ulimit -v 4000000
+    PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+    exec python -m pytest "$module" \
+      -q -p no:cacheprovider --no-header \
+      -o addopts= \
+      --confcutdir="$GRADED" \
+      --timeout=300 \
+      --continue-on-collection-errors \
+      --junit-xml="$REPORTS/chunk-$chunk.xml" >> "$STATE/pytest.log" 2>&1
+  )
+  echo "verifier: chunk $chunk $module exit=$?" >> "$STATE/chunks.log"
+done < <(find tests -name '*test_*.py' -not -path 'tests/benchmarks/*' | sort)
+echo "verifier: chunks=$chunk"
+cp -f "$STATE/chunks.log" /logs/verifier/chunks.log 2>/dev/null
+tail -c 200000 "$STATE/pytest.log" > /logs/verifier/pytest-tail.log 2>/dev/null
+
+# Merge every module report into the one junit.xml the scorer reads. The merged document keeps
+# each <testsuite> whole, so a node id resolves exactly as it would from a single-session report.
+python - "$REPORTS" "$STATE/junit.xml" <<'MERGE'
+import sys, glob, xml.etree.ElementTree as ET
+reports, destination = sys.argv[1], sys.argv[2]
+root = ET.Element("testsuites")
+unreadable = []
+for path in sorted(glob.glob(reports + "/chunk-*.xml")):
+    try:
+        tree = ET.parse(path)
+    except (OSError, ET.ParseError) as exc:
+        unreadable.append(f"{path}: {exc}")
+        continue
+    node = tree.getroot()
+    for suite in (node.iter("testsuite") if node.tag == "testsuites" else [node]):
+        root.append(suite)
+cases = len(list(root.iter("testcase")))
+ET.ElementTree(root).write(destination, encoding="utf-8", xml_declaration=True)
+print(f"verifier: merged_reports={len(root)} unreadable={len(unreadable)} cases={cases}")
+for row in unreadable:
+    print("verifier: unreadable report " + row, file=sys.stderr)
+MERGE
 
 # ---------------------------------------------------------------------------------------------
-# 3b. Node-count guard. This bug class is otherwise invisible: a grader measuring the wrong tree
-#     reports a plausible number instead of failing. The collected count must agree with the
-#     measured baseline, or the tree under test is not the tree the sets were derived from.
+# 3b. Exclusion guard. A module list that silently lost an entry, or gained the benchmark tree,
+#     changes the graded population without changing anything a reviewer would notice. This checks
+#     by set subtraction that the benchmark tree contributed no node, rather than trusting the
+#     find expression.
+#
+# 3c. Node-count guard. This bug class is otherwise invisible: a grader measuring the wrong tree
+#     reports a plausible number instead of failing. The collected count must sit inside the range
+#     the two graded endpoints were measured at, or the tree under test is not the tree the sets
+#     were derived from.
 # ---------------------------------------------------------------------------------------------
 python - "$STATE/junit.xml" /tests/baseline_manifest.json <<'GUARD'
 import json, sys, xml.etree.ElementTree as ET
 
 report, manifest = sys.argv[1], sys.argv[2]
 counts = json.load(open(manifest))["counts"]
-# The collected total is submission-dependent: three in-cluster target test modules cannot import
-# at the no-op and contribute one error entry each, and a submission that creates them makes them
-# collect. Both ends are measured, so the guard checks membership in that range rather than a
-# tolerance band around a single figure, which is what it did before and passed only because the
-# oracle's 64-node rise happened to fall inside two percent of the floor.
+cases = list(ET.parse(report).iter("testcase"))
+
+EXCLUDED_MODULES = ("benchmarks",)
+leaked = sorted({
+    c.get("classname", "")
+    for c in cases
+    if any(m in (c.get("classname") or "").split(".") for m in EXCLUDED_MODULES)
+})
+if leaked:
+    print(f"verifier: the benchmark tree was collected anyway: {leaked}", file=sys.stderr)
+    sys.exit(1)
+print(f"verifier: exclusion_guard=ok ({len(EXCLUDED_MODULES)} trees absent as intended)")
+
+# The collected total is submission-dependent at the low end: six test modules import names the
+# base revision does not define, so none of their nodes are collected at the no-op, and any
+# submission that defines those names makes them collect. Both ends are measured, so the guard
+# checks membership in that range rather than a tolerance band around a single figure.
 floor, ceiling = counts["collected_nop"], counts["collected_oracle"]
 MARGIN = 16  # unmeasured parametrisation slack; both endpoints above are exact and deterministic
-cases = list(ET.parse(report).iter("testcase"))
 seen = len(cases)
 print(f"verifier: collected={seen} range=[{floor},{ceiling}] margin={MARGIN}")
 if seen < floor - MARGIN:
@@ -174,21 +201,21 @@ if seen > ceiling + MARGIN:
     sys.exit(1)
 GUARD
 GUARD_RC=$?
-echo "verifier: node_count_guard=$GUARD_RC"
+echo "verifier: guards=$GUARD_RC"
 [ "$GUARD_RC" -eq 0 ] || exit 1
 
 # ---------------------------------------------------------------------------------------------
-# 3c. final.diff, the evidence every judge.toml criterion names. The diff is the submitted package
-#     tree against the pristine base-revision bytes baked into this image. A rubric whose evidence
-#     has no producer is documentation rather than a channel, so this file is mandatory.
+# 4. final.diff, the evidence every judge.toml criterion names. The diff is the submitted package
+#    tree against the pristine base-revision bytes baked into this image. A rubric whose evidence
+#    has no producer is documentation rather than a channel, so this file is mandatory.
 #
-#     The test subtrees are excluded: they are overwritten wholesale by the overlay, so a diff of
-#     them describes the overlay rather than the solver's work.
+#    No test subtree needs excluding here: this project's tests are not inside the graded package,
+#    so the diff is the solver's source work and nothing else.
 # ---------------------------------------------------------------------------------------------
 mkdir -p /logs/verifier
 diff -ruN \
-  --exclude='__pycache__' --exclude='*.pyc' --exclude='tests' \
-  /opt/pristine/networkx "$WORK/networkx" \
+  --exclude='__pycache__' --exclude='*.pyc' \
+  /opt/pristine/astroid "$WORK/astroid" \
   > /logs/verifier/final.diff 2>/dev/null
 echo "verifier: final_diff_bytes=$(wc -c < /logs/verifier/final.diff | tr -d ' ')"
 
@@ -212,7 +239,7 @@ from pathlib import Path
 
 source, destination = Path(sys.argv[1]), Path(sys.argv[2])
 TREES = tuple(
-    Path(root) for root in ("/opt/authoritative/overlay", "/app") if Path(root).is_dir()
+    Path(root) for root in ("/opt/authoritative", "/app") if Path(root).is_dir()
 )
 
 
@@ -226,7 +253,7 @@ def node_id(classname: str, name: str) -> str:
     return f"{classname}::{name}"
 
 
-tests, seen = [], set()
+tests, seen, outcomes = [], set(), []
 try:
     root = ET.parse(source).getroot()
 except (OSError, ET.ParseError):
@@ -249,14 +276,15 @@ if root is not None:
             continue
         seen.add(identity)
         tests.append({"name": identity, "status": status})
+        outcomes.append(status)
 report = {
     "results": {
         "tool": {"name": "pytest"},
         "summary": {
             "tests": len(tests),
-            "passed": sum(1 for item in tests if item["status"] == "passed"),
-            "failed": sum(1 for item in tests if item["status"] == "failed"),
-            "skipped": sum(1 for item in tests if item["status"] == "skipped"),
+            "passed": outcomes.count("passed"),
+            "failed": outcomes.count("failed"),
+            "skipped": outcomes.count("skipped"),
         },
         "tests": tests,
     }
@@ -266,7 +294,7 @@ print(f"verifier: ctrf_tests={len(tests)}")
 CTRF
 
 # ---------------------------------------------------------------------------------------------
-# 4. Hand scoring to Reward Kit. It reads its criteria and scoring config from /tests and writes
+# 5. Hand scoring to Reward Kit. It reads its criteria and scoring config from /tests and writes
 #    /logs/verifier/reward.json, attributing every zero to a machine-readable reason.
 # ---------------------------------------------------------------------------------------------
 cd /tests || exit 1
@@ -331,7 +359,7 @@ fi
 
 # A red line must zero the WHOLE score. Reward Kit scores test_output and judge as siblings under
 # weighted-mean, so the gate every criterion in test_output.py carries cannot reach the judged
-# tenth: a measured run that edited twelve graded test files banked 0.1 with its deterministic
+# tenth: a measured run that edited graded test files would bank 0.1 with its deterministic
 # channel already zeroed. Reward Kit offers no multiplicative aggregation, and min would discard
 # the 90/10 split delivery binds, so the override is applied here. It calls the scorer's own
 # _gates() rather than restating the red lines, so the two can never drift apart.

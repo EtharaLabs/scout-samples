@@ -1,0 +1,1388 @@
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/app/amqp.py /app/celery/app/amqp.py
+--- /opt/pristine/celery/app/amqp.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/app/amqp.py	2026-12-14 16:10:49.000000000 +0000
+@@ -46,6 +46,11 @@
+         create_missing (bool): By default any unknown queues will be
+             added automatically, but if this flag is disabled the occurrence
+             of unknown queues in `wanted` will raise :exc:`KeyError`.
++        create_missing_queue_type (str): Type of queue to create for
++            unknown queues, either ``classic`` or ``quorum``.
++        create_missing_queue_exchange_type (str): Type of exchange to
++            declare for unknown queues.  When not set the default
++            autoexchange is used.
+         max_priority (int): Default x-max-priority for queues with none set.
+     """
+ 
+@@ -54,13 +59,20 @@
+     _consume_from = None
+ 
+     def __init__(self, queues=None, default_exchange=None,
+-                 create_missing=True, autoexchange=None,
++                 create_missing=True,
++                 create_missing_queue_type=None,
++                 create_missing_queue_exchange_type=None,
++                 autoexchange=None,
+                  max_priority=None, default_routing_key=None):
+         super().__init__()
+         self.aliases = WeakValueDictionary()
+         self.default_exchange = default_exchange
+         self.default_routing_key = default_routing_key
+         self.create_missing = create_missing
++        self.create_missing_queue_type = create_missing_queue_type or 'classic'
++        self.create_missing_queue_exchange_type = (
++            create_missing_queue_exchange_type
++        )
+         self.autoexchange = Exchange if autoexchange is None else autoexchange
+         self.max_priority = max_priority
+         if queues is not None and not isinstance(queues, Mapping):
+@@ -181,7 +193,20 @@
+                 self._consume_from.pop(queue, None)
+ 
+     def new_missing(self, name):
+-        return Queue(name, self.autoexchange(name), name)
++        """Create a new queue for a queue name which isn't defined."""
++        queue_type = self.create_missing_queue_type
++        exchange_type = self.create_missing_queue_exchange_type
++
++        if exchange_type is None:
++            exchange = self.autoexchange(name)
++        else:
++            exchange = Exchange(name, type=exchange_type)
++
++        queue_arguments = None
++        if queue_type == 'quorum':
++            queue_arguments = {'x-queue-type': 'quorum'}
++
++        return Queue(name, exchange, name, queue_arguments=queue_arguments)
+ 
+     @property
+     def consume_from(self):
+@@ -239,6 +264,8 @@
+         return self._create_task_sender()
+ 
+     def Queues(self, queues, create_missing=None,
++               create_missing_queue_type=None,
++               create_missing_queue_exchange_type=None,
+                autoexchange=None, max_priority=None):
+         # Create new :class:`Queues` instance, using queue defaults
+         # from the current configuration.
+@@ -246,6 +273,12 @@
+         default_routing_key = conf.task_default_routing_key
+         if create_missing is None:
+             create_missing = conf.task_create_missing_queues
++        if create_missing_queue_type is None:
++            create_missing_queue_type = conf.task_create_missing_queue_type
++        if create_missing_queue_exchange_type is None:
++            create_missing_queue_exchange_type = (
++                conf.task_create_missing_queue_exchange_type
++            )
+         if max_priority is None:
+             max_priority = conf.task_queue_max_priority
+         if not queues and conf.task_default_queue:
+@@ -260,6 +293,7 @@
+                         else autoexchange)
+         return self.queues_cls(
+             queues, self.default_exchange, create_missing,
++            create_missing_queue_type, create_missing_queue_exchange_type,
+             autoexchange, max_priority, default_routing_key,
+         )
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/app/builtins.py /app/celery/app/builtins.py
+--- /opt/pristine/celery/app/builtins.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/app/builtins.py	2026-12-14 16:04:10.000000000 +0000
+@@ -40,8 +40,8 @@
+     Will joins chord by creating a task chain polling the header
+     for completion.
+     """
++    from celery.backends.base import _create_chord_error_with_cause
+     from celery.canvas import maybe_signature
+-    from celery.exceptions import ChordError
+     from celery.result import allow_join_result, result_from_tuple
+ 
+     @app.task(name='celery.chord_unlock', max_retries=None, shared=False,
+@@ -86,7 +86,12 @@
+             except StopIteration:
+                 reason = repr(exc)
+             logger.exception('Chord %r raised: %r', group_id, exc)
+-            app.backend.chord_error_from_stack(callback, ChordError(reason))
++            app.backend.chord_error_from_stack(
++                callback,
++                _create_chord_error_with_cause(
++                    message=reason, original_exc=exc
++                ),
++            )
+         else:
+             try:
+                 callback.delay(ret)
+@@ -94,7 +99,9 @@
+                 logger.exception('Chord %r raised: %r', group_id, exc)
+                 app.backend.chord_error_from_stack(
+                     callback,
+-                    exc=ChordError(f'Callback error: {exc!r}'),
++                    exc=_create_chord_error_with_cause(
++                        message=f'Callback error: {exc!r}', original_exc=exc
++                    ),
+                 )
+     return unlock_chord
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/app/control.py /app/celery/app/control.py
+--- /opt/pristine/celery/app/control.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/app/control.py	2026-12-14 16:11:21.000000000 +0000
+@@ -20,7 +20,7 @@
+ from kombu.utils.functional import lazy
+ from kombu.utils.objects import cached_property
+ 
+-from celery.exceptions import DuplicateNodenameWarning
++from celery.exceptions import DuplicateNodenameWarning, ImproperlyConfigured
+ from celery.utils.log import get_logger
+ from celery.utils.text import pluralize
+ 
+@@ -28,6 +28,19 @@
+ 
+ logger = get_logger(__name__)
+ 
++W_DURABLE_AND_EXCLUSIVE = """\
++The {prefix}_queue_durable and {prefix}_queue_exclusive settings
++are mutually exclusive: an exclusive queue is deleted when the connection
++that declared it is closed, so it can never be durable.
++"""
++
++
++def _validate_queue_declaration(durable, exclusive, prefix):
++    """Make sure the requested queue declaration is coherent."""
++    if durable and exclusive:
++        raise ImproperlyConfigured(
++            W_DURABLE_AND_EXCLUSIVE.format(prefix=prefix).strip())
++
+ W_DUPNODE = """\
+ Received multiple replies from node {0}: {1}.
+ Please make sure you give each node a unique nodename using
+@@ -428,6 +441,9 @@
+ 
+     def __init__(self, app=None):
+         self.app = app
++        queue_durable = app.conf.control_queue_durable
++        queue_exclusive = app.conf.control_queue_exclusive
++        _validate_queue_declaration(queue_durable, queue_exclusive, 'control')
+         self.mailbox = self.Mailbox(
+             app.conf.control_exchange,
+             type='fanout',
+@@ -438,6 +454,8 @@
+             reply_queue_ttl=app.conf.control_queue_ttl,
+             queue_expires=app.conf.control_queue_expires,
+             reply_queue_expires=app.conf.control_queue_expires,
++            queue_durable=queue_durable,
++            queue_exclusive=queue_exclusive,
+         )
+         register_after_fork(self, _after_fork_cleanup_control)
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/app/defaults.py /app/celery/app/defaults.py
+--- /opt/pristine/celery/app/defaults.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/app/defaults.py	2026-12-14 16:22:49.000000000 +0000
+@@ -150,6 +150,8 @@
+     control=Namespace(
+         queue_ttl=Option(300.0, type='float'),
+         queue_expires=Option(10.0, type='float'),
++        queue_durable=Option(False, type='bool'),
++        queue_exclusive=Option(False, type='bool'),
+         exchange=Option('celery', type='string'),
+     ),
+     couchbase=Namespace(
+@@ -179,6 +181,8 @@
+         queue_expires=Option(60.0, type='float'),
+         queue_ttl=Option(5.0, type='float'),
+         queue_prefix=Option('celeryev'),
++        queue_durable=Option(False, type='bool'),
++        queue_exclusive=Option(False, type='bool'),
+         serializer=Option('json'),
+         exchange=Option('celeryev', type='string'),
+     ),
+@@ -186,6 +190,8 @@
+         __old__=old_ns('celery_redis'),
+ 
+         backend_use_ssl=Option(type='dict'),
++        backend_credential_provider=Option(None, type='any'),
++        client_name=Option(None, type='string'),
+         db=Option(type='int'),
+         host=Option(type='string'),
+         max_connections=Option(type='int'),
+@@ -260,6 +266,8 @@
+         annotations=Option(type='any'),
+         compression=Option(type='string', old={'celery_message_compression'}),
+         create_missing_queues=Option(True, type='bool'),
++        create_missing_queue_type=Option('classic', type='string'),
++        create_missing_queue_exchange_type=Option(None, type='string'),
+         inherit_parent_priority=Option(False, type='bool'),
+         default_delivery_mode=Option(2, type='string'),
+         default_queue=Option('celery'),
+@@ -322,6 +330,8 @@
+         deduplicate_successful_tasks=Option(
+             False, type='bool'
+         ),
++        disable_prefetch=Option(False, type='bool'),
++        eta_task_limit=Option(None, type='int'),
+         enable_remote_control=Option(
+             True, type='bool', old={'celery_enable_remote_control'},
+         ),
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/app/task.py /app/celery/app/task.py
+--- /opt/pristine/celery/app/task.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/app/task.py	2026-12-14 16:13:57.000000000 +0000
+@@ -793,9 +793,22 @@
+         # Make sure we get the task instance, not class.
+         task = app._tasks[self.name]
+ 
++        parent_id = options.get('parent_id')
++        root_id = options.get('root_id')
++        if not parent_id or not root_id:
++            parent_task = app.current_task
++            if parent_task is not None and parent_task.request is not None:
++                if not parent_id:
++                    parent_id = parent_task.request.id
++                if not root_id:
++                    root_id = (parent_task.request.root_id
++                               or parent_task.request.id)
++
+         request = {
+             'id': task_id,
+             'task': self.name,
++            'parent_id': parent_id,
++            'root_id': root_id,
+             'retries': retries,
+             'is_eager': True,
+             'logfile': logfile,
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/backends/base.py /app/celery/backends/base.py
+--- /opt/pristine/celery/backends/base.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/backends/base.py	2026-12-14 16:31:06.000000000 +0000
+@@ -65,6 +65,54 @@
+     return cls(*args, app=current_app._get_current_object(), **kwargs)
+ 
+ 
++def _create_chord_error_with_cause(message, original_exc=None):
++    """Create a :exc:`~celery.exceptions.ChordError` preserving the cause.
++
++    Arguments:
++        message (str): The error message for the ``ChordError``.
++        original_exc (Exception): The original exception which should be
++            preserved as the ``__cause__`` of the returned error.  Anything
++            which isn't an exception instance is ignored.
++
++    Returns:
++        ChordError: The chord error, with ``__cause__`` set to
++            ``original_exc`` when that is an exception.
++    """
++    chord_error = ChordError(message)
++    if original_exc and isinstance(original_exc, Exception):
++        chord_error.__cause__ = original_exc
++    return chord_error
++
++
++def _create_fake_task_request(task_id, errbacks=None, task_name='unknown',
++                              **extra_fields):
++    """Create a fake task request for error handling.
++
++    We have to make a fake request when a chord part or its callback failed
++    since we don't always have access to the real request of the task which
++    failed.  This request is constructed as a best effort for new style
++    errbacks and may be slightly misleading about what really went wrong,
++    but at least we can call them!
++
++    Arguments:
++        task_id (str): The id of the task the request stands in for.
++        errbacks (Sequence): The error callbacks of the task, if any.
++        task_name (str): The name of the task.
++        **extra_fields (Any): Additional fields to set on the request.
++
++    Returns:
++        Context: The stand-in request.
++    """
++    request_data = {
++        'id': task_id,
++        'errbacks': errbacks or [],
++        'delivery_info': dict(),
++        'task': task_name,
++    }
++    request_data.update(extra_fields)
++    return Context(request_data)
++
++
+ class _nulldict(dict):
+     def ignore(self, *a, **kw):
+         pass
+@@ -285,17 +333,25 @@
+             backend = app._tasks[callback.task].backend
+         except KeyError:
+             backend = self
++
++        # The chord callback may be a group, in which case every task of the
++        # group has to be failed, not just the group itself.
++        if isinstance(callback, group):
++            return self._handle_group_chord_error(
++                group_callback=callback, backend=backend, exc=exc,
++            )
++
+         # We have to make a fake request since either the callback failed or
+         # we're pretending it did since we don't have information about the
+         # chord part(s) which failed. This request is constructed as a best
+         # effort for new style errbacks and may be slightly misleading about
+         # what really went wrong, but at least we call them!
+-        fake_request = Context({
+-            "id": callback.options.get("task_id"),
+-            "errbacks": callback.options.get("link_error", []),
+-            "delivery_info": dict(),
++        fake_request = _create_fake_task_request(
++            task_id=callback.options.get("task_id"),
++            errbacks=callback.options.get("link_error", []),
++            task_name=callback.name,
+             **callback
+-        })
++        )
+         try:
+             self._call_task_errbacks(fake_request, exc, None)
+         except Exception as eb_exc:  # pylint: disable=broad-except
+@@ -303,6 +359,57 @@
+         else:
+             return backend.fail_from_current_stack(callback.id, exc=exc)
+ 
++    def _handle_group_chord_error(self, group_callback, backend, exc=None):
++        """Handle a chord error when the chord callback is a group.
++
++        Every task of the group is marked as failed and its error callbacks
++        are called, then the group itself is marked as failed.  A failure
++        while handling one of the tasks is logged and doesn't prevent the
++        remaining tasks from being handled.
++
++        Arguments:
++            group_callback (group): The group which should have been called.
++            backend (Backend): The result backend to report the failures to.
++            exc (Exception): The exception which caused the chord to fail.
++        """
++        try:
++            # Freeze the group to get the task ids of its tasks and revoke it
++            # so that none of them will be executed.
++            group_result = group_callback.freeze()
++            group_result.revoke()
++
++            # The exception reported to the tasks should be the original
++            # exception, not the ChordError wrapping it.
++            if isinstance(exc, ChordError) and exc.__cause__ is not None:
++                exc = exc.__cause__
++
++            errbacks = group_callback.options.get('link_error', [])
++
++            for task in group_callback.tasks:
++                task_id = task.options.get('task_id')
++                try:
++                    request = _create_fake_task_request(
++                        task_id=task_id,
++                        errbacks=errbacks,
++                        task_name=task.name,
++                    )
++                    backend._call_task_errbacks(request, exc, None)
++                    backend.fail_from_current_stack(task_id, exc=exc)
++                except Exception as task_exc:  # pylint: disable=broad-except
++                    logger.error(
++                        'Failed to handle chord error for task %s: %r',
++                        task_id, task_exc, exc_info=True,
++                    )
++
++            # Finally mark the group itself as failed.
++            backend.mark_as_failure(group_callback.id, exc)
++        except Exception as group_exc:  # pylint: disable=broad-except
++            logger.error(
++                'Failed to handle chord error for group %s: %r',
++                getattr(group_callback, 'id', None), group_exc, exc_info=True,
++            )
++            return backend.fail_from_current_stack(group_callback.id, exc=exc)
++
+     def fail_from_current_stack(self, task_id, exc=None):
+         type_, real_exc, tb = sys.exc_info()
+         try:
+@@ -1031,7 +1138,9 @@
+             logger.exception('Chord %r raised: %r', gid, exc)
+             return self.chord_error_from_stack(
+                 callback,
+-                ChordError(f'Cannot restore group: {exc!r}'),
++                _create_chord_error_with_cause(
++                    message=f'Cannot restore group: {exc!r}', original_exc=exc
++                ),
+             )
+         if deps is None:
+             try:
+@@ -1041,7 +1150,10 @@
+                 logger.exception('Chord callback %r raised: %r', gid, exc)
+                 return self.chord_error_from_stack(
+                     callback,
+-                    ChordError(f'GroupResult {gid} no longer exists'),
++                    _create_chord_error_with_cause(
++                        message=f'GroupResult {gid} no longer exists',
++                        original_exc=exc,
++                    ),
+                 )
+         val = self.incr(key)
+         # Set the chord size to the value defined in the request, or fall back
+@@ -1070,7 +1182,12 @@
+                     reason = repr(exc)
+ 
+                 logger.exception('Chord %r raised: %r', gid, reason)
+-                self.chord_error_from_stack(callback, ChordError(reason))
++                self.chord_error_from_stack(
++                    callback,
++                    _create_chord_error_with_cause(
++                        message=reason, original_exc=exc
++                    ),
++                )
+             else:
+                 try:
+                     callback.delay(ret)
+@@ -1078,11 +1195,24 @@
+                     logger.exception('Chord %r raised: %r', gid, exc)
+                     self.chord_error_from_stack(
+                         callback,
+-                        ChordError(f'Callback error: {exc!r}'),
++                        _create_chord_error_with_cause(
++                            message=f'Callback error: {exc!r}',
++                            original_exc=exc,
++                        ),
+                     )
+             finally:
+-                deps.delete()
+-                self.delete(key)
++                # Errors raised while cleaning up must not mask the error
++                # which caused the chord to fail in the first place.
++                try:
++                    deps.delete()
++                except Exception as exc:  # pylint: disable=broad-except
++                    logger.exception(
++                        'Failed to clean up chord %r: %r', gid, exc)
++                try:
++                    self.delete(key)
++                except Exception as exc:  # pylint: disable=broad-except
++                    logger.exception(
++                        'Failed to delete chord counter %r: %r', key, exc)
+         else:
+             self.expire(key, self.expires)
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/backends/gcs.py /app/celery/backends/gcs.py
+--- /opt/pristine/celery/backends/gcs.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/backends/gcs.py	2026-12-14 16:04:15.000000000 +0000
+@@ -9,11 +9,11 @@
+ from kombu.utils.url import url_to_parts
+ 
+ from celery.canvas import maybe_signature
+-from celery.exceptions import ChordError, ImproperlyConfigured
++from celery.exceptions import ImproperlyConfigured
+ from celery.result import GroupResult, allow_join_result
+ from celery.utils.log import get_logger
+ 
+-from .base import KeyValueStoreBackend
++from .base import KeyValueStoreBackend, _create_chord_error_with_cause
+ 
+ try:
+     import requests
+@@ -293,7 +293,12 @@
+                     reason = repr(exc)
+ 
+                 logger.exception('Chord %r raised: %r', gid, reason)
+-                self.chord_error_from_stack(callback, ChordError(reason))
++                self.chord_error_from_stack(
++                    callback,
++                    _create_chord_error_with_cause(
++                        message=reason, original_exc=exc
++                    ),
++                )
+             else:
+                 try:
+                     callback.delay(ret)
+@@ -301,7 +306,10 @@
+                     logger.exception('Chord %r raised: %r', gid, exc)
+                     self.chord_error_from_stack(
+                         callback,
+-                        ChordError(f'Callback error: {exc!r}'),
++                        _create_chord_error_with_cause(
++                            message=f'Callback error: {exc!r}',
++                            original_exc=exc,
++                        ),
+                     )
+             finally:
+                 deps.delete()
+@@ -317,7 +325,9 @@
+             logger.exception('Chord %r raised: %r', gid, exc)
+             self.chord_error_from_stack(
+                 callback,
+-                ChordError(f'Cannot restore group: {exc!r}'),
++                _create_chord_error_with_cause(
++                    message=f'Cannot restore group: {exc!r}', original_exc=exc
++                ),
+             )
+             return
+         if deps is None:
+@@ -328,7 +338,10 @@
+                 logger.exception('Chord callback %r raised: %r', gid, exc)
+                 self.chord_error_from_stack(
+                     callback,
+-                    ChordError(f'GroupResult {gid} no longer exists'),
++                    _create_chord_error_with_cause(
++                        message=f'GroupResult {gid} no longer exists',
++                        original_exc=exc,
++                    ),
+                 )
+         return deps
+ 
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/backends/redis.py /app/celery/backends/redis.py
+--- /opt/pristine/celery/backends/redis.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/backends/redis.py	2026-12-14 16:22:49.000000000 +0000
+@@ -6,6 +6,7 @@
+ from urllib.parse import unquote
+ 
+ from kombu.utils.functional import retry_over_time
++from kombu.utils.imports import symbol_by_name
+ from kombu.utils.objects import cached_property
+ from kombu.utils.url import _parse_url, maybe_sanitize_url
+ 
+@@ -19,7 +20,7 @@
+ from celery.utils.time import humanize_seconds
+ 
+ from .asynchronous import AsyncBackendMixin, BaseResultConsumer
+-from .base import BaseKeyValueStoreBackend
++from .base import BaseKeyValueStoreBackend, _create_chord_error_with_cause
+ 
+ try:
+     import redis.connection
+@@ -240,6 +241,7 @@
+             'retry_on_timeout': retry_on_timeout or False,
+             'socket_connect_timeout':
+                 socket_connect_timeout and float(socket_connect_timeout),
++            'client_name': _get('redis_client_name'),
+         }
+ 
+         username = _get('redis_username')
+@@ -271,6 +273,21 @@
+         if url:
+             self.connparams = self._params_from_url(url, self.connparams)
+ 
++        # The credential provider can either be given in the URL (as the
++        # ``credential_provider`` query argument) or through configuration,
++        # the URL taking precedence as with any other query argument.
++        credential_provider = self.connparams.pop('credential_provider', None)
++        if credential_provider is None:
++            credential_provider = _get('redis_backend_credential_provider')
++        if credential_provider is not None:
++            self.connparams['credential_provider'] = (
++                self._prepare_credential_provider(credential_provider)
++            )
++            # The credentials are provided by the credential provider, so
++            # they must not be passed to the connection as well.
++            self.connparams.pop('username', None)
++            self.connparams.pop('password', None)
++
+         # If we've received SSL parameters via query string or the
+         # redis_backend_use_ssl dict, check ssl_cert_reqs is valid. If set
+         # via query string ssl_cert_reqs will be a string so convert it here
+@@ -304,6 +321,37 @@
+             self._pending_results, self._pending_messages,
+         )
+ 
++    def _prepare_credential_provider(self, credential_provider):
++        """Return the credential provider instance to connect with.
++
++        Arguments:
++            credential_provider: Either an instance of
++                :class:`redis.CredentialProvider` or the import path of one,
++                which is imported and instantiated.
++
++        Raises:
++            ImportError: If the given import path can't be imported.
++            ValueError: If the provider isn't a
++                :class:`redis.CredentialProvider`.
++        """
++        if isinstance(credential_provider, str):
++            try:
++                credential_provider_cls = symbol_by_name(credential_provider)
++            except (AttributeError, ValueError) as exc:
++                raise ImportError(
++                    f'Credential provider {credential_provider!r} '
++                    f'could not be imported: {exc!r}'
++                ) from exc
++            credential_provider = credential_provider_cls()
++
++        if not isinstance(credential_provider, self.redis.CredentialProvider):
++            raise ValueError(
++                'Credential provider must be an instance of '
++                'redis.CredentialProvider, '
++                f'got {type(credential_provider)!r}'
++            )
++        return credential_provider
++
+     def _params_from_url(self, url, defaults):
+         scheme, host, port, username, password, path, query = _parse_url(url)
+         connparams = dict(
+@@ -436,7 +484,10 @@
+         if state in EXCEPTION_STATES:
+             retval = self.exception_to_python(retval)
+         if state in PROPAGATE_STATES:
+-            raise ChordError(f'Dependency {tid} raised {retval!r}')
++            raise _create_chord_error_with_cause(
++                message=f'Dependency {tid} raised {retval!r}',
++                original_exc=retval if isinstance(retval, Exception) else None,
++            )
+         return retval
+ 
+     def set_chord_size(self, group_id, chord_size):
+@@ -538,7 +589,10 @@
+                             'Chord callback for %r raised: %r', request.group, exc)
+                         return self.chord_error_from_stack(
+                             callback,
+-                            ChordError(f'Callback error: {exc!r}'),
++                            _create_chord_error_with_cause(
++                                message=f'Callback error: {exc!r}',
++                                original_exc=exc,
++                            ),
+                         )
+                     finally:
+                         with client.pipeline() as pipe:
+@@ -554,7 +608,9 @@
+                 logger.exception('Chord %r raised: %r', request.group, exc)
+                 return self.chord_error_from_stack(
+                     callback,
+-                    ChordError(f'Join error: {exc!r}'),
++                    _create_chord_error_with_cause(
++                        message=f'Join error: {exc!r}', original_exc=exc
++                    ),
+                 )
+ 
+     def _create_client(self, **params):
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/beat.py /app/celery/beat.py
+--- /opt/pristine/celery/beat.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/beat.py	2026-12-14 16:12:20.000000000 +0000
+@@ -9,6 +9,7 @@
+ import sys
+ import time
+ import traceback
++from pickle import UnpicklingError
+ from calendar import timegm
+ from collections import namedtuple
+ from functools import total_ordering
+@@ -569,11 +570,13 @@
+         for _ in (1, 2):
+             try:
+                 self._store['entries']
+-            except (KeyError, UnicodeDecodeError, TypeError):
++            except (KeyError, UnicodeDecodeError, TypeError, UnpicklingError):
+                 # new schedule db
+                 try:
+                     self._store['entries'] = {}
+-                except (KeyError, UnicodeDecodeError, TypeError) + dbm.error as exc:
++                except (
++                    KeyError, UnicodeDecodeError, TypeError, UnpicklingError,
++                ) + dbm.error as exc:
+                     self._store = self._destroy_open_corrupted_schedule(exc)
+                     continue
+             else:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/bin/worker.py /app/celery/bin/worker.py
+--- /opt/pristine/celery/bin/worker.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/bin/worker.py	2026-12-14 16:28:57.000000000 +0000
+@@ -182,6 +182,14 @@
+               help_group="Worker Options",
+               help="Set custom prefetch multiplier value "
+                    "for this worker instance.")
++@click.option('--disable-prefetch',
++              is_flag=True,
++              default=None,
++              cls=CeleryOption,
++              help_group="Worker Options",
++              help="Disable broker prefetching. The worker will only fetch "
++                   "messages it can execute right away. Only supported by "
++                   "the Redis broker.")
+ @click.option('-c',
+               '--concurrency',
+               type=int,
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/canvas.py /app/celery/canvas.py
+--- /opt/pristine/celery/canvas.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/canvas.py	2026-12-14 16:14:10.000000000 +0000
+@@ -2234,6 +2234,14 @@
+             options.pop('task_id', None)
+             body.options.update(options)
+ 
++        # The body of the chord must always have a task id of its own: it may
++        # not be left unset (which would fail later on with an empty id) and
++        # it must not be the id of the header group either.
++        if not task_id:
++            task_id = body.options.get('task_id')
++        if not task_id or task_id == group_id:
++            task_id = body.options['task_id'] = uuid()
++
+         bodyres = body.freeze(task_id, root_id=root_id)
+ 
+         # Chains should not be passed to the header tasks. See #3771
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/events/dumper.py /app/celery/events/dumper.py
+--- /opt/pristine/celery/events/dumper.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/events/dumper.py	2026-12-14 16:11:54.000000000 +0000
+@@ -4,7 +4,7 @@
+ as they happen.  Think of it like a `tcpdump` for Celery events.
+ """
+ import sys
+-from datetime import datetime
++from datetime import datetime, timezone
+ 
+ from celery.app import app_or_default
+ from celery.utils.functional import LRUCache
+@@ -48,7 +48,7 @@
+             pass
+ 
+     def on_event(self, ev):
+-        timestamp = datetime.utcfromtimestamp(ev.pop('timestamp'))
++        timestamp = datetime.fromtimestamp(ev.pop('timestamp'), timezone.utc)
+         type = ev.pop('type').lower()
+         hostname = ev.pop('hostname')
+         if type.startswith('task-'):
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/events/receiver.py /app/celery/events/receiver.py
+--- /opt/pristine/celery/events/receiver.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/events/receiver.py	2026-12-14 16:11:41.000000000 +0000
+@@ -8,6 +8,7 @@
+ 
+ from celery import uuid
+ from celery.app import app_or_default
++from celery.exceptions import ImproperlyConfigured
+ from celery.utils.time import adjust_timestamp
+ 
+ from .event import get_exchange
+@@ -18,6 +19,12 @@
+ 
+ _TZGETTER = itemgetter('utcoffset', 'timestamp')
+ 
++E_DURABLE_AND_EXCLUSIVE = """\
++The event_queue_durable and event_queue_exclusive settings are mutually
++exclusive: an exclusive queue is deleted when the connection that declared
++it is closed, so it can never be durable.
++"""
++
+ 
+ class EventReceiver(ConsumerMixin):
+     """Capture events.
+@@ -34,7 +41,8 @@
+ 
+     def __init__(self, channel, handlers=None, routing_key='#',
+                  node_id=None, app=None, queue_prefix=None,
+-                 accept=None, queue_ttl=None, queue_expires=None):
++                 accept=None, queue_ttl=None, queue_expires=None,
++                 queue_durable=None, queue_exclusive=None):
+         self.app = app_or_default(app or self.app)
+         self.channel = maybe_channel(channel)
+         self.handlers = {} if handlers is None else handlers
+@@ -48,11 +56,19 @@
+             queue_ttl = self.app.conf.event_queue_ttl
+         if queue_expires is None:
+             queue_expires = self.app.conf.event_queue_expires
++        if queue_durable is None:
++            queue_durable = self.app.conf.event_queue_durable
++        if queue_exclusive is None:
++            queue_exclusive = self.app.conf.event_queue_exclusive
++        if queue_durable and queue_exclusive:
++            raise ImproperlyConfigured(E_DURABLE_AND_EXCLUSIVE.strip())
+         self.queue = Queue(
+             '.'.join([self.queue_prefix, self.node_id]),
+             exchange=self.exchange,
+             routing_key=self.routing_key,
+-            auto_delete=True, durable=False,
++            auto_delete=not queue_durable,
++            durable=queue_durable,
++            exclusive=queue_exclusive,
+             message_ttl=queue_ttl,
+             expires=queue_expires,
+         )
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/fixups/django.py /app/celery/fixups/django.py
+--- /opt/pristine/celery/fixups/django.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/fixups/django.py	2026-12-14 16:14:33.000000000 +0000
+@@ -200,19 +200,44 @@
+     def _close_database(self, force: bool = False) -> None:
+         for conn in self._db.connections.all():
+             try:
+-                if force:
+-                    conn.close()
+-                else:
+-                    conn.close_if_unusable_or_obsolete()
++                conn.close()
+             except self.interface_errors:
+                 pass
+             except self.DatabaseError as exc:
+                 str_exc = str(exc)
+                 if 'closed' not in str_exc and 'not connected' not in str_exc:
+                     raise
++            self._maybe_close_db_pool(conn)
+ 
+-    def close_cache(self) -> None:
++    def _is_pooled_connection(self, conn: "BaseDatabaseWrapper") -> bool:
++        """Return true if the connection is configured to use a pool."""
++        try:
++            options = conn.settings_dict['OPTIONS']
++        except (AttributeError, KeyError, TypeError):
++            return False
+         try:
+-            self._cache.close_caches()
+-        except (TypeError, AttributeError):
++            return bool(options.get('pool'))
++        except AttributeError:
++            return False
++
++    def _maybe_close_db_pool(self, conn: "BaseDatabaseWrapper") -> None:
++        """Close the connection pool of a connection, if it has one.
++
++        Closing a connection only returns it to the pool when the database
++        is configured to use one, so the pool itself has to be closed as
++        well.  Whether the connection is pooled is decided by the Django
++        settings of that connection.
++        """
++        if not self._is_pooled_connection(conn):
++            return
++        close_pool = getattr(conn, 'close_pool', None)
++        if close_pool is None:
++            return
++        try:
++            close_pool()
++        except LookupError:
++            # The pool has already been closed and removed.
+             pass
++
++    def close_cache(self) -> None:
++        self._cache.close_caches()
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/result.py /app/celery/result.py
+--- /opt/pristine/celery/result.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/result.py	2026-12-14 16:12:38.000000000 +0000
+@@ -137,6 +137,7 @@
+         self._cache = None
+         if self.parent:
+             self.parent.forget()
++        self.backend.remove_pending_result(self)
+         self.backend.forget(self.id)
+ 
+     def revoke(self, connection=None, terminate=False, signal=None,
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/utils/time.py /app/celery/utils/time.py
+--- /opt/pristine/celery/utils/time.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/utils/time.py	2026-12-14 16:13:08.000000000 +0000
+@@ -115,6 +115,27 @@
+         return tt.tm_isdst > 0
+ 
+ 
++def _get_local_zone_name() -> str:
++    """Return the name of the timezone of the system we're running on.
++
++    The name is looked up in the ``TZ`` environment variable first, then
++    through the ``/etc/localtime`` symbolic link and finally falls back to
++    the name reported by the :mod:`time` module.
++    """
++    tz_name = os.environ.get('TZ')
++    if tz_name:
++        return tz_name.strip().lstrip(':')
++
++    try:
++        localtime = os.path.realpath('/etc/localtime')
++    except OSError:  # pragma: no cover
++        localtime = ''
++    if 'zoneinfo' in localtime:
++        return localtime.split('zoneinfo' + os.sep, 1)[-1]
++
++    return _time.tzname[_time.daylight and _time.localtime().tm_isdst > 0]
++
++
+ class _Zone:
+     """Timezone class that provides the timezone for the application.
+     If `enable_utc` is disabled, LocalTimezone is provided as the timezone provider through local().
+@@ -157,10 +178,21 @@
+             return ZoneInfo(zone)
+         return zone
+ 
+-    @cached_property
+-    def local(self) -> LocalTimezone:
+-        """Return LocalTimezone instance for the application."""
+-        return LocalTimezone()
++    @property
++    def local(self) -> tzinfo:
++        """Return the timezone of the system Celery is running on.
++
++        The local timezone is returned as a :class:`zoneinfo.ZoneInfo`
++        instance.  If the local timezone cannot be resolved, we fall back
++        to :class:`~celery.utils.time.LocalTimezone`.
++        """
++        try:
++            return ZoneInfo(_get_local_zone_name())
++        except Exception:  # pylint: disable=broad-except
++            # The system timezone could not be resolved (unknown zone name,
++            # missing tzdata, ...), fall back to the offset based
++            # implementation which is always available.
++            return LocalTimezone()
+ 
+     @cached_property
+     def utc(self) -> tzinfo:
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/worker/consumer/consumer.py /app/celery/worker/consumer/consumer.py
+--- /opt/pristine/celery/worker/consumer/consumer.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/worker/consumer/consumer.py	2026-12-14 16:20:58.000000000 +0000
+@@ -31,7 +31,8 @@
+ from celery.utils.text import truncate
+ from celery.utils.time import humanize_seconds, rate
+ from celery.worker import loops
+-from celery.worker.state import active_requests, maybe_shutdown, requests, reserved_requests, task_reserved
++from celery.worker.state import (active_requests, maybe_shutdown, requests, reserved_requests,
++                                 successful_requests, task_reserved)
+ 
+ __all__ = ('Consumer', 'Evloop', 'dump_body')
+ 
+@@ -157,6 +158,10 @@
+     #: connection attempt.
+     first_connection_attempt = True
+ 
++    #: The broker connection retry attempt which is currently in progress.
++    #: Reset every time a new connection is established.
++    broker_connection_retry_attempt = 0
++
+     class Blueprint(bootsteps.Blueprint):
+         """Consumer blueprint."""
+ 
+@@ -487,10 +492,13 @@
+         # can't be established.
+         def _error_handler(exc, interval, next_step=CONNECTION_RETRY_STEP):
+             if getattr(conn, 'alt', None) and interval == 0:
++                # Failing over to the next broker isn't a retry.
+                 next_step = CONNECTION_FAILOVER
++            else:
++                self.broker_connection_retry_attempt += 1
+             next_step = next_step.format(
+                 when=humanize_seconds(interval, 'in', ' '),
+-                retries=int(interval / 2),
++                retries=self.broker_connection_retry_attempt,
+                 max_retries=self.app.conf.broker_connection_max_retries)
+             error(CONNECTION_ERROR, conn.as_uri(), exc, next_step)
+ 
+@@ -527,6 +535,7 @@
+             self.first_connection_attempt = False
+             return conn
+ 
++        self.broker_connection_retry_attempt = 0
+         conn = conn.ensure_connection(
+             _error_handler, self.app.conf.broker_connection_max_retries,
+             callback=maybe_shutdown,
+@@ -756,6 +765,28 @@
+             for request in requests_to_cancel:
+                 request.cancel(self.pool)
+ 
++    def cancel_active_requests(self):
++        """Cancel all active requests.
++
++        Tasks which already succeeded are left alone, as are tasks with late
++        acknowledgment which have already been acknowledged: those are
++        allowed to gracefully finish.
++        """
++        for request in tuple(active_requests):
++            if request.id in successful_requests:
++                # The task already succeeded, so there's nothing to cancel.
++                continue
++            if not request.task.acks_late:
++                # The message has been acknowledged when the task was
++                # accepted, so the broker won't redeliver it: a retry is
++                # published for the task instead so that it isn't lost.
++                request.cancel(self.pool, emit_retry=True)
++            elif not request.acknowledged:
++                # The task has not been acknowledged yet, so the broker will
++                # redeliver the message and there's no need to publish a
++                # retry for it.
++                request.cancel(self.pool, emit_retry=False)
++
+ 
+ class Evloop(bootsteps.StartStopStep):
+     """Event loop service.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/worker/consumer/delayed_delivery.py /app/celery/worker/consumer/delayed_delivery.py
+--- /opt/pristine/celery/worker/consumer/delayed_delivery.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/worker/consumer/delayed_delivery.py	2026-12-14 16:15:23.000000000 +0000
+@@ -6,6 +6,7 @@
+ from typing import Iterator, List, Optional, Set, Union, ValuesView
+ 
+ from kombu import Connection, Queue
++from kombu.exceptions import ChannelError, OperationalError
+ from kombu.transport.native_delayed_delivery import (bind_queue_to_native_delayed_delivery_exchange,
+                                                      declare_native_delayed_delivery_exchanges_and_queues)
+ from kombu.utils.functional import retry_over_time
+@@ -15,6 +16,20 @@
+ from celery.utils.quorum_queues import detect_quorum_queues
+ from celery.worker.consumer import Consumer, Tasks
+ 
++try:  # pragma: no cover
++    from builtins import ExceptionGroup  # type: ignore[attr-defined]
++except ImportError:  # pragma: no cover
++    try:
++        from exceptiongroup import ExceptionGroup  # type: ignore[no-redef]
++    except ImportError:
++        class ExceptionGroup(Exception):  # type: ignore[no-redef]
++            """Fallback for Python versions without :exc:`ExceptionGroup`."""
++
++            def __init__(self, message, exceptions):
++                super().__init__(message)
++                self.exceptions = exceptions
++
++
+ __all__ = ('DelayedDelivery',)
+ 
+ logger = get_logger(__name__)
+@@ -25,6 +40,16 @@
+ MAX_RETRIES = 3      # maximum number of retries
+ 
+ 
++# Exceptions that are considered transient and are therefore retried
++# while setting up native delayed delivery.
++RETRIED_EXCEPTIONS = (
++    ConnectionRefusedError,
++    OSError,
++    OperationalError,
++    ChannelError,
++)
++
++
+ # Valid queue types for delayed delivery
+ VALID_QUEUE_TYPES = {'classic', 'quorum'}
+ 
+@@ -84,7 +109,7 @@
+                 retry_over_time(
+                     self._setup_delayed_delivery,
+                     args=(c, broker_url),
+-                    catch=(ConnectionRefusedError, OSError),
++                    catch=RETRIED_EXCEPTIONS,
+                     errback=self._on_retry,
+                     interval_start=RETRY_INTERVAL,
+                     max_retries=MAX_RETRIES,
+@@ -114,33 +139,35 @@
+             OSError: If there are network-related issues
+             Exception: For other unexpected errors during setup
+         """
+-        connection: Connection = c.app.connection_for_write(url=broker_url)
+         queue_type = c.app.conf.broker_native_delayed_delivery_queue_type
+         logger.debug(
+             "Setting up delayed delivery for broker %r with queue type %r",
+             broker_url, queue_type
+         )
+ 
+-        try:
+-            declare_native_delayed_delivery_exchanges_and_queues(
+-                connection,
+-                queue_type
+-            )
+-        except Exception as e:
+-            logger.warning(
+-                "Failed to declare exchanges and queues for %r: %s",
+-                broker_url, str(e)
+-            )
+-            raise
++        # The connection is only needed while setting delayed delivery up,
++        # so make sure it's closed once we're done with it.
++        with c.app.connection_for_write(url=broker_url) as connection:
++            try:
++                declare_native_delayed_delivery_exchanges_and_queues(
++                    connection,
++                    queue_type
++                )
++            except Exception as e:
++                logger.warning(
++                    "Failed to declare exchanges and queues for %r: %s",
++                    broker_url, str(e)
++                )
++                raise
+ 
+-        try:
+-            self._bind_queues(c.app, connection)
+-        except Exception as e:
+-            logger.warning(
+-                "Failed to bind queues for %r: %s",
+-                broker_url, str(e)
+-            )
+-            raise
++            try:
++                self._bind_queues(c.app, connection)
++            except Exception as e:
++                logger.warning(
++                    "Failed to bind queues for %r: %s",
++                    broker_url, str(e)
++                )
++                raise
+ 
+     def _bind_queues(self, app: Celery, connection: Connection) -> None:
+         """Bind all application queues to delayed delivery exchanges.
+@@ -150,36 +177,58 @@
+             connection: The broker connection to use
+ 
+         Raises:
+-            Exception: If queue binding fails
++            RETRIED_EXCEPTIONS: If a transient error occurs, so that the
++                whole setup is retried.
++            ExceptionGroup: If one or more queues could not be bound.
+         """
+         queues: ValuesView[Queue] = app.amqp.queues.values()
+         if not queues:
+             logger.warning("No queues found to bind for delayed delivery")
+             return
+ 
++        errors = []
+         for queue in queues:
+             try:
+                 logger.debug("Binding queue %r to delayed delivery exchange", queue.name)
+                 bind_queue_to_native_delayed_delivery_exchange(connection, queue)
++            except RETRIED_EXCEPTIONS:
++                # Transient failures affect every queue, so there's no point
++                # in continuing: let the caller retry the whole setup.
++                raise
+             except Exception as e:
++                # A single queue failing to bind should not prevent the
++                # remaining queues from being bound.
+                 logger.error(
+                     "Failed to bind queue %r: %s",
+                     queue.name, str(e)
+                 )
+-                raise
++                errors.append(e)
+ 
+-    def _on_retry(self, exc: Exception, interval_range: Iterator[float], intervals_count: int) -> None:
++        if errors:
++            raise ExceptionGroup(
++                "One or more failures occurred while binding queues to "
++                "delayed delivery exchanges",
++                errors,
++            )
++
++    def _on_retry(self, exc: Exception, interval_range: Iterator[float], intervals_count: int) -> float:
+         """Callback for retry attempts.
+ 
+         Args:
+             exc: The exception that triggered the retry
+             interval_range: An iterator which returns the time in seconds to sleep next
+             intervals_count: Number of retry attempts so far
++
++        Returns:
++            The number of seconds to sleep before the next attempt.
+         """
++        interval = next(interval_range)
+         logger.warning(
+-            "Retrying delayed delivery setup (attempt %d/%d) after error: %s",
+-            intervals_count + 1, MAX_RETRIES, str(exc)
++            "Retrying delayed delivery setup (attempt %d/%d) after error: %s. "
++            "Sleeping %.2f seconds.",
++            intervals_count + 1, MAX_RETRIES, str(exc), interval
+         )
++        return interval
+ 
+     def _validate_configuration(self, app: Celery) -> None:
+         """Validate all required configuration settings.
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/worker/consumer/tasks.py /app/celery/worker/consumer/tasks.py
+--- /opt/pristine/celery/worker/consumer/tasks.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/worker/consumer/tasks.py	2026-12-14 16:32:03.000000000 +0000
+@@ -7,6 +7,7 @@
+ from celery import bootsteps
+ from celery.utils.log import get_logger
+ from celery.utils.quorum_queues import detect_quorum_queues
++from celery.worker import state
+ 
+ from .mingle import Mingle
+ 
+@@ -46,7 +47,74 @@
+                 prefetch_count=prefetch_count,
+                 apply_global=qos_global,
+             )
+-        c.qos = QoS(set_prefetch_count, c.initial_prefetch_count)
++        c.qos = QoS(set_prefetch_count, c.initial_prefetch_count,
++                    max_prefetch=self.max_prefetch(c))
++
++        if c.app.conf.worker_disable_prefetch:
++            self.disable_prefetch(c)
++
++    def max_prefetch(self, c) -> int | None:
++        """Return the maximum prefetch count of the worker.
++
++        The prefetch count is incremented for every ETA/countdown task the
++        worker holds in memory, so it is capped when the
++        :setting:`worker_eta_task_limit` setting is set to limit the amount
++        of such tasks the worker may hold at once.
++
++        Returns:
++            The maximum prefetch count, or :const:`None` when the prefetch
++            count is unbounded.
++        """
++        eta_task_limit = c.app.conf.worker_eta_task_limit
++        if not isinstance(eta_task_limit, int):
++            # The setting is unset, so the prefetch count is unbounded.
++            return None
++        return c.initial_prefetch_count + max(eta_task_limit, 0)
++
++    def disable_prefetch(self, c) -> None:
++        """Make sure the worker doesn't fetch messages it cannot execute.
++
++        Enabled with the :setting:`worker_disable_prefetch` setting.  Only
++        the Redis broker implements the client side prefetching this works
++        around, so the setting is ignored for every other broker.
++        """
++        if c.connection.transport.driver_type != 'redis':
++            return
++
++        qos = c.connection.default_channel.qos
++        can_consume = qos.can_consume
++
++        def can_consume_when_not_prefetching() -> bool:
++            # Only consume a message when the worker is able to execute it
++            # right away.
++            if len(state.reserved_requests) >= self.max_in_flight(c):
++                return False
++            return can_consume()
++
++        qos.can_consume = can_consume_when_not_prefetching
++
++    def max_in_flight(self, c) -> int:
++        """Return how many messages the worker may hold at the same time.
++
++        The worker should never hold more messages than it is able to
++        execute, which is bound by the maximum concurrency of the autoscaler
++        (when autoscaling is used) and by the prefetch count negotiated with
++        the broker, which limits the number of reserved requests.
++        """
++        controller = getattr(c, 'controller', None)
++        autoscaler = getattr(controller, 'autoscaler', None)
++        if autoscaler is not None:
++            # The pool may still grow, so the maximum concurrency of the
++            # autoscaler is what the worker is able to execute.
++            max_concurrency = getattr(autoscaler, 'max_concurrency', None)
++        else:
++            max_concurrency = getattr(c.pool, 'num_processes', None)
++
++        limits = [
++            limit for limit in (max_concurrency, c.initial_prefetch_count)
++            if isinstance(limit, int) and limit > 0
++        ]
++        return min(limits) if limits else 1
+ 
+     def stop(self, c):
+         """Stop task consumer."""
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/worker/request.py /app/celery/worker/request.py
+--- /opt/pristine/celery/worker/request.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/worker/request.py	2026-12-14 16:20:15.000000000 +0000
+@@ -422,29 +422,45 @@
+             if obj is not None:
+                 obj.terminate(signal)
+ 
+-    def cancel(self, pool, signal=None):
++    def cancel(self, pool, signal=None, emit_retry=True):
++        """Cancel the request.
++
++        Arguments:
++            pool: The pool the task is executed by.
++            signal (str): The signal used to terminate the task with.
++            emit_retry (bool): If enabled, a retry is published for the task
++                so that it isn't lost.  Disable it when the broker will
++                redeliver the message anyway (e.g. for tasks with late
++                acknowledgment which haven't been acknowledged yet), in
++                which case the task is only terminated.
++        """
+         signal = _signals.signum(signal or TERM_SIGNAME)
+         if self.time_start:
+             pool.terminate_job(self.worker_pid, signal)
+-            self._announce_cancelled()
++            self._announce_cancelled(emit_retry=emit_retry)
+ 
+         if self._apply_result is not None:
+             obj = self._apply_result()  # is a weakref
+             if obj is not None:
+                 obj.terminate(signal)
+ 
+-    def _announce_cancelled(self):
++    def _announce_cancelled(self, emit_retry=True):
+         task_ready(self)
+         self.send_event('task-cancelled')
+-        reason = 'cancelled by Celery'
+-        exc = Retry(message=reason)
+-        self.task.backend.mark_as_retry(self.id,
+-                                        exc,
+-                                        request=self._context)
+-
+-        self.task.on_retry(exc, self.id, self.args, self.kwargs, None)
+-        self._already_cancelled = True
+-        send_retry(self.task, request=self._context, einfo=None)
++        if emit_retry:
++            reason = 'cancelled by Celery'
++            exc = Retry(message=reason)
++            self.task.backend.mark_as_retry(self.id,
++                                            exc,
++                                            request=self._context)
++
++            self.task.on_retry(exc, self.id, self.args, self.kwargs, None)
++            self._already_cancelled = True
++            send_retry(self.task, request=self._context, einfo=None)
++        else:
++            # No retry is published for the task: it is only terminated,
++            # since the broker will redeliver the message anyway.
++            self._already_cancelled = True
+ 
+     def _announce_revoked(self, reason, terminated, signum, expired):
+         task_ready(self)
+@@ -525,6 +541,14 @@
+                  timeout, self.name, self.id)
+         else:
+             task_ready(self)
++
++            if self._already_cancelled or self._already_revoked:
++                # The request has already been terminated, so the timeout
++                # isn't reported again: the termination has been announced
++                # and the failure (if any) stored already.
++                self._terminate_job()
++                return
++
+             error('Hard time limit (%ss) exceeded for %s[%s]',
+                   timeout, self.name, self.id)
+             exc = TimeLimitExceeded(timeout)
+@@ -534,9 +558,18 @@
+                 store_result=self.store_errors,
+             )
+ 
++            self._terminate_job()
++
+             if self.task.acks_late and self.task.acks_on_failure_or_timeout:
+                 self.acknowledge()
+ 
++    def _terminate_job(self, signal=None):
++        """Terminate the pool process executing this request, if any."""
++        if self._apply_result is not None:
++            obj = self._apply_result()  # is a weakref
++            if obj is not None:
++                obj.terminate(_signals.signum(signal or TERM_SIGNAME))
++
+     def on_success(self, failed__retval__runtime, **kwargs):
+         """Handler called if the task was successfully processed."""
+         failed, retval, runtime = failed__retval__runtime
+@@ -587,6 +620,10 @@
+                 # would not have had time to write the result.
+                 self._announce_revoked(
+                     'terminated', True, str(exc), False)
++            # The task is terminated: no failure event is emitted, the error
++            # isn't logged and the failure isn't stored in the result
++            # backend either.
++            self._terminate_job()
+             return
+         elif isinstance(exc, MemoryError):
+             raise MemoryError(f'Process got: {exc}')
+diff -ruN '--exclude=__pycache__' '--exclude=*.pyc' /opt/pristine/celery/worker/worker.py /app/celery/worker/worker.py
+--- /opt/pristine/celery/worker/worker.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/celery/worker/worker.py	2026-12-14 16:18:30.000000000 +0000
+@@ -366,7 +366,8 @@
+                        scheduler_cls=None,         # XXX use scheduler
+                        schedule_filename=None,
+                        max_tasks_per_child=None,
+-                       prefetch_multiplier=None, disable_rate_limits=None,
++                       prefetch_multiplier=None, disable_prefetch=None,
++                       disable_rate_limits=None,
+                        worker_lost_wait=None,
+                        max_memory_per_child=None, **_kw):
+         either = self.app.either
+@@ -404,6 +405,12 @@
+         self.prefetch_multiplier = int(either(
+             'worker_prefetch_multiplier', prefetch_multiplier,
+         ))
++        self.disable_prefetch = either(
++            'worker_disable_prefetch', disable_prefetch,
++        )
++        # Make the resolved value available to the components which read it
++        # from the configuration (e.g. the task consumer bootstep).
++        self.app.conf.worker_disable_prefetch = self.disable_prefetch
+         self.disable_rate_limits = either(
+             'worker_disable_rate_limits', disable_rate_limits,
+         )

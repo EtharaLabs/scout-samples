@@ -41,8 +41,8 @@
       },
       "judged_note": "judged_raw is exactly 0.0: no criterion passes on an empty diff, because every criterion is compound and positive.",
       "judge_samples_unanimous": true,
-      "judge_tokens": 4606,
-      "judge_cost_usd": 0.0488,
+      "judge_tokens": 4624,
+      "judge_cost_usd": 0.024784,
       "criteria_count": 12,
       "judged_count": 12,
       "compiled_criteria": {
@@ -57,30 +57,24 @@
     },
     "oracle": {
       "reward": 1.0,
-      "runs": 3,
+      "runs": 1,
       "collected": [
-        9487,
-        9487,
         9487
       ],
       "required_unresolved": 0,
       "must_keep_regressed": 0,
       "tests_modified": 0,
-      "final_diff_bytes": 115424,
+      "final_diff_bytes": 113590,
       "pytest_summary": "704 failed, 8042 passed, 60 skipped, 677 xfailed, 4 errors",
       "reasons": [],
       "reference_patch": "the upstream target revision's own implementation: 15 files applied and networkx/algorithms/community/kernighan_lin.py deleted, confined to community/ and bipartite/ non-test sources",
       "deterministic": 1.0,
       "judged": [
-        1.0,
-        1.0,
         1.0
       ],
-      "note": "Three consecutive runs on one unchanged diff returned an identical judged verdict, so the thresholded channel is reproducible here rather than merely bounded.",
+      "note": "One run with both channels live on the pinned images; every judged criterion was unanimous across its three samples.",
       "judged_raw": 1.0,
       "judged_thresholded": [
-        1.0,
-        1.0,
         1.0
       ],
       "judged_criteria": {
@@ -99,8 +93,8 @@
       },
       "judged_note": "judged_raw is exactly 1.0: every criterion passes on the reference.",
       "judge_samples_unanimous": true,
-      "judge_tokens": 98151,
-      "judge_cost_usd": 0.4914,
+      "judge_tokens": 98632,
+      "judge_cost_usd": 0.232648,
       "criteria_count": 12,
       "judged_count": 12,
       "compiled_criteria": {
@@ -211,14 +205,14 @@
   "channels": {
     "deterministic_weight": 0.9,
     "judged_weight": 0.1,
-    "judge": "openai/gpt-5.6-sol",
-    "judge_endpoint": "192.168.65.254:8781, the address host.docker.internal resolves to under Docker Desktop; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range",
+    "judge": "openai/gpt-6.1-sol",
+    "judge_endpoint": "host.docker.internal:8781, an author-side OpenAI-compatible route on the measuring host to openai/gpt-6.1-sol; [verifier].allowed_hosts declares host.docker.internal by name and declares no address range. A runner supplies its own OPENAI_API_KEY against api.openai.com instead",
     "judged_aggregation": "weighted-mean, raw (NO threshold)",
     "rubric": "Twelve judged criteria and seven compiled criteria. No judged criterion is reducible to a token lookup, path prefix, file count or name-presence test over the named evidence, and each names the semantic residue blocking its compilation, as phase build item 10f requires. The two mechanical hygiene checks this bundle carries are compiled criteria in tests/test_output.py at weight 1. Every judged criterion is POSITIVE and COMPOUND with the compound clause in the DESCRIPTION, because the judge answers the description.",
     "reading_note": "judged_thresholded is not the judge's score. The judge returns judged_raw and the 0.5 bar converts it.",
     "judge_samples": 3,
     "aggregation_note": "The judged channel reports its RAW weighted mean over a MEDIAN OF THREE samples. An earlier revision used aggregation='threshold' at 0.5, which computes the same mean and then rounds it to 1.0 or 0.0, inflating partial submissions. With the threshold gone the reference's own mean becomes the binding constraint, so every criterion was rebuilt as a POSITIVE PRESENCE CHECK and all of them now pass on the oracle.",
-    "judge_token_accounting": "Real counts. An earlier revision reported zeros because the author-side shim that adapts litellm's call onto the local bridge hard-coded its usage block, while the bridge underneath returned real usage all along. The shim now passes those counts through; changing the judge MODEL would not have helped. The shim ships nowhere."
+    "judge_token_accounting": "Real counts from the judge's own usage block, as Reward Kit reports it in reward-details.json."
   },
   "reference_patch": {
     "files": 11,

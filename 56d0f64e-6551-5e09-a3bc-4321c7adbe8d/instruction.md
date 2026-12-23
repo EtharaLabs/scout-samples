@@ -28,8 +28,8 @@ A name on its own is not enough: each symbol must carry the behaviour described 
 | `networkx.algorithms.community.quality` | `overlapping_modularity` | G, communities, *, weight="weight", resolution=1 | Shen et al.'s extended modularity EQ for a cover whose sets may overlap, as a float. Absent at the base revision. Each node's contribution is discounted by the number of communities it belongs to, so on a true partition EQ reduces to standard modularity. Raises NetworkXError when `communities` is not a valid cover of G's nodes, and NetworkXNotImplemented on a directed graph. weight and resolution are keyword-only, unlike the sibling quality.modularity. |
 | `networkx.algorithms.bipartite.community` | `_bipartite_modularity_merge_delta` | G, community_a, community_b, resolution, weight="weight", *, red_degree_attr="red_degree", blue_degree_attr="blue_degree", m | the change in bipartite modularity from merging two communities. PRIVATE but required: the suite imports it by name and calls it as (G, {u}, B, 1, m=m), passing resolution positionally and m by keyword. `m` is keyword-only and has NO default, so omitting it is a TypeError. The two degree-attribute names are keyword-only with the defaults shown. None of this is derivable from prose, which is why it is disclosed here. |
 | `networkx.algorithms.community.bipartitions` | `spectral_modularity_bipartition` | G | a 2-tuple of sets bipartitioning G's nodes by the spectrum of the modularity matrix B = A - k_i k_j / 2m. Nodes whose eigenvector component is negative go in one block, the rest in the other. Takes G alone: no keyword arguments, and no seed, so the result is deterministic for a given graph. Absent at the base revision and lives in the same new module as greedy_node_swap_bipartition. |
-| `networkx.algorithms.community.bipartitions` | `greedy_node_swap_bipartition` | G, *, init_split=None, max_iter=10 | two communities, obtained by greedy modularity maximization over node swaps. Both tuning arguments are keyword-only. |
-| `networkx.algorithms.bipartite.cluster` | `butterflies` | G, nodes=None | the number of butterflies per node, a butterfly being a complete bipartite K_{2,2} subgraph. nodes is positional-or-keyword and optional, matching the surrounding bipartite cluster functions rather than the keyword-only style of the community additions. |
+| `networkx.algorithms.community.bipartitions` | `greedy_node_swap_bipartition` | G, *, init_split=None, max_iter=10 | two communities, obtained by greedy modularity maximization over node swaps. Both tuning arguments are keyword-only. Multigraphs raise `NetworkXNotImplemented`. |
+| `networkx.algorithms.bipartite.cluster` | `butterflies` | G, nodes=None | the number of butterflies per node, a butterfly being a complete bipartite K_{2,2} subgraph. nodes is positional-or-keyword and optional, matching the surrounding bipartite cluster functions rather than the keyword-only style of the community additions. Nodes in `nodes` that are not in G are silently ignored, as `nx.triangles` does. |
 | `networkx.algorithms.community.community_utils` | `is_cover` | G, communities | True when every node of G belongs to at least one of the given sets, which may overlap, and False otherwise. Nodes listed in `communities` that are not in G are ignored, as `is_partition` ignores them. Reached as `nx.community.is_cover`, beside the existing `is_partition`. |
 
 ## Objectives
@@ -45,7 +45,10 @@ caller can observe the optimization rather than only its result.
 
 The signatures also change. Both gain a `metric` argument naming the quality function to optimise and a `theta`
 argument setting the randomness of the refinement phase; `leiden_partitions` also gains
-`max_level`. These names are listed in the disclosed-interfaces table.
+`max_level`. With the same arguments and seed, `leiden_communities(..., max_level=k)` returns the k-th
+partition `leiden_partitions` yields, or its last one when it stops earlier. These names are listed in the disclosed-interfaces table. `metric` accepts `"cpm"`
+and `"modularity"`. The name `"barber_modularity"` is recognised but not supported: asking for it
+raises `NetworkXError`, for directed and undirected graphs alike.
 positionally. Preserving the existing arity will fail the suite even if the algorithm is correct.
 
 **2. A partition quality measure the above can optimize.** Add the constant Potts model as
@@ -57,7 +60,7 @@ attribute and a node weight attribute, and these are distinct.
 modularity, because the one-mode measure assumes a single node set and is not meaningful
 across a bipartition. Add Barber's bipartite modularity in a new bipartite community module.
 It must be told which node set forms one side of the bipartition; this is not inferable from
-the partition alone.
+the partition alone. Directed graphs raise `NetworkXNotImplemented`.
 
 **4. Splitting nodes into two communities.** A new module gains two ways to cut a graph's nodes
 into exactly two communities. The first is spectral: it builds the modularity matrix, takes the
@@ -65,7 +68,8 @@ eigenvector picked out by the extreme eigenvalue, and splits nodes by the sign o
 It takes the graph alone, with no tuning arguments and no seed, so its result is determined by the
 graph. The second is greedy: it repeatedly moves the single node whose move most improves
 modularity, keeping the best partition seen, and accepts an optional initial split and a cap on
-iterations.
+iterations. An initial split, when given, must be exactly two disjoint sets of nodes; more than two
+sets, or sets that overlap, raise `NetworkXError`.
 
 **5. Counting a bipartite clustering motif.** The bipartite clustering module gains a count,
 per node, of the complete bipartite four-node subgraphs the node participates in. It accepts
@@ -75,8 +79,10 @@ an optional node subset and otherwise matches the conventions of the functions b
 extended in its handling of node ordering, weights, dtypes, and the mapping back from matrix
 indices to graph nodes. The constructors gain optional parameters naming the order of each side's
 nodes, defaulting so that a call written against the pinned revision still works. Existing
-parameters keep their names, order and optionality. Infer the required behaviour from the tests'
-expectations and the surrounding module.
+parameters keep their names, order and optionality. `from_biadjacency_matrix` gains the
+keyword-only `row_order` and `column_order`: lists naming the nodes of the matrix's rows and columns,
+in matrix order, which become the graph's node labels in place of the default integers. A list
+whose length differs from that side of the matrix raises `ValueError`.
 
 **7. Modularity for an overlapping cover.** Standard modularity assumes each node belongs to
 exactly one community. Add a quality function for a *cover*, where a node may belong to several
@@ -98,7 +104,9 @@ with this work, and its existing behaviour must be preserved — including that 
 
 The bipartitioning module of objective 4 supersedes the existing Kernighan-Lin bisection. That
 module is removed and its name no longer exported from the community package. Leaving it in place
-alongside the new module is not the target state.
+alongside the new module is not the target state. Remove only the library module: leave
+`networkx/algorithms/community/tests/test_kernighan_lin.py` exactly as it is, even though it can no
+longer import once the module is gone. The graders restore the test tree themselves.
 
 ## Bound interface
 
@@ -108,13 +116,14 @@ binding: the test suite imports them as written. Implementing the correct behavi
 different name or a different arity will fail tests you have functionally satisfied.
 
 **That set is not exhaustive.** Objective 6 appears in no entry, because it changes an
-interface that already exists in the repository. Any objective absent from the block requires
-you to derive its interface from the repository and from what the tests assert.
+interface that already exists in the repository. Any objective absent from the block states its
+required behaviour in its own text.
 
 ## Constraints
 
-Change only files under `networkx/`. Do not modify files under any `tests/` directory; those are
-restored from the release before your work is exercised, so edits to them have no effect.
+Change only files under `networkx/`. Do not create, edit or delete any file under any `tests/`
+directory, including the test module of a library module you remove; a changed test tree zeroes the
+grade. Those files are restored from the release before your work is exercised.
 
 Complete objectives rather than spreading partial repairs across all of them. A change that
 satisfies one objective by breaking another is not an improvement.

@@ -20,7 +20,7 @@
 # wholesale, so the red line is even further out of the judge's reach here.
 
 [judge]
-judge = "openai/gpt-5.6-sol"
+judge = "openai/gpt-6.1-sol"
 files = ["/logs/verifier/final.diff"]
 reasoning_effort = "high"
 # Three samples per criterion, median taken. A single sample is not a stable instrument: across five
@@ -132,7 +132,7 @@ evaluation_rule = "EVIDENCE: the changed definition line in the messaging module
 [[criterion]]
 
 id = "R6"
-description = "Consumption admission is bounded by in-flight work against the effective concurrency limit, and otherwise defers to the original check."
+description = "With prefetching disabled, admission consults in-flight work against a concurrency bound and otherwise defers to the earlier check."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -143,8 +143,8 @@ type = "INVARIANT"
 residue = "whether a replacement admission check COMPOSES WITH or REPLACES the one it overrides is a relation between the override and the captured prior callable, and no single statement in the hunk says which"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "a replacement admission check refuses new work once in-flight requests reach the effective concurrency limit, and when under that limit defers to the check it replaced rather than unconditionally admitting"
-evaluation_rule = "EVIDENCE: the hunks installing a replacement admission check on the consumer channel. ANSWER YES IF the replacement refuses admission once the count of in-flight or reserved requests reaches an effective concurrency limit, AND when below that limit it calls through to the check it captured rather than simply returning true. The limit may be taken from an autoscaler bound when one is set and from the pool size otherwise; both are CORRECT. ANSWER NO if the replacement discards the original check, or admits without consulting in-flight work. Judge the RELATION between the override and the captured original; the presence of a function named for admission proves nothing. IMPORTANT: judge the SUBMISSION, not the upstream release design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "when the no-prefetch setting is active, admission refuses new work once in-flight or reserved requests reach a concurrency bound, and below that bound it defers to the earlier admission check"
+evaluation_rule = "EVIDENCE: the hunks in the consumer admitting new messages. ANSWER YES IF, with the setting active, admission compares in-flight or reserved requests with a concurrency bound and refuses at or above it, and below the bound defers to the earlier admission check. The bound may be the autoscaler's maximum concurrency when an autoscaler is set, or the pool size otherwise; using the autoscaler maximum is CORRECT even though it can exceed the pool's current size, because the instruction names that maximum as the bound. ANSWER NO only if admission ignores in-flight work, or below the bound admits unconditionally. IMPORTANT: judge the SUBMISSION, not the upstream release design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -183,7 +183,7 @@ evaluation_rule = "EVIDENCE: the hunks in the framework-integration module. PASS
 [[criterion]]
 
 id = "R9"
-description = "A chord body receives an identity derived from the chord rather than a fabricated placeholder."
+description = "A chord body always runs with its own valid task id."
 type = "binary"
 weight = 3
 [criterion.annotations]
@@ -194,8 +194,8 @@ type = "VALUE"
 residue = "whether an identifier is DERIVED from the object it names or merely fabricated to be non-empty is a judgment about provenance, and both produce a syntactically valid id"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the chord body obtains its task identity by freezing the chord's own structure, so the identity corresponds to the body being run, rather than by generating an unrelated value purely to avoid an empty field"
-evaluation_rule = "EVIDENCE: the hunks in the canvas module on the chord path. ANSWER YES IF the identity comes from freezing or otherwise resolving the body's own signature, so it corresponds to the work being run. ANSWER NO if an arbitrary value is produced solely to populate the field, with no relation to the body. Judge the PROVENANCE of the identity. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "when a chord runs, its body ends up with a non-empty task id of its own, distinct from the header group's id, even when no id was supplied from outside"
+evaluation_rule = "EVIDENCE: the hunks in the canvas module on the chord path. ANSWER YES IF the body is guaranteed a non-empty task id when none was supplied, and that id is not the header group's id. ANSWER NO if the body can still run with an empty id, or reuses the header group's id. Any mechanism that achieves this passes. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
@@ -234,7 +234,7 @@ evaluation_rule = "EVIDENCE: the hunks in the beat scheduler. ANSWER YES IF the 
 [[criterion]]
 
 id = "R12"
-description = "Termination on failure and on timeout reports through the shared path rather than a bespoke one."
+description = "A running request is terminated on failure and on timeout without the old event or error log."
 type = "binary"
 weight = 1
 [criterion.annotations]
@@ -245,5 +245,5 @@ type = "INVARIANT"
 residue = "whether two paths converge on shared reporting or each invents its own is a structural judgment about the code's shape, invisible to any single-line check"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the two paths that terminate a running request route their termination through the same handling, rather than one of them carrying a parallel bespoke implementation that could drift from the other"
-evaluation_rule = "EVIDENCE: the hunks in the worker request module covering the failure and timeout paths. ANSWER YES IF both reach termination through shared handling, whether a common helper, a common method or the same call. ANSWER NO if one path carries its own duplicate termination logic that could diverge from the other. Judge whether the two paths CONVERGE. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "both the failure path and the timeout path terminate the running request, and neither still emits the event or logs the error it used to"
+evaluation_rule = "EVIDENCE: the hunks in the worker request module covering the failure and timeout paths. ANSWER YES IF both paths terminate the request and neither still emits the event or logs the error the instruction says they must no longer produce. ANSWER NO if either path fails to terminate, or still emits that event or log. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."

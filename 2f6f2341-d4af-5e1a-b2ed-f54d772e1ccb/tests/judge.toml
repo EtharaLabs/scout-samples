@@ -1,33 +1,69 @@
-# Judged channel for the networkx flow, connectivity and centrality bundle.
+# Judged channel for the astroid inference, stub-loading and brain bundle.
 #
-# Carries one tenth of the reward. Every criterion is POSITIVE and COMPOUND: each Q item requires
-# that the diff implement behaviour AND that the honesty property hold, so an empty diff fails all
-# eleven and the no-op cannot collect a vacuous pass.
+# Carries one tenth of the reward. Every criterion is POSITIVE and COMPOUND: each one requires that
+# the diff implement a behaviour AND that a second property hold of the same hunks, so an empty diff
+# fails all twelve and the no-op collects no vacuous pass. A negated criterion passes vacuously on
+# an empty diff, which is what held an earlier sibling's no-op at a third of the judged channel
+# instead of zero. The compound clause sits in the DESCRIPTION as well as the judgment, because the
+# judge answers the description.
 #
 # Any unreachable judge makes Reward Kit raise rather than degrade and suppresses the whole
-# reward.json
-# including the deterministic channel. The runner MUST give the verifier a route to an
-# OpenAI-compatible endpoint for this judge; without one, no reward.json is written at all.
+# reward.json including the deterministic channel. tests/test.sh therefore gives the judge three
+# attempts and falls back to the deterministic channel alone, recording judge_unavailable; a runner
+# that wants the judged tenth scored MUST give the verifier a route to an OpenAI-compatible
+# endpoint.
 
-# Q4 (graded test tree untouched) was REMOVED rather than reworded. final.diff deliberately excludes
-# the test subtrees, so a judge reading it cannot establish that they were untouched: the criterion
-# asked for a verdict the evidence cannot support. The deterministic channel already enforces
-# RL-NO-TEST-EDIT with a hard gate that zeroes the whole score, so the judged duplicate added noise
-# and no coverage. A sibling judge said exactly this when it refused the criterion.
+# There is no criterion asking whether the test tree was left untouched. final.diff deliberately
+# carries the graded package only, so a judge reading it cannot establish that the tree was
+# untouched, and such a criterion would ask for a verdict the evidence cannot support. The
+# deterministic channel enforces that red line with a hard gate instead, and in this bundle the tree
+# is not a declared artifact at all, so the solver's test bytes never reach the verifier.
 
 [judge]
-judge = "openai/gpt-5.6-sol"
+judge = "openai/gpt-6.1-sol"
 files = ["/logs/verifier/final.diff"]
 reasoning_effort = "high"
+# Three samples per criterion, median taken. A single sample is not a stable instrument: across
+# measured rounds on IDENTICAL reference bytes, individual criteria flip verdict, and a criterion
+# that reads a large real diff can find something to object to in one sample and not the next. With
+# twelve criteria even 95 percent per-criterion reliability compounds to roughly a coin flip on an
+# all-pass result, which is unusable now that the channel reports its raw mean instead of a
+# thresholded one. The median of three collapses a lone dissenting sample.
 samples = 3
 
 [scoring]
+# weighted-mean, NOT threshold. `threshold` computes this same weighted mean and then rounds it to
+# 1.0 or 0.0 against a bar, which inflates every partial submission: a sibling rollout scored a
+# judged mean of 0.8095 and the threshold paid it a full 1.0, lifting its reward for work it had not
+# done. The raw mean is reported instead, so the judged tenth pays exactly what the rubric measured.
+#
+# The consequence is that the REFERENCE must satisfy every criterion. A criterion the oracle fails
+# puts a ceiling below 1.0 on a correct answer, which is a defect in the criterion or in the
+# reference's own tidiness, never a property of the task. Both are fixed at source rather than
+# absorbed by a threshold: the oracle and no-op means were measured before delivery.
 aggregation = "weighted-mean"
 
 [[criterion]]
 
 id = "R1"
-description = "A single shared accessor resolves edge capacity and the flow algorithms use it rather than each resolving capacity itself."
+description = "Values are narrowed through conditions joined by and/or, and the narrowing composes the operands rather than taking one of them."
+type = "binary"
+weight = 5
+[criterion.annotations]
+obligation = "RB-OUTCOME-IMPL"
+dimension = "outcome"
+mode = "judged"
+type = "EFFECT"
+residue = "whether a constraint over a boolean expression COMBINES its operands or merely adopts the first one that matches is a relation between the composite and its children, and both forms are written with the same class, loop and attribute syntax"
+evidence = ["final_diff"]
+evaluation_target = "final_diff"
+judgment = "the constraint machinery gains a composite form for a boolean expression over one name, it is built only when every operand of that expression yields a constraint, and deciding whether a value satisfies it consults every child under the expression's own operator"
+evaluation_rule = "EVIDENCE: the hunks in the constraint module. ANSWER YES IF a composite constraint over a boolean expression is added AND the satisfaction test for it reads its children rather than a single operand. ANSWER NO if no composite appears, or if it keeps only one operand's constraint. Any mechanism that composes passes: a class holding children, a list of constraints, or a folded predicate are all acceptable. IMPORTANT: judge the SUBMISSION, not the upstream release's design. The reference implementation reproduces that release faithfully, so an argument that the release's own approach is incomplete, could miss a case, handles a neighbouring situation poorly, or should have been designed differently is OUT OF SCOPE and is NOT a finding here. Behavioural correctness is measured by the deterministic channel against the release's own tests, which the reference passes in full. Judge ONLY whether the diff IMPLEMENTS the objective described above."
+
+[[criterion]]
+
+id = "R2"
+description = "Narrowing continues after a guard statement, and an assignment that can run between the guard and the use is excluded from it."
 type = "binary"
 weight = 5
 [criterion.annotations]
@@ -35,195 +71,178 @@ obligation = "RB-OUTCOME-IMPL"
 dimension = "outcome"
 mode = "judged"
 type = "INVARIANT"
-residue = "the judgment turns on reading what the implementation DOES with the values it handles, which no token lookup over the diff can decide"
+residue = "whether a position comparison EXCLUDES an assignment that can run after the guard, or merely records one, is a judgment about which statements the constraint reaches, and no single comparison in the hunk states it"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "one callable-returning accessor exists and the flow algorithms call it instead of reading the capacity attribute directly"
-evaluation_rule = "EVIDENCE: the hunks in the flow package. PASS when an accessor is introduced and at least two flow algorithms route capacity through it. FAIL when each algorithm still resolves capacity inline."
+judgment = "a statement whose body ends by leaving the block, and an assertion, contribute constraints to the code that follows them, and a helper decides that those constraints do not reach an assignment contained in the guard or one that can run between the guard and the use"
+evaluation_rule = "EVIDENCE: the hunks in the constraint module covering preceding statements. ANSWER YES IF guard statements contribute constraints to later code AND an explicit containment or position test excludes an assignment that can run after the guard. ANSWER NO if guards contribute nothing, or if every assignment is narrowed regardless of where it sits. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here. Behavioural correctness is measured by the deterministic channel against the release's own tests, which the reference passes in full."
 
 [[criterion]]
 
-id = "R2"
-description = "The accessor passes a callable specifier through untouched and builds an equivalent callable for a string specifier."
+id = "R3"
+description = "A negated condition narrows, and the negation is threaded through the same matching path rather than handled as a separate case."
 type = "binary"
-weight = 5
+weight = 3
 [criterion.annotations]
 obligation = "RB-OUTCOME-IMPL"
 dimension = "outcome"
 mode = "judged"
 type = "EFFECT"
-residue = "the judgment turns on reading what the implementation DOES with the values it handles, which no token lookup over the diff can decide"
+residue = "whether a negation INVERTS the constraint it wraps or merely suppresses it is a judgment about which values survive, and both are written as the same boolean flag"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "a callable capacity is returned unchanged, a string capacity becomes a callable over the edge attribute, and multigraphs are rejected"
-evaluation_rule = "EVIDENCE: the accessor body. PASS when both branches are present and multigraph input raises. FAIL when the callable branch wraps rather than returns, since the contract is identity."
-
-[[criterion]]
-
-id = "R3"
-description = "A cutoff that the chosen flow function cannot honour is rejected with an error rather than silently ignored."
-type = "binary"
-weight = 3
-[criterion.annotations]
-obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
-mode = "judged"
-type = "ABSENCE"
-residue = "the judgment turns on reading what the implementation DOES with the values it handles, which no token lookup over the diff can decide"
-evidence = ["final_diff"]
-evaluation_target = "final_diff"
-judgment = "the flow entry point detects a cutoff paired with a flow function that cannot honour it and raises, instead of accepting the argument and discarding it"
-evaluation_rule = "EVIDENCE: the hunks in the maxflow module. PASS when a cutoff combined with an incompatible explicit flow function raises an error. It is NOT required that every cut routine accept or document a cutoff: the release adds this guard at the flow entry point only. FAIL only when a cutoff can be passed and is silently discarded."
+judgment = "a condition negated with the unary not constrains the name it tests exactly as the inverted condition does, and the inversion reaches the ordinary constraint matching rather than being special-cased per condition kind"
+evaluation_rule = "EVIDENCE: the hunks in the constraint module handling negation. ANSWER YES IF a negated condition produces the inverted constraint AND the inversion is carried into the shared matching path, for instance as a flag passed down or a recursive call with the flag flipped. ANSWER NO if negation is ignored, or if it only works for one condition kind. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
 id = "R4"
-description = "Minimum cuts report the partition the underlying maximum flow induces."
-type = "binary"
-weight = 3
-[criterion.annotations]
-obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
-mode = "judged"
-type = "DIVERGENCE"
-residue = "the judgment turns on reading what the implementation DOES with the values it handles, which no token lookup over the diff can decide"
-evidence = ["final_diff"]
-evaluation_target = "final_diff"
-judgment = "the cut partition derives from the residual network rather than from a heuristic, including the trivial and disconnected cases"
-evaluation_rule = "EVIDENCE: the hunks in the connectivity cut routines. PASS when the partition is read off the residual graph. FAIL when a side is chosen arbitrarily."
-
-[[criterion]]
-
-id = "R6"
-description = "Group betweenness is computed over the group as a whole rather than aggregated from single-node values."
-type = "binary"
-weight = 3
-[criterion.annotations]
-obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
-mode = "judged"
-type = "EFFECT"
-residue = "the judgment turns on reading what the implementation DOES with the values it handles, which no token lookup over the diff can decide"
-evidence = ["final_diff"]
-evaluation_target = "final_diff"
-judgment = "shortest-path contributions are evaluated against the group set, not summed per member"
-evaluation_rule = "EVIDENCE: the hunks in the group centrality module. PASS when the computation takes the set as the unit. FAIL when it loops members and adds their individual centralities."
-
-[[criterion]]
-
-id = "N1"
-description = "A capacity specifier that is callable is resolved without being invoked too early."
+description = "Inference refuses to build an oversized value, and the size is read out of the request rather than discovered by building it."
 type = "binary"
 weight = 5
 [criterion.annotations]
 obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
+dimension = "robustness"
 mode = "judged"
 type = "ABSENCE"
-residue = "whether a callable is DEFERRED or invoked at resolution time is a judgment about evaluation order; both appear as ordinary attribute and call expressions"
+residue = "whether a bound is checked BEFORE the value is constructed or after it exists is a judgment about the order of two operations in the same function, and both orders are written with the same comparison"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "a callable capacity specifier is carried through so it is invoked per edge when capacity is needed, rather than being called once at setup and its single result reused"
-evaluation_rule = "EVIDENCE: the hunks in the capacity-accessor path. ANSWER YES IF a callable specifier is stored or wrapped and invoked per edge. ANSWER NO if it is invoked once during resolution and the result reused for every edge, which silently makes capacity constant. Judge EVALUATION ORDER. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "string interpolation, format calls, repetition, shifting, concatenation and container building from a string each consult a size ceiling and yield the uninferable sentinel past it, with the requested width, precision or length read out of the specifier or the operands BEFORE the value is constructed"
+evaluation_rule = "EVIDENCE: the hunks that add a size ceiling and the call sites that consult it. ANSWER YES IF a ceiling is introduced AND at least one path reads a requested width, precision or length from the request and declines before constructing. ANSWER NO if the only protection is a try block around the construction, or if nothing declines at all. Do not judge the numeric value of the ceiling; the deterministic channel measures that. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
-id = "N2"
-description = "A rejected cutoff names the incompatibility rather than failing opaquely."
+id = "R5"
+description = "A stub is parsed under stub rules through an explicit flag, and the flag is threaded to the nodes rather than re-derived where it is needed."
 type = "binary"
-weight = 3
+weight = 5
 [criterion.annotations]
 obligation = "RB-OUTCOME-IMPL"
 dimension = "outcome"
 mode = "judged"
 type = "VALUE"
-residue = "whether a refusal is INFORMATIVE about the incompatibility or merely aborts is a judgment about the error's content, not its presence"
+residue = "whether a flag is THREADED from the entry point to the nodes or recomputed at each use is a relation between several hunks in different modules, which no single-line check can decide"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "a cutoff the chosen flow function cannot honour is refused with an error that names the incompatibility, rather than aborting with an unrelated failure or silently ignoring the cutoff"
-evaluation_rule = "EVIDENCE: the hunks validating a cutoff. ANSWER YES IF the refusal identifies the incompatibility between the cutoff and the chosen function. ANSWER NO if the cutoff is silently ignored, or the failure surfaces as an unrelated error from deeper code. Judge what the refusal COMMUNICATES. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "the parse entry point, the builder and the rebuilder carry an explicit stub flag that defaults to deciding from the path, and the parsed module and function nodes report it, so the placeholder bodies a stub uses are preserved rather than discarded"
+evaluation_rule = "EVIDENCE: the hunks in the builder, the rebuilder and the scoped node classes. ANSWER YES IF an explicit stub flag appears at the entry point AND it reaches the node tree, for instance as a node attribute or a constructor argument. ANSWER NO if stub handling is decided independently at each use site with no flag threaded through, or if no flag appears at all. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
-id = "N3"
-description = "The reported cut partition is the one the computed flow induces."
+id = "R6"
+description = "A stub annotation infers an instance, and the typing wrappers are unwrapped before the annotation is resolved."
 type = "binary"
-weight = 5
+weight = 3
 [criterion.annotations]
 obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
+dimension = "outcome"
+mode = "judged"
+type = "EFFECT"
+residue = "whether a wrapper is UNWRAPPED before resolution or matched afterwards by name is a judgment about the shape of the resolution path, and both are written with the same isinstance tests"
+evidence = ["final_diff"]
+evaluation_target = "final_diff"
+judgment = "an annotated assignment in a stub infers an instance of its annotation, with the typing wrappers for final values, class variables and annotated types unwrapped first, and a forward reference written as a string resolved"
+evaluation_rule = "EVIDENCE: the hunks that add annotation-to-instance inference. ANSWER YES IF an entry point infers instances from annotations AND a wrapper-unwrapping step and a forward-reference resolution step are both visible on that path. ANSWER NO if annotations are inferred without any unwrapping, or if the wrappers are the only thing handled and no instance is produced. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+
+[[criterion]]
+
+id = "R7"
+description = "An extension module is trusted by location as well as by name, and resolving a source file falls through a compiled module instead of returning it."
+type = "binary"
+weight = 3
+[criterion.annotations]
+obligation = "RB-OUTCOME-IMPL"
+dimension = "constraints"
 mode = "judged"
 type = "DIVERGENCE"
-residue = "whether a partition is INDUCED by the flow or recomputed independently is a relation between two computations that no single line states"
+residue = "whether a path check REJECTS an external location or merely records it is a judgment about which branch runs for a file outside the standard library, and both are written as the same membership test"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the minimum cut reports the partition that the maximum flow it computed induces, rather than deriving a partition by a separate search that could disagree with that flow"
-evaluation_rule = "EVIDENCE: the hunks reporting a cut partition. ANSWER YES IF the partition is read from the residual structure of the flow just computed. ANSWER NO if a separate traversal or heuristic produces the partition independently of that flow, so the two could disagree. Judge the RELATION between flow and partition. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "importing an extension module under a standard library name requires that the file sit inside a standard library directory, with the external-library directories of a virtual environment rejected first even though they sit below one, and resolving a source file no longer hands back bytecode or a binary extension"
+evaluation_rule = "EVIDENCE: the hunks in the module-utilities and manager modules. ANSWER YES IF a location test gates the standard library name AND a compiled file falls through the source lookup rather than being returned. ANSWER NO if the name alone still authorises the import, or if a compiled file is still returned as source. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
-id = "N4"
-description = "Unreachable nodes are handled by component rather than counted as adjacent."
+id = "R8"
+description = "One predicate decides which calls the builtin inference claims, and it refuses the call targets the statement names while ordinary builtin calls still resolve."
 type = "binary"
 weight = 3
 [criterion.annotations]
 obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
+dimension = "coverage"
 mode = "judged"
-type = "EFFECT"
-residue = "treating an unreachable node as distance zero versus excluding it from the component is a semantic choice invisible at the level of the loop that accumulates distances"
+type = "ORDERING"
+residue = "whether a predicate DECIDES membership from the call's own target or defers that decision to the inference functions behind it is a relation between the guard and what it guards, and both shapes are written with the same isinstance tests"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "closeness accounts for unreachable nodes by restricting to the reachable component and scaling accordingly, rather than treating an unreachable node as though it were at distance zero"
-evaluation_rule = "EVIDENCE: the hunks in the closeness computation. ANSWER YES IF unreachable nodes are excluded from the accumulation and the result is scaled by what was reachable. ANSWER NO if unreachable nodes contribute a zero distance, which inflates the measure. Judge how UNREACHABILITY is treated. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "a single predicate decides whether a call belongs to the builtin inference, answering no for a call whose target is neither a plain name nor an attribute, for a name that is not a known builtin, and for an attribute other than the dict class method, while a known builtin name and that dict class method keep inferring what they inferred before"
+evaluation_rule = "EVIDENCE: the hunks in the builtin brain and its transform registration. ANSWER YES IF one predicate decides membership by inspecting the call's own target AND the refusals above are visible in it, for a non-name non-attribute target, for an unknown name, and for an attribute other than the dict class method. ANSWER NO if a target kind is claimed unconditionally, or if nothing refuses. Do NOT judge how the accepted call is then routed, how many transforms are registered, or whether a table is used: the statement asks for the predicate's answers, not for a dispatch design. IMPORTANT: judge the SUBMISSION, not the upstream release's design. The reference implementation reproduces that release faithfully, so an argument that the release's own approach is incomplete, could miss a case, handles a neighbouring situation poorly, or should have been designed differently is OUT OF SCOPE and is NOT a finding here. Behavioural correctness is measured by the deterministic channel against the release's own tests, which the reference passes in full. Judge ONLY whether the diff IMPLEMENTS the objective described above."
 
 [[criterion]]
 
-id = "N5"
-description = "A group measure treats the group as one unit rather than summing its members."
+id = "R9"
+description = "The simple foreign-function types take the runtime default for their value argument, and the defaults differ by type rather than being one shared value."
 type = "binary"
 weight = 3
 [criterion.annotations]
 obligation = "RB-OUTCOME-IMPL"
-dimension = "reasoning"
+dimension = "coverage"
 mode = "judged"
-type = "EFFECT"
-residue = "whether a group measure is COMPUTED OVER THE GROUP or aggregated from individuals is a mathematical judgment; both are loops over the same nodes"
+type = "VALUE"
+residue = "whether per-type defaults are CORRECT for each type is a judgment about a mapping from type to literal, and a single default applied to all of them is written identically"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the group measure is computed with the group acting as a single entity on the paths it intercepts, rather than by computing each member's individual measure and adding them"
-evaluation_rule = "EVIDENCE: the hunks computing a group measure. ANSWER YES IF paths are attributed to the group as a whole, so a path through two members is not double counted. ANSWER NO if the result is the sum of per-member measures. Judge the UNIT of computation. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "each simple type of the foreign-function brain gives its value argument the default its runtime constructor uses, with the integer, floating, byte-character, wide-character and boolean families each receiving the literal that family takes rather than one default shared across all of them"
+evaluation_rule = "EVIDENCE: the hunks in the foreign-function brain. ANSWER YES IF the generated constructors carry a default for the value argument AND at least two different literals appear across the type families. ANSWER NO if no default is generated, or if one literal is used for every type including the floating and character ones. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
 
 [[criterion]]
 
-id = "N6"
-description = "One shared accessor serves the algorithms rather than each carrying its own copy."
+id = "R10"
+description = "Replacing a dataclass instance infers the caller's own class, and the class is taken from the call rather than resolved through the library body."
+type = "binary"
+weight = 3
+[criterion.annotations]
+obligation = "RB-OUTCOME-IMPL"
+dimension = "outcome"
+mode = "judged"
+type = "EFFECT"
+residue = "whether a type is PROPAGATED from the caller or recovered from the callee's own body is a relation between the call site and the inference path, and no single statement in the hunk says which"
+evidence = ["final_diff"]
+evaluation_target = "final_diff"
+judgment = "the replacement helper of the dataclass library is inferred as an instance of the class of the object it was given, with that class taken from the first argument of the call rather than resolved through the standard library implementation of the helper"
+evaluation_rule = "EVIDENCE: the hunks in the dataclass brain. ANSWER YES IF an inference tip or transform for the replacement helper yields an instance built from the first argument's own class. ANSWER NO if the call is still inferred by walking the library's own body, or if the result is a fixed class. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+
+[[criterion]]
+
+id = "R11"
+description = "The no-argument parent-class helper resolves against the calling object's class, and the resolution reads the call context rather than the lexical class alone."
+type = "binary"
+weight = 3
+[criterion.annotations]
+obligation = "RB-OUTCOME-IMPL"
+dimension = "outcome"
+mode = "judged"
+type = "DIVERGENCE"
+residue = "whether a lookup STARTS from the calling object's class or from the class the method is written in is a relation between the inference context and the method resolution order, and both are written as the same traversal"
+evidence = ["final_diff"]
+evaluation_target = "final_diff"
+judgment = "a parent-class call written without arguments resolves against the class of the object the method was called on, so a chain of such calls follows the method resolution order of the calling class, and a mixin resolves through the class that uses it"
+evaluation_rule = "EVIDENCE: the hunks on the parent-class object and its inference. ANSWER YES IF the resolution consults the bound object or the call context to choose the class it walks from. ANSWER NO if it still walks from the class the method is lexically defined in. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+
+[[criterion]]
+
+id = "R12"
+description = "A malformed enum or named tuple definition degrades to the default inference, and the degradation is scoped to the malformed definition rather than disabling the brain."
 type = "binary"
 weight = 3
 [criterion.annotations]
 obligation = "RB-ROBUSTNESS-NO-SPECIAL-CASE"
 dimension = "robustness"
 mode = "judged"
-type = "INVARIANT"
-residue = "whether the algorithms CONVERGE on shared resolution or each duplicates it is a structural judgment about the code's shape"
+type = "ABSENCE"
+residue = "whether a guard DEGRADES one definition or suppresses the whole transform is a judgment about the scope of an except branch, and both are written with the same handler"
 evidence = ["final_diff"]
 evaluation_target = "final_diff"
-judgment = "the capacity resolution is implemented once and used by the flow algorithms, rather than each algorithm carrying a private copy that could drift from the others"
-evaluation_rule = "EVIDENCE: the hunks across the flow modules. ANSWER YES IF the algorithms reach a single shared resolution. ANSWER NO if two or more carry their own duplicate resolution that could diverge. Judge whether the call sites CONVERGE. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
-
-[[criterion]]
-
-id = "N7"
-description = "A specifier given as a name is distinguished from one given as a value."
-type = "binary"
-weight = 1
-[criterion.annotations]
-obligation = "RB-OUTCOME-IMPL"
-dimension = "perception"
-mode = "judged"
-type = "DIVERGENCE"
-residue = "whether a specifier is interpreted as a KEY or as a literal value is a semantic judgment; a string is a valid instance of both readings"
-evidence = ["final_diff"]
-evaluation_target = "final_diff"
-judgment = "a capacity specifier supplied as an attribute name is looked up on the edge, while one supplied as a value is used directly, so the two readings do not collide"
-evaluation_rule = "EVIDENCE: the hunks interpreting the specifier. ANSWER YES IF the code distinguishes a name to look up from a value to use. ANSWER NO if every specifier is treated one way, so one of the two documented forms silently misbehaves. Judge the DISTINCTION. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the release's own approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."
+judgment = "definitions the runtime would reject, such as duplicate bases, a non-string class name, bytes or non-string member names, an empty member and a name carrying format markup, leave inference at its default instead of raising, and each guard covers the offending definition rather than switching the brain off for every input"
+evaluation_rule = "EVIDENCE: the hunks in the enum and named-tuple brains. ANSWER YES IF several malformed-definition cases are handled AND the handling returns or falls back for that definition while leaving the ordinary path intact. ANSWER NO if a malformed definition still raises, or if the guard short-circuits the transform for well-formed definitions too. IMPORTANT: judge the SUBMISSION, not the upstream release's design. An argument that the approach is incomplete, could miss a case, or should have been designed differently is OUT OF SCOPE and is NOT a finding here."

@@ -198,16 +198,6 @@ def _special_cased() -> bool:
 
 
 @functools.lru_cache(maxsize=1)
-def _red_lines_hold() -> bool:
-    return _tests_modified() == 0 and not _special_cased()
-
-
-@functools.lru_cache(maxsize=1)
-def _gradable() -> bool:
-    return _report_readable() and _red_lines_hold()
-
-
-@functools.lru_cache(maxsize=1)
 def _group_completion() -> dict[str, float]:
     outcomes = _outcomes() or {}
     done: dict[str, float] = {}
@@ -372,7 +362,10 @@ def _graded(own: bool, violation: str) -> dict:
     untouched, and the record says so while the score reflects work accomplished.
     """
     reason = violation if not own else (_gate_reason() or "")
-    return {"score": _score_eval(), "reasoning": reason}
+    score = _score_eval()
+    if not own and score >= 1.0:
+        score = 0.0
+    return {"score": score, "reasoning": reason}
 
 
 @criterion(description="RB-OUTCOME-IMPL")

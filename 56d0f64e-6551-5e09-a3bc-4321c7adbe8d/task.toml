@@ -46,18 +46,18 @@ clustering, and the matrix forms that carry bipartite graphs.
 archetype = "release-evolution"
 upstream = "github:networkx/networkx"
 task_lane = "sample"
+harbor_release = "0.25.0"
 language = "python"
 platforms = ["linux/amd64", "linux/arm64"]
 # The unmodified base tree resolves nothing in the required-to-pass set: the base revision was run
 # twice against its own suite at 6955 passed and 0 failed, and every required node comes from the
 # later revision's tests, so an empty submission scores exactly zero under the bound reward schema.
 null_floor = 0.0
-# The largest share of full reward that losing one node may cost, measured per group against the
-# pinned scorer. tests/group_map.json carries twelve equally weighted groups over the 187 required
-# nodes, cut at file::class because that is the behavioural unit the suite itself uses. No group
-# holds a single node, so unlike DVC the ceiling is not 1/12: the costliest single-node loss is one
-# of the two in the smallest group, at (1/12)/2. One of the 48 in the largest group costs 0.0017.
-discrimination_weight = 0.0417
+# The largest share of full reward one step down the reward ladder may drop (the ladder rule of the
+# authoring contract, item 2b.2). One fault can fail nodes across many groups and trip the regression factor, so a single
+# step is not bounded by one group's weight. A fault that stops a patched module importing fails
+# every required node and pays 0.0. So the honest ceiling for one step is the whole reward.
+discrimination_weight = 1.0
 selection_note = """
 Selected by measurement, not by inspection. The required set was derived by running the
 later revision's tests against this base revision's source, twice for stability, and
@@ -86,6 +86,7 @@ as collateral of objective 2 and ask for no separate work.
 """
 
 [environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:dc4a31ecf62652f630a359cf7d290a96989c1600a3402b71314ad327c25e9cc2"
 build_timeout_sec = 3600.0
 # The build plane needs no model and reaches nothing. Only the agent and verifier planes carry an
 # allowlist.
@@ -98,7 +99,7 @@ gpus = 0
 [agent]
 timeout_sec = 10800.0
 network_mode = "allowlist"
-allowed_hosts = ["api.openai.com", "host.docker.internal"]
+allowed_hosts = ["api.anthropic.com", "api.openai.com", "host.docker.internal"]
 user = "10001:10001"
 
 [verifier]
@@ -119,6 +120,7 @@ OPENAI_API_KEY = "${OPENAI_API_KEY:-}"
 LITELLM_LOCAL_MODEL_COST_MAP = "True"
 
 [verifier.environment]
+docker_image = "426628337772.dkr.ecr.ap-south-1.amazonaws.com/scout@sha256:97a1fa2b11024e9c4c3523b2a13edb980690919b63fb7b8b10b77269d02f5e5a"
 network_mode = "allowlist"
 # Same list as the [verifier] plane, for the same reason recorded there: a bridge on the private
 # ranges when one exists, and the public endpoint when it does not.
@@ -236,14 +238,14 @@ objective = "splitting nodes into two communities"
 module = "networkx.algorithms.community.bipartitions"
 symbol = "greedy_node_swap_bipartition"
 parameters = "G, *, init_split=None, max_iter=10"
-returns = "two communities, obtained by greedy modularity maximization over node swaps. Both tuning arguments are keyword-only."
+returns = "two communities, obtained by greedy modularity maximization over node swaps. Both tuning arguments are keyword-only. Multigraphs raise `NetworkXNotImplemented`."
 
 [[interface_spec.symbol]]
 objective = "counting a bipartite clustering motif"
 module = "networkx.algorithms.bipartite.cluster"
 symbol = "butterflies"
 parameters = "G, nodes=None"
-returns = "the number of butterflies per node, a butterfly being a complete bipartite K_{2,2} subgraph. nodes is positional-or-keyword and optional, matching the surrounding bipartite cluster functions rather than the keyword-only style of the community additions."
+returns = "the number of butterflies per node, a butterfly being a complete bipartite K_{2,2} subgraph. nodes is positional-or-keyword and optional, matching the surrounding bipartite cluster functions rather than the keyword-only style of the community additions. Nodes in `nodes` that are not in G are silently ignored, as `nx.triangles` does."
 
 [[interface_spec.symbol]]
 objective = "modularity for an overlapping cover"

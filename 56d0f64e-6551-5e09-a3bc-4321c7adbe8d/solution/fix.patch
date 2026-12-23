@@ -1,6 +1,6 @@
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/bipartite/__init__.py nx-oracle-trim/networkx/algorithms/bipartite/__init__.py
---- nx-probe/base/networkx/algorithms/bipartite/__init__.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/bipartite/__init__.py	2026-10-31 20:43:49
+diff -ruN a/networkx/algorithms/bipartite/__init__.py b/networkx/algorithms/bipartite/__init__.py
+--- a/networkx/algorithms/bipartite/__init__.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/bipartite/__init__.py	2026-12-08 12:18:14
 @@ -76,6 +76,7 @@
  from networkx.algorithms.bipartite.basic import *
  from networkx.algorithms.bipartite.centrality import *
@@ -9,9 +9,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
  from networkx.algorithms.bipartite.covering import *
  from networkx.algorithms.bipartite.edgelist import *
  from networkx.algorithms.bipartite.matching import *
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/bipartite/cluster.py nx-oracle-trim/networkx/algorithms/bipartite/cluster.py
---- nx-probe/base/networkx/algorithms/bipartite/cluster.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/bipartite/cluster.py	2026-10-31 20:43:49
+diff -ruN a/networkx/algorithms/bipartite/cluster.py b/networkx/algorithms/bipartite/cluster.py
+--- a/networkx/algorithms/bipartite/cluster.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/bipartite/cluster.py	2026-12-08 12:18:14
 @@ -1,14 +1,16 @@
  """Functions for computing clustering of pairs"""
  
@@ -238,9 +238,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
  
  
  def _threepaths(G):
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/bipartite/community.py nx-oracle-trim/networkx/algorithms/bipartite/community.py
---- nx-probe/base/networkx/algorithms/bipartite/community.py	1970-01-01 05:30:00
-+++ nx-oracle-trim/networkx/algorithms/bipartite/community.py	2026-10-31 20:43:49
+diff -ruN a/networkx/algorithms/bipartite/community.py b/networkx/algorithms/bipartite/community.py
+--- a/networkx/algorithms/bipartite/community.py	1970-01-01 05:30:00
++++ b/networkx/algorithms/bipartite/community.py	2026-12-08 12:18:14
 @@ -0,0 +1,247 @@
 +"""Community detection and quality functions for bipartite graphs."""
 +
@@ -489,9 +489,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 +    )
 +
 +    return E_cross / m - resolution * (k_a * d_b + k_b * d_a) / m**2
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/bipartite/matrix.py nx-oracle-trim/networkx/algorithms/bipartite/matrix.py
---- nx-probe/base/networkx/algorithms/bipartite/matrix.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/bipartite/matrix.py	2026-11-01 03:01:39
+diff -ruN a/networkx/algorithms/bipartite/matrix.py b/networkx/algorithms/bipartite/matrix.py
+--- a/networkx/algorithms/bipartite/matrix.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/bipartite/matrix.py	2026-12-08 12:18:14
 @@ -112,26 +112,56 @@
  
  
@@ -600,9 +600,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 +        column_order = []
 +
 +    return row_order, column_order
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/__init__.py nx-oracle-trim/networkx/algorithms/community/__init__.py
---- nx-probe/base/networkx/algorithms/community/__init__.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/community/__init__.py	2026-10-31 20:43:49
+diff -ruN a/networkx/algorithms/community/__init__.py b/networkx/algorithms/community/__init__.py
+--- a/networkx/algorithms/community/__init__.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/community/__init__.py	2026-12-08 12:18:14
 @@ -14,10 +14,10 @@
  """
  
@@ -615,9 +615,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
  from networkx.algorithms.community.label_propagation import *
  from networkx.algorithms.community.lukes import *
  from networkx.algorithms.community.modularity_max import *
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/bipartitions.py nx-oracle-trim/networkx/algorithms/community/bipartitions.py
---- nx-probe/base/networkx/algorithms/community/bipartitions.py	1970-01-01 05:30:00
-+++ nx-oracle-trim/networkx/algorithms/community/bipartitions.py	2026-11-01 03:01:39
+diff -ruN a/networkx/algorithms/community/bipartitions.py b/networkx/algorithms/community/bipartitions.py
+--- a/networkx/algorithms/community/bipartitions.py	1970-01-01 05:30:00
++++ b/networkx/algorithms/community/bipartitions.py	2026-12-08 12:18:14
 @@ -0,0 +1,353 @@
 +"""Functions for splitting a network into two communities (finding a bipartition)."""
 +
@@ -972,9 +972,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 +            nodes.remove(max_node)
 +        its += 1
 +    return best_split_so_far
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/community_utils.py nx-oracle-trim/networkx/algorithms/community/community_utils.py
---- nx-probe/base/networkx/algorithms/community/community_utils.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/community/community_utils.py	2026-10-31 20:43:49
+diff -ruN a/networkx/algorithms/community/community_utils.py b/networkx/algorithms/community/community_utils.py
+--- a/networkx/algorithms/community/community_utils.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/community/community_utils.py	2026-12-08 12:18:14
 @@ -2,7 +2,7 @@
  
  import networkx as nx
@@ -1022,9 +1022,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 +        communities = list(communities)
 +    nodes = {n for c in communities for n in c if n in G}
 +    return len(nodes) == len(G)
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/kernighan_lin.py nx-oracle-trim/networkx/algorithms/community/kernighan_lin.py
---- nx-probe/base/networkx/algorithms/community/kernighan_lin.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/community/kernighan_lin.py	1970-01-01 05:30:00
+diff -ruN a/networkx/algorithms/community/kernighan_lin.py b/networkx/algorithms/community/kernighan_lin.py
+--- a/networkx/algorithms/community/kernighan_lin.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/community/kernighan_lin.py	1970-01-01 05:30:00
 @@ -1,139 +0,0 @@
 -"""Functions for computing the Kernighan–Lin bipartition algorithm."""
 -
@@ -1165,9 +1165,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 -    A = {u for u, s in zip(labels, side) if s == 0}
 -    B = {u for u, s in zip(labels, side) if s == 1}
 -    return A, B
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/leiden.py nx-oracle-trim/networkx/algorithms/community/leiden.py
---- nx-probe/base/networkx/algorithms/community/leiden.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/community/leiden.py	2026-11-01 03:01:19
+diff -ruN a/networkx/algorithms/community/leiden.py b/networkx/algorithms/community/leiden.py
+--- a/networkx/algorithms/community/leiden.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/community/leiden.py	2026-12-08 12:18:14
 @@ -1,104 +1,151 @@
 -"""Functions for detecting communities based on Leiden Community Detection
 -algorithm.
@@ -1940,9 +1940,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 +    H.graph["edge_wts"] = H_edge_wts
 +
 +    return H, H_node2com
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/louvain.py nx-oracle-trim/networkx/algorithms/community/louvain.py
---- nx-probe/base/networkx/algorithms/community/louvain.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/community/louvain.py	2026-10-31 20:43:49
+diff -ruN a/networkx/algorithms/community/louvain.py b/networkx/algorithms/community/louvain.py
+--- a/networkx/algorithms/community/louvain.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/community/louvain.py	2026-12-08 12:18:14
 @@ -1,5 +1,4 @@
 -"""Functions for detecting communities based on Louvain Community Detection
 -Algorithm"""
@@ -2405,9 +2405,9 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 -            H.add_edge(u, v, weight=wt)
 +            H.add_edge(com1, com2, weight=wt)
      return H
-diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithms/community/quality.py nx-oracle-trim/networkx/algorithms/community/quality.py
---- nx-probe/base/networkx/algorithms/community/quality.py	2026-10-31 20:43:49
-+++ nx-oracle-trim/networkx/algorithms/community/quality.py	2026-11-01 03:01:39
+diff -ruN a/networkx/algorithms/community/quality.py b/networkx/algorithms/community/quality.py
+--- a/networkx/algorithms/community/quality.py	2026-12-08 12:17:55
++++ b/networkx/algorithms/community/quality.py	2026-12-08 12:23:48
 @@ -3,17 +3,22 @@
  
  """
@@ -2461,7 +2461,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
          norm = 1 / deg_sum**2
  
      def community_contribution(community):
-@@ -255,6 +264,365 @@
+@@ -255,6 +264,298 @@
      return sum(map(community_contribution, communities))
  
  
@@ -2616,73 +2616,6 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
 +    return sum(community_contribution(c) for c in communities)
 +
 +
-+def _cpm_delta_partial_eval_remove(
-+    G, node, community, resolution, weight="weight", node_weight="node_weight"
-+):
-+    r"""
-+    Let P = [A, B, C, D,...] be a partition, and let P' = [A', B', C, D,...]
-+    be the partition obtained by moving the node u from community A to
-+    community B, that is where A' = A\{u} and B = B \union {u}
-+
-+    The overall change in quality associated with this move is
-+
-+        q_delta = constant_potts_mode(G, P') - constant_potts_model(G, P)
-+
-+    Throughout the algorithm the quality q_delta will be computed by
-+    calculating two intermediate values q_rem and q_add satisfying the
-+    property that
-+
-+        q_delta = q_rem + q_add
-+
-+    The current function is one of a pair of similar functions
-+    that compute these values with
-+
-+    q_rem = _cpm_delta_partial_eval_remove(G, u, A)
-+    q_add = _cpm_delta_partial_eval_add(G, u, B)
-+
-+    """
-+
-+    dir_factor = 2 if G.is_directed() else 1
-+
-+    A_prime = community - {node}
-+
-+    n_A_prime = sum(wt for u, wt in G.nodes(data=node_weight) if u in A_prime)
-+
-+    u_wt = G.nodes[node][node_weight]
-+
-+    E_diff = sum(wt for _, v, wt in G.edges({node}, data=weight) if v in A_prime)
-+
-+    if G.is_directed():
-+        E_diff += sum(wt for _, v, wt in G.edges(A_prime, data=weight) if v in {node})
-+
-+    return resolution * dir_factor * n_A_prime * u_wt - E_diff
-+
-+
-+def _cpm_delta_partial_eval_add(
-+    G, node, community, resolution, weight="weight", node_weight="node_weight"
-+):
-+    r"""
-+    One of a pair of partial evaluation functions. See
-+
-+        _cpm_delta_partial_eval_remove
-+
-+    for more details.
-+    """
-+    dir_factor = 2 if G.is_directed() else 1
-+
-+    n_B = sum(wt for u, wt in G.nodes(data=node_weight) if u in community)
-+
-+    # could optimise by passing u_wt directly as a parameter rather than
-+    # making this lookup
-+    u_wt = G.nodes[node][node_weight]
-+
-+    E_D = sum(wt for _, v, wt in G.edges({node}, data=weight) if v in community)
-+    if G.is_directed():
-+        E_D += sum(wt for _, v, wt in G.edges(community, data=weight) if v in {node})
-+
-+    return E_D - resolution * dir_factor * n_B * u_wt
-+
-+
 +def _quality_delta_cpm_directed(
 +    G, nodes_to_add, community, resolution, weight="weight", node_weight="node_weight"
 +):
@@ -2827,7 +2760,7 @@ diff -ruN --exclude=__pycache__ --exclude=*.pyc nx-probe/base/networkx/algorithm
  @require_partition
  @nx._dispatchable
  def partition_quality(G, partition):
-@@ -299,7 +667,7 @@
+@@ -299,7 +600,7 @@
      ----------
      .. [1] Santo Fortunato.
             "Community Detection in Graphs".

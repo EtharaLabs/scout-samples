@@ -1,0 +1,5 @@
+{
+  "reason": "catastrophic-regressions:10",
+  "composed_before_override": 0.1,
+  "note": "Reward Kit composes test_output and judge as siblings under weighted-mean, so the gate every criterion in test_output.py carries cannot reach the judged component. The composed reward is zeroed here instead."
+}
